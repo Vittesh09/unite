@@ -1,4 +1,5 @@
 /** A framed print of a Moment: choose a size, then order on Unite's website, which asks where to send it. */
+import { Capacitor } from '@capacitor/core';
 import { h } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
@@ -78,6 +79,6 @@ export function openReceipts() {
       : null,
     h('p', { class: 'quiet' }, 'Razorpay emails your receipt.')),
     h('section', {}, h('h2', {}, 'Everything else'),
-      h('p', { class: 'quiet' }, 'Apple or Google emails your receipt.'),
+      h('p', { class: 'quiet' }, `${{ ios: 'Apple', android: 'Google' }[Capacitor.getPlatform()] ?? 'Apple or Google'} emails your receipt.`),
       h('p', { class: 'quiet' }, 'Moments live only on this phone. Save their files before you change phones or delete Unite.'))));
 }
