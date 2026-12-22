@@ -73,7 +73,7 @@ export function openEclipse() {
       h('div', {}, h('dt', {}, label), h('dd', {}, e.heights[i] < 0 ? 'Below horizon' : formatTime(time))))),
     h('h2', {}, 'Watch it safely'),
     h('p', {}, 'Never look at the Sun without eclipse glasses marked ISO 12312-2, even when most of it is covered. Sunglasses, X-ray film and smoked glass don’t protect your eyes.'),
-    h('p', {}, 'No glasses? Make a small hole in a card, stand with your back to the Sun, and look at the bright spot it throws on the ground. The spot will be a crescent.'),
+    h('p', {}, 'No glasses? With your back to the Sun, let it shine through a small hole in a card. Look at the crescent on the ground, never through the hole.'),
     h('button', { type: 'button', class: 'button button-line', onclick: () => openInSky({ target, time: e.peak }) }, 'See where the Sun will be'),
     same.length ? h('h2', {}, 'Across India') : null,
     same.length ? h('dl', { class: 'facts' }, same.map(({ city, there }) => fact(city.name, `${percent(there.covered)} at ${formatTime(there.peak)}`))) : null,

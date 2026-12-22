@@ -1,21 +1,15 @@
 /** What Unite Pro is, and how to get it. */
 import { Capacitor } from '@capacitor/core';
-import { h } from '../lib/dom';
+import { h, icon, type IconName } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
 import { buy, checkPro, enterCode, hasPass, PASS, PLANS, SELLING, STORE, storePrices, takesCode, whyNot } from '../pro/access';
 import { canWatchAd, watchAd } from '../pro/ads';
-import { openPanel } from '../ui/panel';
 import { toast } from '../ui/toast';
+import { openTray } from '../ui/tray';
 
-const INCLUDED = [
-  ['The full guided walk', 'Every stop, every night'],
-  ['Every world, inside and out', 'All planets and constellations'],
-  ['Best nights', 'Two weeks ahead'],
-  ['More notifications', 'Every good pass, and any event you pick'],
-  ['For the field', 'Telescope planner and dark places'],
-  ['The Indian sky', 'Nakshatras and their stories'],
-] as const;
+/** Three to take in at a glance. The rest is met where it is used. */
+const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'Every world'], ['moon', 'Best nights']];
 
 /** `then` is what the person was trying to open. It carries on once they have Pro. */
 export function openPlans(reason?: string, then?: () => void) {
@@ -26,12 +20,12 @@ export function openPlans(reason?: string, then?: () => void) {
   const plans = PLANS.map((plan) => {
     const price = h('strong', {}, plan.price);
     prices.set(plan.id, price);
-    return h('label', { class: 'plan' },
+    return h('label', { class: 'plan plan-card' },
       h('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === chosen, onchange: () => { chosen = plan.id; label(); } }),
-      h('span', {}, h('b', {}, plan.name), h('small', {}, plan.note)), h('span', { class: 'plan-price' }, price, h('small', {}, plan.every)));
+      h('b', {}, plan.id === PASS ? '7 days' : plan.name), price, h('small', {}, plan.id === PASS ? 'once' : 'once, plus a free Moment'));
   });
   const get = h('button', { type: 'button', class: 'button button-primary button-wide', onclick: () => void pay() });
-  const label = () => { get.textContent = chosen === PASS ? hasPass() ? 'Add 7 more days' : 'Get the 7-day pass' : 'Get Unite Pro'; };
+  const label = () => { get.textContent = chosen === PASS ? hasPass() ? 'Add 7 more days' : 'Get 7 days' : 'Get Pro'; };
   const done = (message: string) => { close(); toast(message); then?.(); };
   async function pay() {
     get.disabled = true;
@@ -53,19 +47,17 @@ export function openPlans(reason?: string, then?: () => void) {
     event.preventDefault();
     if (await enterCode(code.value)) done('Everything is open for 30 days.'); else note.textContent = 'That code isn’t right.';
   } }, h('div', { class: 'field' }, h('label', { for: 'review-code' }, 'Access code'), code), h('button', { type: 'submit', class: 'button button-line' }, 'Open'));
-  const close = openPanel('Unite Pro',
-    h('p', { class: 'lead' }, reason ? `${reason}.` : 'Everything Unite can do, on every clear night.'),
-    h('dl', { class: 'included' }, INCLUDED.map(([what, detail]) => h('div', {}, h('dt', {}, what), h('dd', {}, detail)))),
-    ...(!SELLING || pro ? [h('p', {}, SELLING ? 'You have Unite Pro.' : 'All of this is open to everyone for now.')] : [
-      hasPass() ? h('p', {}, `Your pass is open until ${formatDay(new Date(passUntil))}.`) : null,
-      h('fieldset', { class: 'plans' }, h('legend', {}, hasPass() ? 'Keep going' : 'Choose one'), plans),
+  const close = openTray('Unite Pro',
+    reason ? h('p', { class: 'lead' }, reason) : null,
+    h('ul', { class: 'included' }, INCLUDED.map(([name, what]) => h('li', {}, icon(name), what))),
+    ...(!SELLING || pro ? [h('p', {}, SELLING ? 'You have Unite Pro.' : 'Free for everyone for now.')] : [
+      hasPass() ? h('p', {}, `Open until ${formatDay(new Date(passUntil))}`) : null,
+      h('fieldset', { class: 'plans', 'aria-label': hasPass() ? 'Keep going' : 'Choose one' }, plans),
       note, get,
-      canWatchAd() ? h('div', { class: 'ad-offer' }, h('button', {
-        type: 'button', class: 'button button-line button-wide', onclick: () => void watchAd().then((ok) => { if (ok) done('Pro is open until morning.'); }),
-      }, 'Watch an ad instead'), h('p', { class: 'quiet' }, 'Opens Pro until morning, once a week.')) : null,
-      h('p', { class: 'quiet plans-end' }, 'Nothing renews. Tonight, the star map, eclipses, event dates, ISRO and NASA stay free. ',
+      canWatchAd() ? h('button', { type: 'button', class: 'link', onclick: () => void watchAd().then((ok) => { if (ok) done('Pro is open until morning.'); }) }, 'Watch an ad for tonight') : null,
+      h('p', { class: 'plans-end' },
         Capacitor.isNativePlatform() || STORE === 'practice' ? h('button', { type: 'button', class: 'link', onclick: (e: Event) => void restore(e) }, 'Restore a purchase') : null,
-        takesCode() ? [' ', h('button', { type: 'button', class: 'link', onclick: () => { codeForm.hidden = false; code.focus(); } }, 'Enter a code')] : null),
+        takesCode() ? [h('button', { type: 'button', class: 'link', onclick: () => { codeForm.hidden = false; code.focus(); } }, 'Enter a code')] : null),
       takesCode() ? codeForm : null]));
   label();
   void storePrices().then((found) => found.forEach((price, id) => { const el = prices.get(id); if (el) el.textContent = price; }));

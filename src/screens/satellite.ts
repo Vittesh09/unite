@@ -27,6 +27,7 @@ export function openSatellite(norad: number) {
   const satellite = satelliteById(norad);
   const { place } = getState();
   const now = new Date();
+  const direction = h('span', {});
   const live = h('dl', { class: 'facts' });
   const station = isStation(norad);
   const all = findPasses(orbit(norad), place, now, station ? 10 : 2);
@@ -35,22 +36,23 @@ export function openSatellite(norad: number) {
   const fixed = !!first && first.height > 30_000;
 
   openPanel(satellite.name,
-    h('p', { class: 'lead' }, satellite.about),
-    h('h2', {}, 'Right now'), live,
+    h('p', { class: 'lead' }, direction),
     h('button', { type: 'button', class: 'button button-primary', onclick: () => openInSky({ time: null, target: findByName(satellite.name) }) }, 'Show in Astro Walk'),
     fixed
-      ? [h('h2', {}, 'From your location'), h('p', {}, 'It circles as fast as Earth turns, so it stays in about the same part of your sky. It is far too faint to see by eye.')]
+      ? h('p', {}, 'It stays in about the same part of your sky, too faint to see by eye.')
       : [h('h2', {}, station ? 'When you can see it' : 'Next passes'),
         passes.length ? h('ul', { class: 'event-list' }, passes.map((pass) => passRow(norad, pass)))
-          : h('p', {}, station ? 'No visible passes in the next 10 days. They come in runs, so check again next week.' : 'It doesn’t come over in the next two days.'),
-        h('p', { class: 'quiet' }, station ? 'It looks like a bright star gliding steadily across the sky. It doesn’t blink.' : 'These satellites are small. Most need binoculars and a dark sky, and only show while sunlight reaches them.'),
-        h('p', { class: 'quiet' }, `Worked out from the orbit measured on ${formatDay(orbitEpoch())}. Times can drift if that is more than a week or two ago.`)]);
+          : h('p', {}, station ? 'None in the next 10 days. Check again next week.' : 'None in the next two days.'),
+        h('p', { class: 'quiet' }, station ? 'Look for a bright, steady star that glides and doesn’t blink.' : 'Most need binoculars and a dark sky.')],
+    h('details', {}, h('summary', {}, 'More'), h('p', {}, satellite.about), live,
+      h('p', { class: 'quiet' }, `Orbit measured on ${formatDay(orbitEpoch())}. Times drift after a week or two.`)));
 
   whileShown(live, 1000, () => {
     const state = stateOf(norad, new Date(), place);
     if (!state) return;
-    live.replaceChildren(fact('In your sky', describeDirection(state)),
-      fact('Distance from you', `${Math.round(state.range).toLocaleString()} km`),
+    const here = `${describeDirection(state)} right now`;
+    if (direction.textContent !== here) direction.textContent = here;
+    live.replaceChildren(fact('Distance from you', `${Math.round(state.range).toLocaleString()} km`),
       fact('Height above Earth', `${Math.round(state.height).toLocaleString()} km`),
       fact('Light', state.sunlit ? 'In sunlight' : 'In Earth’s shadow'),
       fact('Run by', satellite.owner));

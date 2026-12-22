@@ -73,7 +73,7 @@ function show(tab: Tab, options?: SkyOptions) {
   if (tab === 'explore') explore.enter();
 }
 
-function closePanels() { document.querySelectorAll('.panel').forEach(() => goBack()); }
+function closePanels() { document.querySelectorAll('.panel, .tray-layer:not(.is-leaving)').forEach(() => goBack()); }
 
 function openSky(options: SkyOptions) {
   closePanels();

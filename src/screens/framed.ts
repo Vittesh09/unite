@@ -44,7 +44,7 @@ export function openFramed(m: Moment, done: () => void) {
       h('input', { type: 'radio', name: 'size', value: s.id, checked: s.id === size, onchange: () => { size = s.id; label(); } }),
       h('span', {}, h('b', {}, s.name), h('small', {}, s.note)), h('span', { class: 'plan-price' }, h('strong', {}, rupees(s.price)))))),
     h('div', { class: 'framed-pay' }, go,
-      h('p', { class: 'quiet' }, 'You’ll give your address on Unite’s website and pay with Razorpay. Delivery within India is included.'))));
+      h('ol', { class: 'steps quiet' }, ['Add your address on our website', 'Pay with Razorpay', 'Delivered in India, no extra cost'].map((step) => h('li', {}, step))))));
 }
 
 /** What to do after the order page has opened, and the code to give if someone needs help with it. */
@@ -60,12 +60,12 @@ export function openFrame(frame: Frame) {
   };
   openPanel('Your framed print', h('div', { class: 'framed' },
     h('section', {}, h('p', { class: 'lead' }, 'Finish on Unite’s website'),
-      h('p', { class: 'quiet' }, 'Once you’ve paid, Razorpay emails your receipt. Keep it, in case you need to write to us about your print.'),
+      h('p', { class: 'quiet' }, 'Keep the receipt Razorpay emails you.'),
       page ? h('a', { class: 'button button-line button-wide', href: page, target: '_blank', rel: 'noopener noreferrer' }, 'Open the page again') : null),
     h('section', {}, h('h2', {}, 'What you chose'), h('dl', { class: 'facts' },
       fact('Poster', frame.title || 'Your night'), fact('Size', `${name}, ${note}`), fact('Price', rupees(frame.price)), fact('Started', formatDay(new Date(frame.opened))))),
     h('section', {}, h('h2', {}, h('label', { for: 'poster-code' }, 'Poster code')),
-      h('p', { class: 'quiet' }, 'This tells us what to print. It goes with your order, so you only need it if we ask for it.'),
+      h('p', { class: 'quiet' }, 'Only needed if we ask for it.'),
       code, h('button', { type: 'button', class: 'button button-line button-wide', onclick: copy }, 'Copy the code'))));
 }
 
@@ -76,8 +76,8 @@ export function openReceipts() {
     h('section', {}, h('h2', {}, 'Framed prints'), frames.length
       ? h('ul', { class: 'event-list' }, frames.map((f) => lineButton(null, f.title || 'Your night', `${sizeOf(f.size)!.name}, ${formatDay(new Date(f.opened))}`, () => openFrame(f))))
       : null,
-    h('p', { class: 'quiet' }, 'Razorpay emails the receipt when you pay.')),
+    h('p', { class: 'quiet' }, 'Razorpay emails your receipt.')),
     h('section', {}, h('h2', {}, 'Everything else'),
-      h('p', { class: 'quiet' }, 'Apple or Google emails a receipt for Pro, passes, posters and videos, to the account you bought them with.'),
-      h('p', { class: 'quiet' }, 'Your Moments are kept on this phone, so save their files somewhere safe before you change phones or delete Unite.'))));
+      h('p', { class: 'quiet' }, 'Apple or Google emails your receipt.'),
+      h('p', { class: 'quiet' }, 'Moments live only on this phone. Save their files before you change phones or delete Unite.'))));
 }

@@ -13,9 +13,9 @@ import { alertSwitch, setPlaceAsker } from '../ui/bells';
 import { openPanel } from '../ui/panel';
 
 const LEVELS: [Priority, string, string][] = [
-  [1, 'The big ones', 'Eclipses, strong meteor showers and passes high overhead'],
-  [2, 'Good ones too', 'Adds planets at their best, close meetings and more passes'],
-  [3, 'Everything', 'Adds Moon phases, faint showers and India’s satellites'],
+  [1, 'The big ones', 'Eclipses, meteor showers, high passes'],
+  [2, 'Good ones too', 'Adds planets and more passes'],
+  [3, 'Everything', 'Adds Moon phases and India’s satellites'],
 ];
 
 const settingsButton = () => (Capacitor.isNativePlatform()
@@ -31,8 +31,8 @@ function askPlace(then: () => void) {
   } }, h('option', { value: '' }, 'Choose a city'), cities.map((c) => h('option', {}, c.name)));
   const close = openPanel('Where are you?', h('div', { class: 'alerts-page' },
     h('div', { class: 'alert-ask' },
-      h('p', {}, 'A satellite can be right above one city and out of sight in the next. Unite needs your location to know which ones pass over you.'),
-      h('p', { class: 'quiet' }, `When your phone asks, choose “${Capacitor.getPlatform() === 'android' ? 'While using the app' : 'Allow While Using App'}” and keep it on. ${getState().clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'Your location stays on this phone.'}`),
+      h('p', {}, 'Satellites pass over some cities and miss others.'),
+      h('p', { class: 'quiet' }, getState().clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'Your location stays on this phone.'),
       h('button', { type: 'button', class: 'button button-primary button-wide', onclick: async (event: Event) => {
         const button = event.currentTarget as HTMLButtonElement;
         button.disabled = true;
@@ -41,7 +41,7 @@ function askPlace(then: () => void) {
         button.disabled = false;
         button.textContent = 'Use my location';
         if (found) done();
-        else problem.replaceChildren(h('p', {}, 'Unite can’t see your location. Turn it on in your phone’s settings, or choose a city below.'), settingsButton() ?? '');
+        else problem.replaceChildren(h('p', {}, 'Unite can’t see your location. Turn it on in settings, or choose a city.'), settingsButton() ?? '');
       } }, 'Use my location'), problem),
     h('div', { class: 'field' }, h('label', { for: 'alert-city' }, 'Or pick the nearest city'), city)));
 }
@@ -70,14 +70,14 @@ export function openAlerts() {
   function paint() {
     const { place } = getState();
     where.replaceChildren(h('h2', {}, 'Where'),
-      h('p', {}, place.source === 'default' ? 'Not set yet.' : `Worked out for ${place.source === 'device' ? 'your location' : placeLabel(place)}.`),
-      h('p', { class: 'quiet' }, place.source === 'device' ? 'Unite checks where you are each time you open it. After a trip, open it once so the passes match.' : 'Use your location and it keeps up when you travel.'),
+      h('p', {}, place.source === 'default' ? 'Not set yet' : place.source === 'device' ? 'Your location' : placeLabel(place)),
+      place.source === 'device' ? h('p', { class: 'quiet' }, 'After a trip, open Unite once to update it.') : '',
       ...(place.source === 'device' ? [] : [h('button', { type: 'button', class: 'button button-line', onclick: () => askPlace(() => {}) }, 'Use my location')]));
     const coming = anyAlerts() ? plannedAlerts(new Date()).slice(0, 5) : [];
     next.replaceChildren(h('h2', {}, 'Coming to you'), coming.length
       ? h('ul', { class: 'alert-list' }, coming.map((a) => h('li', {}, h('strong', {}, a.title), h('span', {}, `${relativeDay(a.at)}, ${formatTime(a.at)}`))))
       : h('p', { class: 'quiet' }, anyAlerts() ? 'Nothing in the next few weeks.' : 'Turn one on to see what’s next.'),
-      h('p', { class: 'quiet' }, `Nothing is sent between ${formatTime(new Date(2026, 0, 1, 22, 30))} and ${formatTime(new Date(2026, 0, 1, 5, 30))}.`));
+      h('p', { class: 'quiet' }, `Quiet from ${formatTime(new Date(2026, 0, 1, 22, 30))} to ${formatTime(new Date(2026, 0, 1, 5, 30))}`));
   }
 
   /** Settings can be changed outside the app, so this looks again whenever it comes back. */
@@ -85,13 +85,13 @@ export function openAlerts() {
     const { place, alerts } = getState();
     const [send, see, onTime] = canAlert() ? await Promise.all([alertsAllowed(), locationAllowed(), alertsOnTime()]) : [true, true, true];
     const found = [
-      !send && anyAlerts() ? 'Notifications are off for Unite in your phone’s settings, so nothing can arrive.' : '',
-      alerts.stations && place.source === 'default' ? 'Unite doesn’t know where you are, so passes are worked out for Mumbai. Set your place below.' : '',
-      !see && place.source === 'device' ? 'Location is off for Unite, so passes are still for the last place you were.' : '',
+      !send && anyAlerts() ? 'Notifications are off in your phone’s settings.' : '',
+      alerts.stations && place.source === 'default' ? 'Passes are for Mumbai until you set your place below.' : '',
+      !see && place.source === 'device' ? 'Location is off, so passes are for the last place you were.' : '',
     ].filter(Boolean);
     // These count down to a moment, so late is as bad as never.
     const late = send && !onTime && (alerts.stations || alerts.launches);
-    problems.replaceChildren(...(late ? [h('div', { class: 'alert-problem' }, h('p', {}, 'Your phone may deliver these late. Allow alarms and reminders so a pass reaches you in time.'),
+    problems.replaceChildren(...(late ? [h('div', { class: 'alert-problem' }, h('p', {}, 'Your phone may deliver these late.'),
       h('button', { type: 'button', class: 'button button-line', onclick: () => void askOnTime().then(check) }, 'Allow on-time alerts'))] : []), ...(found.length ? [h('div', { class: 'alert-problem', role: 'alert' }, found.map((t) => h('p', {}, t)), (!send && anyAlerts()) || (!see && place.source === 'device') ? settingsButton() : null)] : []));
   }
 
@@ -105,9 +105,9 @@ export function openAlerts() {
   void check();
   const close = openPanel('Notifications', h('div', { class: 'alerts-page' }, problems,
     h('section', {}, h('h2', {}, 'Tell me about'),
-      alertSwitch('stations', 'Satellites above me', '10 minutes before the space station passes'),
+      alertSwitch('stations', 'Satellites above me', '10 minutes before'),
       alertSwitch('events', 'Sky events', 'Eclipses, meteors and planets'),
-      alertSwitch('launches', 'ISRO launches', '30 minutes before a confirmed one')),
+      alertSwitch('launches', 'ISRO launches', '30 minutes before')),
     levels, where, next));
   close.onclose = () => { stop(); document.removeEventListener('visibilitychange', back); };
 }
