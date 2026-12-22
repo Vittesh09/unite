@@ -97,10 +97,10 @@ export function openSettings(at?: 'clouds') {
       void playIntro(true);
     }), lineButton(null, 'See the introduction', 'Four short steps', () => openWelcome())),
     h('p', { class: 'button-row' }, h('a', { class: 'link', href: `${SITE}/privacy`, target: '_blank', rel: 'noopener noreferrer' }, 'Privacy'), h('a', { class: 'link', href: `${SITE}/support`, target: '_blank', rel: 'noopener noreferrer' }, 'Help and contact')),
-    h('p', {}, 'Positions are computed on your phone, so the sky works offline. NASA and ISRO news, launch dates, fresh orbits and the cloud forecast need a connection.'),
-    h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
-    h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs. Weather: Open-Meteo, CC BY 4.0.'),
-    h('details', {}, h('summary', {}, 'Open-source notices'),
+    h('p', { class: 'quiet' }, 'The sky works offline. News, launches and clouds need a connection.'),
+    h('details', {}, h('summary', {}, 'Credits and notices'),
+      h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
+      h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs. Weather: Open-Meteo, CC BY 4.0.'),
       h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type), SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
       h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence)));
   if (at) forecast.scrollIntoView({ block: 'center' });

@@ -42,9 +42,9 @@ export function openNakshatras() {
   const line = (n: Nakshatra, i: number) => lineButton(h('span', { class: 'count' }, i + 1), `${n.name}  ${n.hindi}`, `${n.star}. ${n.symbol}.${i === index ? ' The Moon is here.' : ''}`, () => showTonight(n.star));
   openPanel('Nakshatras',
     h('p', { class: 'lead' }, `The Moon is in ${nakshatra.name} until ${formatTime(until)}${daysBetween(now, until) ? ` ${relativeDay(until).toLowerCase()}` : ''}, then moves to ${next.name}.`),
-    h('p', {}, 'Indian astronomers split the Moon’s path into 27 parts, about one for each night of its journey. Tap one to see its star.'),
+    h('p', {}, 'The Moon’s path in 27 parts, about one a night. Tap one to see its star.'),
     h('ul', { class: 'event-list' }, NAKSHATRAS.map(line)),
-    h('p', { class: 'quiet' }, 'Uses the Lahiri ayanamsa, as in India’s national calendar. Some texts name a different star for a few of them.'));
+    h('p', { class: 'quiet' }, 'Lahiri ayanamsa, as in India’s national calendar. Some texts name other stars.'));
 }
 
 export type Story = (typeof stories)[number];
