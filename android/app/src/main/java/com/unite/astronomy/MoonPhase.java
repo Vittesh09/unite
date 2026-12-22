@@ -7,11 +7,8 @@ import java.util.Calendar;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** Synodic moon phase helpers + bitmap renderer for the home-screen widget. */
+/** Moon phase and bitmap renderer for the home-screen widget. */
 public final class MoonPhase {
-    private static final double SYNODIC_DAYS = 29.530588853;
-    private static final long NEW_MOON_UTC_MS = 947182440000L; // 2000-01-06 18:14 UTC
-
     private MoonPhase() {}
 
     public static final class Info {
@@ -32,17 +29,37 @@ public final class MoonPhase {
         return forDate(System.currentTimeMillis());
     }
 
+    /**
+     * Phase from the Moon's mean elongation plus its largest periodic terms (Meeus, Astronomical
+     * Algorithms, ch. 48). Within 1% of the lit fraction the app shows.
+     */
     public static Info forDate(long epochMs) {
-        double days = (epochMs - NEW_MOON_UTC_MS) / 86400000.0;
-        double age = ((days % SYNODIC_DAYS) + SYNODIC_DAYS) % SYNODIC_DAYS;
-        double phase = age / SYNODIC_DAYS;
-        double illum = (1.0 - Math.cos(phase * 2.0 * Math.PI)) / 2.0;
-        int idx = ((int) Math.round(phase * 8.0)) % 8;
-        String[] names = {
-            "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous",
-            "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"
-        };
-        return new Info(phase, illum, names[idx]);
+        double t = (epochMs / 86400000.0 + 2440587.5 - 2451545.0) / 36525.0;
+        double d = 297.8501921 + 445267.1114034 * t;
+        double sun = Math.toRadians(357.5291092 + 35999.0502909 * t);
+        double moon = Math.toRadians(134.9633964 + 477198.8675055 * t);
+        double elong = Math.toRadians(d);
+        double angle = d
+            + 6.289 * Math.sin(moon)
+            - 2.100 * Math.sin(sun)
+            + 1.274 * Math.sin(2 * elong - moon)
+            + 0.658 * Math.sin(2 * elong)
+            + 0.214 * Math.sin(2 * moon)
+            + 0.110 * Math.sin(elong);
+        angle = ((angle % 360.0) + 360.0) % 360.0;
+        double illumination = (1.0 - Math.cos(Math.toRadians(angle))) / 2.0;
+        return new Info(angle / 360.0, illumination, nameFor(angle));
+    }
+
+    /** Same names and limits as phaseName() in src/astro/ephemeris.ts. */
+    static String nameFor(double angle) {
+        if (angle < 6.5 || angle > 353.5) return "New Moon";
+        if (Math.abs(angle - 90) < 6.5) return "First quarter";
+        if (Math.abs(angle - 180) < 6.5) return "Full Moon";
+        if (Math.abs(angle - 270) < 6.5) return "Last quarter";
+        if (angle < 90) return "Waxing crescent";
+        if (angle < 180) return "Waxing gibbous";
+        return angle < 270 ? "Waning gibbous" : "Waning crescent";
     }
 
     public static String todayLabel() {

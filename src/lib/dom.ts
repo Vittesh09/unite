@@ -1,0 +1,76 @@
+export type Child = Node | string | number | null | undefined | false | Child[];
+type Props = Record<string, unknown>;
+
+/** Create an element. Text is always set as text, so data can never inject markup. */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || value === false) continue;
+    if (key.startsWith('on')) el.addEventListener(key.slice(2), value as EventListener);
+    else if (key === 'style') for (const [k, v] of Object.entries(value as Record<string, string>)) el.style.setProperty(k, v);
+    else el.setAttribute(key, value === true ? '' : String(value));
+  }
+  append(el, children);
+  return el;
+}
+
+export function append(el: Element, children: Child[]) {
+  for (const child of children) {
+    if (child == null || child === false) continue;
+    if (Array.isArray(child)) append(el, child);
+    else el.append(child instanceof Node ? child : String(child));
+  }
+}
+
+const ICONS = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  up: '<path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/>',
+  layers: '<path d="M12 4l8 4.5-8 4.5-8-4.5L12 4z"/><path d="M4 13l8 4.5 8-4.5"/>',
+  point: '<rect x="7.5" y="7" width="9" height="14" rx="1.8"/><path d="M12 4V1.5M8 4.5L6.5 2.5M16 4.5l1.5-2"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  place: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+  events: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 11h16"/>',
+  sky: '<path d="M12 3l1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-1.8z"/>',
+  time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+  zoomIn: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8.5v5M8.5 11h5"/>',
+  zoomOut: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8.5 11h5"/>',
+  lines: '<path d="M5 18l5-7 5 3 4-9"/><circle cx="5" cy="18" r="1.4"/><circle cx="10" cy="11" r="1.4"/><circle cx="15" cy="14" r="1.4"/><circle cx="19" cy="5" r="1.4"/>',
+  milkyway: '<path d="M3 17c5-1 6-9 18-11M5 20c6-1 8-8 16-9"/><path d="M8 6h.01M18 18h.01M12 4h.01M14 19h.01"/>',
+  atmosphere: '<path d="M7 18h10a4 4 0 0 0 .6-7.9A6 6 0 0 0 6.2 11 3.6 3.6 0 0 0 7 18z"/>',
+  ground: '<path d="M2.5 18l6-9 4 5.5 2.5-3.5 6.5 7z"/>',
+  dsos: '<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="1.6"/>',
+  grid: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17"/>',
+  hindi: '<path d="M4 6h16M15 6v13M5.5 9.5c3-1.8 5 .2 3.4 2.2 2.8.3 2.6 4.4-.4 4.4-1.6 0-2.7-.9-3-2M9.5 12.5H15"/>',
+  satellites: '<path d="M9 15l6-6M7.5 10.5l6 6M3.5 9.5l3-3 4 4-3 3zM13.5 19.5l3-3 4 4-3 3z" transform="translate(0 -2)"/><path d="M15 5.5a4 4 0 0 1 3.5 3.5"/>',
+  rocket: '<path d="M12 2.5c3.2 2.7 4.5 6 4.5 9.5l-1.5 4.5H9L7.5 12c0-3.5 1.3-6.8 4.5-9.5z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7.7 12.5L5 16v3l4-2.5M16.3 12.5L19 16v3l-4-2.5M12 19v2.5"/>',
+  planet: '<circle cx="12" cy="12" r="5.2"/><path d="M7.6 9.3C4.7 11 2.6 13.300 3.100 14.500c.8 1.900 6.600.7 11.700-1.900 5.100-2.500 8-5.500 7.200-7-.6-1.100-3.300-.8-6.200.2" transform="translate(-.6 2)"/>',
+  camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+  figures: '<path d="M4 16l3-7 5 1 4-5 4 1-2 4 1 4-3 1-1 4-3-3-4 1-1 3z"/>',
+  sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',
+  share: '<path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12v8h14v-8"/>',
+  bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  book: '<path d="M5 4.500h11.500A1.500 1.500 0 0 1 18 6v13.500H6.500A1.500 1.500 0 0 1 5 18zM8.500 9h6M8.500 12.500h6"/>',
+  scope: '<path d="M4 11.500l11-6 2.500 5-11 5.500zM17 6.500l2.500-1 1.500 3-2.500 1.500M11 13.500L8 20.500M12 13.500l3.500 7"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/>',
+  night: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+} as const;
+export type IconName = keyof typeof ICONS;
+
+export function icon(name: IconName): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('icon');
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+export const iconButton = (name: IconName, label: string, onclick: () => void, cls = '') =>
+  h('button', { type: 'button', class: `icon-button ${cls}`, 'aria-label': label, onclick }, icon(name));

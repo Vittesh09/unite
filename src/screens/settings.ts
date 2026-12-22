@@ -1,0 +1,104 @@
+import catalogueLicence from '../data/d3-celestial-licence.txt?raw';
+import { h } from '../lib/dom';
+import { cities } from '../lib/cities';
+import { openWelcome } from '../lib/open-sky';
+import { locateDevice } from '../lib/location';
+import { getState, isValidPlace, placeLabel, update } from '../lib/store';
+import { hasPro, SELLING, showPlans } from '../pro/access';
+import { alertSwitch } from '../ui/bells';
+import { playIntro } from '../ui/intro';
+import { lineButton, switchRow } from '../ui/list';
+import { openPanel } from '../ui/panel';
+import { toast } from '../ui/toast';
+
+export function openSettings(at?: 'clouds') {
+  const { place, nightMode, clouds } = getState();
+  const forecast = switchRow('Cloud forecast', 'Counts clouds in the night score. Sends your area, to about 10 km, to Open-Meteo', clouds, (on) => update({ clouds: on }));
+  const field = (name: string, label: string, value: number, hint: string) => {
+    const input = h('input', { name, id: name, inputmode: 'text', value, required: true, autocomplete: 'off', 'aria-describedby': `${name}-hint` });
+    return { input, el: h('div', { class: 'field' }, h('label', { for: name }, label), input, h('small', { id: `${name}-hint` }, hint)) };
+  };
+  const lat = field('lat', 'Latitude', place.lat, 'North is positive, −90 to 90');
+  const lon = field('lon', 'Longitude', place.lon, 'East is positive, −180 to 180');
+  const error = h('p', { class: 'error', role: 'alert' });
+  const parse = (input: HTMLInputElement) => (input.value.trim() ? Number(input.value.trim().replace('−', '-').replace(',', '.')) : NaN);
+
+  const city = h('select', {
+    id: 'city',
+    onchange: () => {
+      const found = cities.find((c) => c.name === city.value);
+      if (!found) return;
+      update({ place: { lat: found.lat, lon: found.lon, name: found.name, source: 'manual' } });
+      close();
+      toast(`Using ${found.name}`);
+    },
+  }, h('option', { value: '' }, 'Choose a city'), cities.map((c) => h('option', { selected: c.name === place.name }, c.name)));
+
+  const close = openPanel('Settings',
+    h('h2', {}, 'Location'),
+    h('p', {}, place.source === 'default'
+      ? 'Using Mumbai until you choose a place. Rise and set times depend on it.'
+      : `Using ${placeLabel(place)}. ${clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'It stays on this device.'}`),
+    h('button', {
+      type: 'button', class: 'button button-primary',
+      onclick: async (event: Event) => {
+        const button = event.currentTarget as HTMLButtonElement;
+        button.disabled = true;
+        const found = await locateDevice();
+        button.disabled = false;
+        if (found) {
+          close();
+          toast('Using your location');
+        } else error.textContent = 'Your location isn’t available. Allow location access in your phone’s settings, or enter it below.';
+      },
+    }, 'Use my location'),
+    h('div', { class: 'field' }, h('label', { for: 'city' }, 'Or pick a city'), city),
+    h('details', {}, h('summary', {}, 'Enter coordinates instead'), h('form', {
+      class: 'place-form', novalidate: true,
+      onsubmit: (event: Event) => {
+        event.preventDefault();
+        const next = { lat: parse(lat.input), lon: parse(lon.input) };
+        if (!isValidPlace(next.lat, next.lon)) {
+          error.textContent = 'Enter a latitude from −90 to 90 and a longitude from −180 to 180.';
+          return;
+        }
+        update({ place: { ...next, source: 'manual' } });
+        close();
+        toast('Location saved');
+      },
+    }, lat.el, lon.el, h('button', { type: 'submit', class: 'button' }, 'Save location'))),
+    error,
+    h('p', { class: 'quiet' }, 'Times are shown in your phone’s time zone.'),
+
+    h('h2', {}, 'Nights'), forecast,
+
+    h('h2', {}, 'Reminders'),
+    alertSwitch('stations', 'Station passes', '10 minutes before a good one'),
+    alertSwitch('events', 'Every sky event', 'At 6:30 that evening'),
+    alertSwitch('launches', 'ISRO launches', '30 minutes before a confirmed one'),
+
+    h('h2', {}, 'Display'),
+    h('label', { class: 'switch-row' },
+      h('span', {}, 'Red night mode', h('small', {}, 'Keeps your eyes adjusted to the dark')),
+      h('input', {
+        type: 'checkbox', class: 'switch', role: 'switch', checked: nightMode,
+        onchange: (event: Event) => update({ nightMode: (event.target as HTMLInputElement).checked }),
+      })),
+
+    h('h2', {}, 'Unite Pro'),
+    h('ul', { class: 'event-list' }, lineButton(null, !SELLING ? 'What’s in Pro' : hasPro() ? 'You have Pro' : 'See the plans', !SELLING ? 'Free while it’s being built' : hasPro() ? 'Thank you' : 'Or restore a purchase', () => showPlans())),
+
+    h('h2', {}, 'About'),
+    h('ul', { class: 'event-list' }, lineButton(null, 'Watch the opening', 'Stars, then the Unite sign', () => {
+      close();
+      document.querySelector('.tonight')?.scrollTo(0, 0);
+      void playIntro(true);
+    }), lineButton(null, 'See the introduction', 'Four short steps', () => openWelcome())),
+    h('p', {}, 'Positions are computed on your phone, so the sky works offline. NASA and ISRO news, launch dates, fresh orbits and the cloud forecast need a connection.'),
+    h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
+    h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs. Weather: Open-Meteo, CC BY 4.0.'),
+    h('details', {}, h('summary', {}, 'Open-source notices'),
+      h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type), SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
+      h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence)));
+  if (at) forecast.scrollIntoView({ block: 'center' });
+}
