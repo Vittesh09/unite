@@ -9,11 +9,13 @@ import './styles/explore.css';
 import { bestViewing } from './astro/night';
 import type { SkyEvent } from './astro/sky-events';
 import { goBack, pushBack } from './lib/back';
+import { followDevice } from './lib/location';
 import { h, icon, type IconName } from './lib/dom';
 import { setExploreOpener, setSkyOpener, setWelcomeOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
 import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
+import { momentsScreen } from './screens/moments';
 import { openPlans } from './screens/plans';
 import { setWelcoming, welcome } from './screens/welcome';
 import { skyScreen, type SkyOptions } from './screens/sky';
@@ -21,13 +23,13 @@ import { tonightScreen } from './screens/tonight';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
 import { checkPro, setPlansOpener } from './pro/access';
-import { planAlerts } from './pro/alerts';
+import { onAlertTap, planAlerts } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
 
-type Tab = 'tonight' | 'explore' | 'sky';
-/** Astro Walk fills the screen, so it opens from both of these instead of being a third. */
-const TABS: [Tab, string, IconName][] = [['tonight', 'Tonight', 'moon'], ['explore', 'Explore', 'planet']];
+type Tab = 'tonight' | 'moments' | 'explore' | 'sky';
+/** Astro Walk fills the screen, so it opens from these instead of being another. */
+const TABS: [Tab, string, IconName][] = [['tonight', 'Tonight', 'moon'], ['moments', 'Moments', 'star'], ['explore', 'Explore', 'planet']];
 
 let current: Tab = 'tonight';
 let home: Exclude<Tab, 'sky'> = 'tonight';
@@ -39,7 +41,9 @@ const tonight = tonightScreen({
   openSky: ({ time, target }) => openSky({ time, target: target ? findByName(target) : null }),
   openEvent: (event) => openEvent(event, eventActions),
   showEvents: () => openEvents(eventActions),
+  showMoments: () => show('moments'),
 });
+const moments = momentsScreen();
 const explore = exploreScreen();
 setSkyOpener(openSky);
 setPlansOpener(openPlans);
@@ -52,11 +56,12 @@ function show(tab: Tab, options?: SkyOptions) {
   if (current === 'sky' && tab !== 'sky') sky.leave();
   if (current === 'explore') explore.leave();
   releaseTab();
-  // Back returns to where Astro Walk was opened from, and from Explore to Tonight.
+  // Back returns to where Astro Walk was opened from, and from the other tabs to Tonight.
   releaseTab = tab === 'tonight' ? () => {} : pushBack(() => show(tab === 'sky' ? home : 'tonight'));
   current = tab;
   if (tab !== 'sky') home = tab;
   tonight.hidden = tab !== 'tonight';
+  moments.el.hidden = tab !== 'moments';
   explore.el.hidden = tab !== 'explore';
   tabBar.hidden = tab === 'sky';
   tabBar.querySelectorAll('button').forEach((b) => {
@@ -64,6 +69,7 @@ function show(tab: Tab, options?: SkyOptions) {
     else b.removeAttribute('aria-current');
   });
   if (tab === 'sky') sky.enter(options);
+  if (tab === 'moments') moments.enter();
   if (tab === 'explore') explore.enter();
 }
 
@@ -79,7 +85,7 @@ function startWelcome() {
 }
 setWelcomeOpener(() => { closePanels(); show('tonight'); startWelcome(); });
 
-function openSkyEvent({ date, target }: SkyEvent) {
+function openSkyEvent({ date, target }: Pick<SkyEvent, 'date' | 'target'>) {
   const object: SkyObject | null = typeof target === 'string' ? findByName(target)
     : target ? { kind: 'point', type: 'Meteor shower', ...target } : null;
   // An eclipse of the Sun is the one event to see at its exact moment in daylight.
@@ -94,9 +100,21 @@ applyNightMode();
 // Reminders depend on where you are and on fresh orbits.
 subscribe((_, changed) => { if (changed.has('place')) void planAlerts(); });
 onOrbits(() => void planAlerts());
+// A tap on a notification shows what it was about. A pass that is about to start is shown live.
+onAlertTap(({ date, target, pass }) => {
+  if (pass) openSky({ time: Math.abs(date - Date.now()) < 20 * 60_000 ? null : new Date(date), target: findByName(String(target)) });
+  else openSkyEvent({ date: new Date(date), target: target as SkyEvent['target'] });
+});
+// Coming back after a while, perhaps somewhere else: passes are worked out again for here and now.
+let checked = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || Date.now() - checked < 30 * 60_000) return;
+  checked = Date.now();
+  void followDevice().then(refreshOrbits).then(planAlerts);
+});
 
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') goBack(); });
-document.body.append(tonight, explore.el, sky.el, tabBar);
+document.body.append(tonight, moments.el, explore.el, sky.el, tabBar);
 show('tonight');
 // Nothing heavy runs during the opening, so it stays smooth.
 const firstVisit = !getState().welcomed;
@@ -106,7 +124,7 @@ void playIntro(firstVisit).then(() => {
   // Once Tonight has settled, get the sky ready behind it.
   window.setTimeout(() => sky.prepare(), 1500);
   // Fresh orbits and reminders can wait until the person has something to look at.
-  window.setTimeout(() => { void refreshOrbits(); void planAlerts(); void checkPro(); }, 6000);
+  window.setTimeout(() => { void followDevice(); void refreshOrbits(); void planAlerts(); void checkPro(); }, 6000);
 });
 
 if (Capacitor.getPlatform() === 'android') {

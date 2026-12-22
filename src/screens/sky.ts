@@ -19,7 +19,7 @@ import { objectArt } from '../ui/object-art';
 import { timeRuler } from '../ui/time-ruler';
 import { toast } from '../ui/toast';
 import { openObjectDetail } from './object-detail';
-import { openPoster } from './poster';
+import { keepNight } from './moments';
 import { openLog, openTelescope } from './pro-tools';
 
 const LAYERS: [keyof Layers, string][] = [
@@ -507,9 +507,9 @@ export function skyScreen(onExit: () => void) {
       rail('What to show', [cameraTile(), tile('night', 'Red light', () => getState().nightMode, (on) => update({ nightMode: on })),
         LAYERS.map(([key, label]) => tile(key, label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))], 'tiles'),
       rail('More', [
+        extra('star', 'Keep this night', () => keepNight(skyTime())),
         extra('book', 'Sightings', openLog),
         extra('scope', 'Telescope', () => withPro('Plan a night with your telescope', openTelescope)),
-        extra('share', 'Poster', () => openPoster(skyTime())),
       ], 'extras'))];
   }
 

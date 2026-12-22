@@ -1,83 +1,101 @@
 /** Who has Unite Pro, and buying it through the App Store or Google Play. */
 import { Capacitor } from '@capacitor/core';
 import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
+import { DAY_MS } from '../astro/ephemeris';
 import { getState, update } from '../lib/store';
 
 /**
- * Selling is switched on when building: VITE_SELL_PRO=on npm run build.
- * Until the products below exist in both stores, everything stays open.
+ * How buying works in this build, set by VITE_STORE when it is made.
+ * `live` sells through the stores. `practice` acts out every purchase and charges nothing, for trying things out.
+ * Left out, all of Pro is open to everyone.
  */
-export const SELLING = import.meta.env.VITE_SELL_PRO === 'on';
+export const STORE = import.meta.env.VITE_STORE as 'live' | 'practice' | undefined;
+export const SELLING = STORE === 'live' || STORE === 'practice';
 
+const FOREVER = 'unite_pro_lifetime';
+export const PASS = 'unite_week_pass';
 export const PLANS = [
-  { id: 'unite_pro_lifetime', name: 'Forever', price: '₹999', every: 'once', note: 'Pay once. Yours for good.' },
-  { id: 'unite_pro_yearly', name: 'Yearly', price: '₹399', every: 'a year', note: 'Cancel whenever you like.' },
+  { id: FOREVER, name: 'Forever', price: '₹999', every: 'once', note: 'Pay once. Comes with a free Moment.' },
+  { id: PASS, name: '7-day pass', price: '₹79', every: 'once', note: 'For a trip. It ends by itself.' },
 ] as const;
-export type Plan = (typeof PLANS)[number];
-export const POSTER = { id: 'unite_sky_poster', price: '₹149' };
-const YEARLY = 'unite_pro_yearly';
-/** Google Play needs the base plan as well as the product. */
-const BASE_PLAN = 'yearly';
 
-/** Posters are sold on their own from the start. Pro includes them once it is on sale. */
-export const hasAllPosters = () => SELLING && getState().pro;
+/** What can be bought for one Moment. Whoever has the poster and the video also gets the wallpaper. */
+export const KEEPSAKES = [
+  { id: 'unite_moment_set', name: 'All three', note: 'Poster, video and wallpaper', price: '₹129', parts: ['print', 'video'] },
+  { id: 'unite_sky_poster', name: 'Poster', note: 'Ready to print and frame', price: '₹49', parts: ['print'] },
+  { id: 'unite_moment_video', name: 'Video', note: 'The sky turning back', price: '₹99', parts: ['video'] },
+] as const;
 
-export const hasPro = () => !SELLING || getState().pro;
+const WEEK_MS = 7 * DAY_MS;
+/** A second pass adds to the first. */
+export const passAfter = (until: number, now: number) => Math.max(until, now) + WEEK_MS;
+export const hasPass = (now = Date.now()) => getState().passUntil > now;
+export const hasPro = () => !SELLING || getState().pro || hasPass() || getState().adUntil > Date.now();
+/** The one Moment that comes with Pro for good. */
+export const hasGift = () => SELLING && getState().pro && !getState().giftUsed;
 
-let openPlans: (reason?: string) => void = () => {};
+let openPlans: (reason?: string, then?: () => void) => void = () => {};
 export const setPlansOpener = (open: typeof openPlans) => { openPlans = open; };
 export const showPlans = (reason?: string) => openPlans(reason);
 
-/** Runs `then` for people with Pro, and shows the plans to everyone else. */
+/** Runs `then` for people with Pro. Everyone else sees the plans, and carries on to `then` once they have it. */
 export function withPro(reason: string, then: () => void) {
   if (hasPro()) then();
-  else openPlans(reason);
+  else openPlans(reason, then);
 }
 
 /** Only Google reports a state, and 1 means the payment went through. */
 const paid = (state?: string) => state == null || state === '1';
-const kind = (id: string) => (id === YEARLY ? PURCHASE_TYPE.SUBS : PURCHASE_TYPE.INAPP);
+/** Used up when bought, so each can be bought again. */
+const usedUp = (id: string) => id !== FOREVER;
 
 /** Prices as each store shows them in the person's own currency. Empty when the store can't be reached. */
 export async function storePrices(): Promise<Map<string, string>> {
   const prices = new Map<string, string>();
-  if (!Capacitor.isNativePlatform()) return prices;
-  for (const productType of [PURCHASE_TYPE.INAPP, PURCHASE_TYPE.SUBS]) {
-    const productIdentifiers = [...(SELLING ? PLANS.map((p) => p.id) : []), POSTER.id].filter((id) => kind(id) === productType);
-    if (!productIdentifiers.length) continue;
-    try {
-      const { products } = await NativePurchases.getProducts({ productIdentifiers, productType });
-      products.forEach((p) => prices.set(p.identifier, p.priceString));
-    } catch { /* The other kind may still load. */ }
-  }
+  if (!Capacitor.isNativePlatform() || STORE === 'practice') return prices;
+  const productIdentifiers = [...(SELLING ? PLANS : []), ...KEEPSAKES].map((p) => p.id);
+  try {
+    const { products } = await NativePurchases.getProducts({ productIdentifiers, productType: PURCHASE_TYPE.INAPP });
+    products.forEach((p) => prices.set(p.identifier, p.priceString));
+  } catch { /* The usual prices stay up. */ }
   return prices;
 }
 
 export type Bought = 'paid' | 'waiting' | 'cancelled' | 'failed';
 
+function unlock(id: string) {
+  if (id === FOREVER) update({ pro: true });
+  else if (id === PASS) update({ passUntil: passAfter(getState().passUntil, Date.now()) });
+}
+
 export async function buy(id: string): Promise<Bought> {
+  if (STORE === 'practice') {
+    await new Promise((resolve) => { setTimeout(resolve, 700); });
+    unlock(id);
+    return 'paid';
+  }
   try {
-    const { purchaseState } = await NativePurchases.purchaseProduct({
-      productIdentifier: id, productType: kind(id), ...(id === YEARLY ? { planIdentifier: BASE_PLAN } : {}), ...(id === POSTER.id ? { isConsumable: true } : {}),
-    });
+    const { purchaseState } = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP, ...(usedUp(id) ? { isConsumable: true } : {}) });
     // Paying in cash on Android stays pending until the money arrives.
     if (!paid(purchaseState)) return 'waiting';
-    if (id !== POSTER.id) update({ pro: true });
+    unlock(id);
     return 'paid';
   } catch (error) {
     return /cancel/i.test(String((error as Error)?.message ?? error)) ? 'cancelled' : 'failed';
   }
 }
 
-/** Asks the store what this person owns. A failed check never takes Pro away. */
+/** What to tell someone whose purchase did not go through. */
+export const whyNot = (result: Exclude<Bought, 'paid'>) => (!Capacitor.isNativePlatform() ? 'You can buy this in the phone app'
+  : result === 'waiting' ? 'Your payment is still going through' : result === 'cancelled' ? 'Nothing was charged' : 'Couldn’t reach the store. Nothing was charged.');
+
+/** Asks the store whether this person owns Pro. A failed check never takes it away. */
 export async function checkPro(restore = false): Promise<boolean> {
-  if (!SELLING || !Capacitor.isNativePlatform()) return hasPro();
+  if (STORE !== 'live' || !Capacitor.isNativePlatform()) return !SELLING || getState().pro;
   try {
     if (restore) await NativePurchases.restorePurchases();
-    const owned = (await Promise.all([PURCHASE_TYPE.INAPP, PURCHASE_TYPE.SUBS].map((productType) => NativePurchases.getPurchases({ productType })))).flatMap((r) => r.purchases);
-    const active = owned.some((p) => PLANS.some((plan) => plan.id === p.productIdentifier)
-      && paid(p.purchaseState) && !p.revocationDate
-      && (p.productIdentifier !== YEARLY || p.isActive !== false));
+    const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP });
+    const active = purchases.some((p) => p.productIdentifier === FOREVER && paid(p.purchaseState) && !p.revocationDate);
     update({ pro: active });
     return active;
   } catch {

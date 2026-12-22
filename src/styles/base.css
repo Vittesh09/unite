@@ -9,6 +9,7 @@
   --glass-edge: rgb(255 255 255 / 0.24);
   --moonlight: #ece6d8;
   --haze: #a9afc0;
+  --faint: #858b9c;
   --red: #ce1818;
   --on-red: #fff;
   --red-light: #ff7466;
@@ -31,11 +32,12 @@
   --glass-edge: rgb(255 120 100 / 0.2);
   --moonlight: #ff8d7c;
   --haze: #d0604f;
+  --faint: #b04c3e;
   --red: #8e1410;
   --on-red: #ffc2b8;
   --red-light: #ff7466;
 }
-.night :is(img, .art, .moon-globe, .rail canvas, .rail img, .event-art, .poster-stage canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
+.night :is(img, .art, .moon-globe, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

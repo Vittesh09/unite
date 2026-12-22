@@ -8,10 +8,10 @@ import { h, type Child } from '../lib/dom';
 import { formatDay, formatTime } from '../lib/format';
 import { locateDevice } from '../lib/location';
 import { getState, placeLabel, update } from '../lib/store';
-import { hasPro } from '../pro/access';
-import { askToAlert, canAlert, planAlerts } from '../pro/alerts';
+import { canAlert } from '../pro/alerts';
 import { drawPoster } from '../pro/poster';
 import { constellations } from '../sky/catalogue';
+import { setAlerts } from '../ui/bells';
 import { toast } from '../ui/toast';
 import { eventArt } from './events';
 
@@ -194,11 +194,8 @@ export function welcome(): Promise<boolean> {
         const events = upcomingSkyEvents(now, getState().place).filter((e) => e.target && e.date.getTime() > now.getTime() - DAY_MS / 2).slice(0, 4);
         const on = getState().alerts.events;
         const remind = async () => {
-          if (await askToAlert()) {
-            update({ alerts: { ...getState().alerts, events: true } });
-            await planAlerts();
-            toast('We’ll remind you at 6:30 that evening');
-          } else toast('You can turn reminders on later in Settings');
+          // Passes only make sense once the place is known.
+          if (await setAlerts({ events: true, stations: getState().place.source !== 'default' })) toast('We’ll tell you before the big ones'); else toast('You can turn notifications on later in Settings');
           render();
         };
         return {
@@ -206,7 +203,7 @@ export function welcome(): Promise<boolean> {
             h('span', {}, h('strong', {}, event.title), h('span', {}, formatDay(event.date)))))),
           title: 'What’s coming up', text: 'Showers, eclipses and close meetings, worked out for your place.',
           actions: [primary('Open Astro Walk', () => finish(true)), second('See tonight', () => finish(false)),
-            canAlert() && hasPro() && !on ? h('button', { type: 'button', class: 'link tour-remind', onclick: () => void remind() }, 'Remind me of these') : null],
+            canAlert() && !on ? h('button', { type: 'button', class: 'link tour-remind', onclick: () => void remind() }, 'Tell me before the big ones') : null],
         };
       },
     ];

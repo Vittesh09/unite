@@ -3,9 +3,11 @@ import { h } from '../lib/dom';
 import { cities } from '../lib/cities';
 import { openWelcome } from '../lib/open-sky';
 import { locateDevice } from '../lib/location';
+import { formatDay } from '../lib/format';
+import { openAlerts } from './alerts';
+import { openReceipts } from './framed';
 import { getState, isValidPlace, placeLabel, update } from '../lib/store';
-import { hasPro, SELLING, showPlans } from '../pro/access';
-import { alertSwitch } from '../ui/bells';
+import { hasPass, SELLING, showPlans } from '../pro/access';
 import { playIntro } from '../ui/intro';
 import { lineButton, switchRow } from '../ui/list';
 import { openPanel } from '../ui/panel';
@@ -72,10 +74,8 @@ export function openSettings(at?: 'clouds') {
 
     h('h2', {}, 'Nights'), forecast,
 
-    h('h2', {}, 'Reminders'),
-    alertSwitch('stations', 'Station passes', '10 minutes before a good one'),
-    alertSwitch('events', 'Every sky event', 'At 6:30 that evening'),
-    alertSwitch('launches', 'ISRO launches', '30 minutes before a confirmed one'),
+    h('h2', {}, 'Notifications'),
+    h('ul', { class: 'event-list' }, lineButton(null, 'Satellites, events and launches', Object.values(getState().alerts).some(Boolean) ? 'On' : 'Off', openAlerts)),
 
     h('h2', {}, 'Display'),
     h('label', { class: 'switch-row' },
@@ -86,7 +86,8 @@ export function openSettings(at?: 'clouds') {
       })),
 
     h('h2', {}, 'Unite Pro'),
-    h('ul', { class: 'event-list' }, lineButton(null, !SELLING ? 'What’s in Pro' : hasPro() ? 'You have Pro' : 'See the plans', !SELLING ? 'Free while it’s being built' : hasPro() ? 'Thank you' : 'Or restore a purchase', () => showPlans())),
+    h('ul', { class: 'event-list' }, lineButton(null, !SELLING ? 'What’s in Pro' : getState().pro ? 'You have Pro' : hasPass() ? 'Your 7-day pass' : 'See the plans', !SELLING ? 'Free while it’s being built' : getState().pro ? 'Thank you' : hasPass() ? `Until ${formatDay(new Date(getState().passUntil))}` : 'Or restore a purchase', () => showPlans()),
+      lineButton(null, 'Orders and receipts', 'No sign-in needed', openReceipts)),
 
     h('h2', {}, 'About'),
     h('ul', { class: 'event-list' }, lineButton(null, 'Watch the opening', 'Stars, then the Unite sign', () => {

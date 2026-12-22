@@ -2,12 +2,12 @@
 import { bodyDirection, bodyEquatorial, bodyMagnitude, horizonFrame, moonInfo, type BodyName, type LatLon } from '../astro/ephemeris';
 import { dot, type Vec3 } from '../render/gl';
 import { constellations, starColor } from '../sky/catalogue';
-import { moonNakshatra } from './nakshatra';
+import { birthStar } from './nakshatra';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
 const STAR_BYTES = 8;
-const FONT = '"Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif';
+export const FONT = '"Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif';
 
 /** 11 by 14.7 inches at 300 dots an inch. iPhones refuse a canvas much bigger than this. */
 export const PRINT = { width: 3300, height: 4400 };
@@ -19,9 +19,9 @@ export const STYLES = {
 } as const;
 export type StyleName = keyof typeof STYLES;
 
-export interface Poster { date: Date; place: LatLon; placeName: string; zone: string; title: string; style: StyleName; names: boolean }
+export interface Poster { date: Date; place: LatLon; placeName: string; zone: string; title: string; style: StyleName; names: boolean; /** A birth, which also gets the sound for a name. */ born?: boolean }
 
-const direction = (ra: number, dec: number): Vec3 => [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)];
+export const direction = (ra: number, dec: number): Vec3 => [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)];
 const PLANETS: [BodyName, string][] = [['Venus', '#fff3cf'], ['Jupiter', '#ffe0b4'], ['Saturn', '#f2d58e'], ['Mars', '#ff9a6b'], ['Mercury', '#d8d2c8']];
 
 /** Where a point of the sky lands on the disc, seen lying on your back with north at the top. Null below the horizon. */
@@ -34,21 +34,31 @@ export function skyMapper(date: Date, place: LatLon) {
   };
 }
 
-let stars: Promise<DataView> | null = null;
-const loadStars = () => (stars ??= fetch('sky/stars.bin').then((r) => r.arrayBuffer()).then((b) => new DataView(b)).catch((e) => { stars = null; throw e; }));
+const QUARTERS = ['first', 'second', 'third', 'fourth'];
 
-export async function drawPoster(canvas: HTMLCanvasElement, width: number, poster: Poster) {
+/** On a tall picture the sky sits near the middle. On a print it sits high, with the words closer beneath. */
+export const dropFor = (ratio: number) => (ratio > 1.5 ? ratio * 50 - 54 : ratio * 50 - 50 * PRINT.height / PRINT.width);
+
+let stars: Promise<DataView> | null = null;
+/** Eight bytes a star: direction, brightness and colour. */
+export const loadStars = () => (stars ??= fetch('sky/stars.bin').then((r) => r.arrayBuffer()).then((b) => new DataView(b)).catch((e) => { stars = null; throw e; }));
+
+export const loadFonts = () => Promise.all([`250 expanded 40px ${FONT}`, `400 40px ${FONT}`].map((f) => document.fonts.load(f, 'Aअ'))).catch(() => {});
+
+/** `ratio` is height over width: 4:3 for a print, taller for a video or a phone's wallpaper. */
+export async function drawPoster(canvas: HTMLCanvasElement, width: number, poster: Poster, ratio = PRINT.height / PRINT.width) {
   const data = await loadStars();
-  await Promise.all([`250 expanded 40px ${FONT}`, `400 40px ${FONT}`].map((f) => document.fonts.load(f, 'Aअ'))).catch(() => {});
+  await loadFonts();
   const style = STYLES[poster.style];
   canvas.width = width;
-  canvas.height = Math.round(width * PRINT.height / PRINT.width);
+  canvas.height = Math.round(width * ratio);
   const ctx = canvas.getContext('2d')!;
   // Work in hundredths of the poster's width.
   const u = width / 100;
   ctx.scale(u, u);
   ctx.fillStyle = style.paper;
-  ctx.fillRect(0, 0, 100, 134);
+  ctx.fillRect(0, 0, 100, 100 * ratio + 1);
+  ctx.translate(0, dropFor(ratio));
   const [cx, cy, r] = [50, 50, 40];
   const map = skyMapper(poster.date, poster.place);
   const at = (v: Vec3) => { const p = map(v); return p && { x: cx + p.x * r, y: cy + p.y * r }; };
@@ -178,13 +188,14 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
   const { date, place, zone, placeName } = poster;
   const day = new Intl.DateTimeFormat('en-IN', { timeZone: zone, day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
   const side = (value: number, plus: string, minus: string) => `${Math.abs(value).toFixed(2)}° ${value < 0 ? minus : plus}`;
-  const { nakshatra } = moonNakshatra(date);
+  const { nakshatra, quarter, sound } = birthStar(date);
   const { name: phase, lit } = moonInfo(date);
   ctx.font = `400 2.8px ${FONT}`;
-  ctx.fillText(`${placeName}, ${day}`, 50, 113.2);
+  ctx.fillText(poster.born ? `Born ${day}, ${placeName}` : `${placeName}, ${day}`, 50, 113.2);
   ctx.fillStyle = style.quiet;
   ctx.font = `400 2.3px ${FONT}`;
-  ctx.fillText(`${phase}, ${Math.round(lit * 100)}% lit. The Moon in ${nakshatra.name}, ${nakshatra.hindi}`, 50, 118);
+  ctx.fillText(poster.born ? `${nakshatra.name}, ${nakshatra.hindi}, ${QUARTERS[quarter]} quarter. Name sound ${sound.join(', ')}`
+    : `${phase}, ${Math.round(lit * 100)}% lit. The Moon in ${nakshatra.name}, ${nakshatra.hindi}`, 50, 118);
   ctx.fillText(`${side(place.lat, 'N', 'S')}, ${side(place.lon, 'E', 'W')}`, 50, 122.2);
 }
 

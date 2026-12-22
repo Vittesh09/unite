@@ -1,5 +1,8 @@
 /** App state. Everything except the viewing time is kept between launches. */
 import type { LatLon } from '../astro/ephemeris';
+import type { Priority } from '../astro/sky-events';
+import type { Moment } from '../pro/moments';
+import type { Frame } from '../pro/orders';
 import type { Telescope } from '../pro/planner';
 
 export interface Place extends LatLon {
@@ -11,7 +14,16 @@ export interface Layers { lines: boolean; milkyway: boolean; atmosphere: boolean
 export interface Sighting { id: string; date: string; object: string; place: string; notes: string }
 export interface Alerts { stations: boolean; events: boolean; launches: boolean }
 
-interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups: string[]; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean; posters: string[] }
+interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups: string[]; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean;
+  /** The least important sky event to send a notification for. */
+  alertLevel: Priority;
+  moments: Moment[];
+  /** Framed prints that got as far as the payment page. */
+  frames: Frame[];
+  /** When the 7-day pass and the evening opened by an ad run out, as times in milliseconds. */
+  passUntil: number; adUntil: number; adSeen: number;
+  /** The Moment that comes with Pro has been used. */
+  giftUsed: boolean }
 export interface State extends Saved {
   /** Time shown in the sky, or null to follow the clock. */
   time: Date | null;
@@ -29,11 +41,17 @@ const DEFAULTS: Saved = {
   walkSeen: false,
   log: [],
   alerts: { stations: false, events: false, launches: false },
+  alertLevel: 1,
   bells: [],
   clouds: false,
   pro: false,
   aloud: false,
-  posters: [],
+  moments: [],
+  frames: [],
+  passUntil: 0,
+  adUntil: 0,
+  adSeen: 0,
+  giftUsed: false,
   telescope: { aperture: 130, focal: 650, eyepiece: 25, apparent: 50 },
 };
 
@@ -68,8 +86,10 @@ export function update(patch: Partial<State>) {
   listeners.forEach((listener) => listener(state, changed));
 }
 
-export function subscribe(listener: (state: State, changed: Set<keyof State>) => void) {
+/** Returns a function that stops it. */
+export function subscribe(listener: (state: State, changed: Set<keyof State>) => void): () => void {
   listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
 
 export const placeLabel = (place: Place) =>

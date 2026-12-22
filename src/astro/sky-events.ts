@@ -5,6 +5,9 @@ import {
 } from 'astronomy-engine';
 import { bodyDirection, DAY_MS, HOUR_MS, moonInfo, observerAt, type BodyName, type Equatorial, type LatLon } from './ephemeris';
 
+/** 1: worth planning an evening around. 2: good if you are outside anyway. 3: for people who want everything. */
+export type Priority = 1 | 2 | 3;
+
 export interface SkyEvent {
   id: string;
   title: string;
@@ -12,6 +15,9 @@ export interface SkyEvent {
   /** The same in a word or two, for lists. */
   short: string;
   date: Date;
+  priority: Priority;
+  /** When it begins, for an eclipse, whose `date` is its middle. */
+  start?: Date;
   /** What to centre in Astro Walk: a body, or a meteor shower's radiant. */
   target: BodyName | (Equatorial & { name: string }) | null;
 }
@@ -42,7 +48,7 @@ function moonQuarters(from: Date, until: Date): SkyEvent[] {
   for (let q = SearchMoonQuarter(from); q.time.date < until; q = NextMoonQuarter(q)) {
     events.push({
       id: `quarter-${q.time.date.getTime()}`, title: QUARTERS[q.quarter], detail: QUARTER_DETAIL[q.quarter], short: QUARTER_SHORT[q.quarter],
-      date: q.time.date, target: 'Moon',
+      date: q.time.date, priority: 3, target: 'Moon',
     });
   }
   return events;
@@ -62,6 +68,8 @@ function meteorShowers(from: Date, until: Date, place: LatLon): SkyEvent[] {
         detail: `Up to ${shower.rate} an hour in ideal conditions. The Moon is ${lit}% lit.`,
         short: `Up to ${shower.rate} an hour`,
         date,
+        // A bright Moon or a low radiant spoils even a strong shower.
+        priority: shower.rate >= 80 && lit < 60 && highest >= 30 ? 1 : shower.rate >= 18 ? 2 : 3,
         target: { name: `${shower.name} radiant`, ra: shower.ra, dec: shower.dec },
       });
     }
@@ -86,7 +94,7 @@ function moonMeetings(from: Date, until: Date): SkyEvent[] {
             id: `meeting-${planet}-${t}`, title: `Moon close to ${planet}`,
             detail: `About ${Math.max(1, Math.round(here))}° apart. A fist at arm’s length covers 10°.`,
             short: `${Math.max(1, Math.round(here))}° apart`,
-            date, target: planet,
+            date, priority: here < 2 ? 2 : 3, target: planet,
           });
         }
       }
@@ -104,7 +112,9 @@ function planetMoments(from: Date, until: Date): SkyEvent[] {
     if (date < until) {
       events.push({
         id: `opposition-${planet}`, title: `${planet} at its best`,
-        detail: 'Opposite the Sun, so it is brightest and up all night.', short: 'Brightest', date, target: planet,
+        detail: 'Opposite the Sun, so it is brightest and up all night.', short: 'Brightest', date,
+        // Mars does this only every other year.
+        priority: planet === 'Mars' ? 1 : 2, target: planet,
       });
     }
   }
@@ -114,7 +124,7 @@ function planetMoments(from: Date, until: Date): SkyEvent[] {
       const when = max.visibility === 'evening' ? 'after sunset, in the west' : 'before sunrise, in the east';
       events.push({
         id: `elongation-${planet}`, title: `Best days for ${planet}`,
-        detail: `The easiest time to spot it: look ${when}.`, short: max.visibility === 'evening' ? 'After sunset' : 'Before sunrise', date: max.time.date, target: planet,
+        detail: `The easiest time to spot it: look ${when}.`, short: max.visibility === 'evening' ? 'After sunset' : 'Before sunrise', date: max.time.date, priority: 3, target: planet,
       });
     }
   }
@@ -129,7 +139,7 @@ function seasons(from: Date, until: Date, place: LatLon): SkyEvent[] {
       { title: 'September equinox', date: s.sep_equinox.date }, { title: 'December solstice', date: s.dec_solstice.date },
     ];
   }).filter(({ date }) => date >= from && date < until).map(({ title, date }) => ({
-    id: `season-${date.getTime()}`, title, date, target: null,
+    id: `season-${date.getTime()}`, title, date, priority: 3, target: null,
     short: title.includes('equinox') ? 'Equal day and night' : title.startsWith('June') === place.lat >= 0 ? 'Shortest night' : 'Longest night',
     detail: title.includes('equinox')
       ? 'Day and night are close to equal everywhere.'
@@ -147,7 +157,8 @@ function eclipses(from: Date, place: LatLon): SkyEvent[] {
     if (lunar.kind !== EclipseKind.Penumbral && bodyDirection('Moon', date, place).alt > 0) {
       events.push({
         id: `lunar-${date.getTime()}`, title: `${lunar.kind === EclipseKind.Total ? 'Total' : 'Partial'} lunar eclipse`,
-        detail: 'Visible from your location at its peak. Safe to watch without any filter.', short: 'Safe to watch', date, target: 'Moon',
+        detail: 'Visible from your location at its peak. Safe to watch without any filter.', short: 'Safe to watch', date, priority: 1,
+        start: new Date(date.getTime() - lunar.sd_partial * 60_000), target: 'Moon',
       });
       break;
     }
@@ -161,7 +172,7 @@ function eclipses(from: Date, place: LatLon): SkyEvent[] {
       id: `solar-${solar.peak.time.date.getTime()}`, title: `${kind} solar eclipse`,
       detail: `${Math.round(solar.obscuration * 100)}% of the Sun covered from your location. Only look with certified eclipse glasses.`,
       short: `${Math.round(solar.obscuration * 100)}% covered`,
-      date: solar.peak.time.date, target: 'Sun',
+      date: solar.peak.time.date, priority: solar.obscuration >= 0.1 ? 1 : 2, start: solar.partial_begin.time.date, target: 'Sun',
     });
   }
   return events;
