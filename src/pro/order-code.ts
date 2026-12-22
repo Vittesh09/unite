@@ -18,7 +18,7 @@ const checksum = (bytes: Uint8Array) => bytes.reduce((sum, b) => (sum * 31 + b) 
 
 /** Everything needed to draw this poster again, as one word that survives a web address and a copy and paste. */
 export function posterCode(m: Moment): string {
-  const parts = [CODED.indexOf(m.kind), m.date, m.time, m.place.lat.toFixed(2), m.place.lon.toFixed(2), m.zone, LOOKS.indexOf(m.style), m.names ? 1 : 0, m.placeName, m.title.trim()];
+  const parts = [CODED.indexOf(m.kind), m.date, m.time, m.place.lat.toFixed(2), m.place.lon.toFixed(2), m.zone, LOOKS.indexOf(m.style), m.names ? 1 : 0, m.placeName, m.title.trim(), ...(m.noTime ? [1] : [])];
   const bytes = new TextEncoder().encode(JSON.stringify(parts).slice(1, -1));
   const sum = checksum(bytes);
   return btoa(String.fromCharCode(sum >> 8, sum & 255, ...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -30,9 +30,9 @@ export function readCode(text: string): Moment | null {
     const all = Uint8Array.from(atob(text.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
     const bytes = all.slice(2);
     if (checksum(bytes) !== all[0] * 256 + all[1]) return null;
-    const [kind, date, time, lat, lon, zone, style, names, placeName, title] = JSON.parse(`[${new TextDecoder().decode(bytes)}]`);
+    const [kind, date, time, lat, lon, zone, style, names, placeName, title, noTime] = JSON.parse(`[${new TextDecoder().decode(bytes)}]`);
     if (!CODED[kind] || !LOOKS[style] || !isValidPlace(+lat, +lon)) return null;
-    return { id: '', kind: CODED[kind], date, time, place: { lat: +lat, lon: +lon }, zone, style: LOOKS[style], names: !!names, placeName, title, parts: ['print'] };
+    return { id: '', kind: CODED[kind], date, time, place: { lat: +lat, lon: +lon }, zone, style: LOOKS[style], names: !!names, placeName, title, ...(noTime ? { noTime: true } : {}), parts: ['print'] };
   } catch {
     return null;
   }

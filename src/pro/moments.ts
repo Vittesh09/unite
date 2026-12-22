@@ -10,6 +10,8 @@ export interface Moment {
   id: string; kind: Kind; title: string;
   /** As the clock there showed it: 2020-02-14 and 21:00. */
   date: string; time: string;
+  /** The birth time isn't known. `time` is then only when to show the sky that night. */
+  noTime?: boolean;
   place: LatLon; placeName: string; zone: string;
   style: StyleName; names: boolean; parts: Part[];
 }
@@ -24,12 +26,15 @@ export const KINDS: Record<Kind, KindInfo> = {
 
 export const momentTime = (m: Moment) => timeIn(m.zone, m.date, m.time);
 export const asPoster = (m: Moment): Poster => ({
-  date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby',
+  date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby', noTime: m.noTime,
   title: m.title.trim() || (m.kind === 'baby' ? 'Hello, little one' : ''),
 });
 
+/** When a sky is shown for a birth whose time isn't known. */
+export const UNKNOWN_TIME = '21:00';
+
 /** Half a degree of give, so a night bought at home is still yours after walking down the road. */
-const sameNight = (a: Moment, b: Moment) => a.kind === b.kind && a.date === b.date && a.time === b.time && a.zone === b.zone
+const sameNight = (a: Moment, b: Moment) => a.kind === b.kind && a.date === b.date && a.time === b.time && !a.noTime === !b.noTime && a.zone === b.zone
   && Math.abs(a.place.lat - b.place.lat) < 0.5 && Math.abs(a.place.lon - b.place.lon) < 0.5;
 
 /** The bought Moment for this night, if there is one. */

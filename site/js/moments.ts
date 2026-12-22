@@ -1,10 +1,10 @@
 /** Bring back a night: choose it, watch the sky turn back to it, then share a link that does the same for someone else. */
-import { DAY_MS, moonInfo } from '../../src/astro/ephemeris';
+import { DAY_MS } from '../../src/astro/ephemeris';
 import { cities } from '../../src/lib/cities';
 import { h } from '../../src/lib/dom';
 import { fact } from '../../src/ui/list';
-import { asPoster, KINDS, momentTime, type Kind, type Moment } from '../../src/pro/moments';
-import { birthStar } from '../../src/pro/nakshatra';
+import { asPoster, KINDS, momentTime, UNKNOWN_TIME, type Kind, type Moment } from '../../src/pro/moments';
+import { nightFacts } from '../../src/pro/night-facts';
 import { posterCode } from '../../src/pro/orders';
 import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../../src/pro/poster';
 import { makeRewind, REWIND_LENGTH } from '../../src/ui/rewind';
@@ -39,6 +39,11 @@ function choose(next: Kind) {
   kindsBox.querySelector<HTMLInputElement>(`[value=${next}]`)!.checked = true;
   $('label[for=words]').textContent = info.ask;
   $('label[for=date]').textContent = next === 'baby' ? 'Born on' : 'Date';
+  // A birth needs its own minute, so nothing is filled in that could be taken for it.
+  if (next === 'baby' && !shown && time.value === UNKNOWN_TIME) time.value = '';
+  if (next !== 'baby' && !time.value) time.value = '21:00';
+  time.required = next !== 'baby';
+  $('label[for=time]').textContent = next === 'baby' ? 'Time, if known' : 'Time';
   words.placeholder = info.hint;
   if (!shown) void still(sample(next, cityCalled(place.value)), 'An example');
 }
@@ -87,22 +92,19 @@ async function play(m: Moment) {
   } catch { if (mine === turn) await still(m, 'Your night'); }
 }
 
-const QUARTERS = ['First', 'Second', 'Third', 'Fourth'];
 function present(m: Moment, film = true) {
   shown = m;
   after.hidden = false;
-  note.textContent = isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
+  note.textContent = m.noTime ? 'Without a birth time, this is the sky at nine that night.' : isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
   // The night stays in the address, so a reload or a bookmark brings it back.
   history.replaceState(null, '', `#${posterCode(m)}`);
   $<HTMLAnchorElement>('#frame-it').href = `/prints#${posterCode(m)}`;
   const birth = $('.birth');
-  birth.hidden = m.kind !== 'baby';
-  if (m.kind === 'baby') {
-    const at = momentTime(m);
-    const { nakshatra, quarter, sound } = birthStar(at);
-    const { name, lit } = moonInfo(at);
-    birth.querySelector('dl')!.replaceChildren(fact('Nakshatra', `${nakshatra.name}, ${nakshatra.hindi}`), fact('Quarter', QUARTERS[quarter]), fact('Name sound', sound.join(', ')), fact('Moon', `${name}, ${Math.round(lit * 100)}% lit`));
-  }
+  const { title, facts, notes } = nightFacts(m);
+  birth.hidden = false;
+  birth.querySelector('h2')!.textContent = title;
+  birth.querySelector('dl')!.replaceChildren(...facts.map(([label, value]) => fact(label, value)));
+  birth.querySelector('.birth-notes')!.replaceChildren(...notes.map((n) => h('p', { class: 'quiet' }, n)));
   styles.replaceChildren(...(Object.keys(STYLES) as StyleName[]).map((s) => h('button', { type: 'button', 'aria-pressed': String(s === m.style), onclick: () => present({ ...m, style: s }, false) },
     h('i', { style: { background: STYLES[s].disc[0], 'border-color': STYLES[s].quiet } }), s)));
   void (film ? play(m) : still(m, 'Your night'));
@@ -114,7 +116,7 @@ form.addEventListener('submit', (event) => {
   // A night from a link keeps its own place unless another is picked.
   const where = shown && place.value === shown.placeName ? shown : { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone };
   present({
-    id: '', kind, title: words.value, date: date.value, time: time.value, place: where.place, placeName: where.placeName, zone: where.zone,
+    id: '', kind, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? {} : { noTime: true }), place: where.place, placeName: where.placeName, zone: where.zone,
     style: shown?.kind === kind ? shown.style : KINDS[kind].style, names: false, parts: [],
   });
   stage.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -142,7 +144,7 @@ function open() {
   choose(linked.kind);
   words.value = linked.title;
   date.value = linked.date;
-  time.value = linked.time;
+  time.value = linked.noTime ? '' : linked.time;
   present(linked);
 }
 
