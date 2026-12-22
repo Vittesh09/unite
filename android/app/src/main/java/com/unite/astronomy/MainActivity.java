@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MoonWidgetPlugin.class);
         registerPlugin(ScreenGuardPlugin.class);
+        registerPlugin(AppSettingsPlugin.class);
         // Theme.SplashScreen stays forever unless installSplashScreen runs.
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);

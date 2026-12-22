@@ -232,7 +232,7 @@ export function tonightScreen(actions: TonightActions) {
     if (changed.has('place')) { clouds = null; reset(); fillPoster(); return; }
     if (changed.has('clouds')) void fillClouds();
     if (changed.has('alerts') || changed.has('bells')) renderComing();
-    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil')) { renderNights(); renderNight(); }
+    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); }
   });
   onOrbits(() => renderUp());
   // Keep up with the clock, unless the person is looking at another night.

@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { h } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
-import { buy, checkPro, hasPass, PASS, PLANS, SELLING, STORE, storePrices, whyNot } from '../pro/access';
+import { buy, checkPro, enterCode, hasPass, PASS, PLANS, SELLING, STORE, storePrices, takesCode, whyNot } from '../pro/access';
 import { canWatchAd, watchAd } from '../pro/ads';
 import { openPanel } from '../ui/panel';
 import { toast } from '../ui/toast';
@@ -48,6 +48,11 @@ export function openPlans(reason?: string, then?: () => void) {
     button.disabled = false;
     if (ok) done('You have Unite Pro. Thank you.'); else note.textContent = 'No earlier purchase was found on this account.';
   };
+  const code = h('input', { id: 'review-code', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
+  const codeForm = h('form', { class: 'code-form', hidden: true, onsubmit: async (event: Event) => {
+    event.preventDefault();
+    if (await enterCode(code.value)) done('Everything is open for 30 days.'); else note.textContent = 'That code isn’t right.';
+  } }, h('div', { class: 'field' }, h('label', { for: 'review-code' }, 'Access code'), code), h('button', { type: 'submit', class: 'button button-line' }, 'Open'));
   const close = openPanel('Unite Pro',
     h('p', { class: 'lead' }, reason ? `${reason}.` : 'Everything Unite can do, on every clear night.'),
     h('dl', { class: 'included' }, INCLUDED.map(([what, detail]) => h('div', {}, h('dt', {}, what), h('dd', {}, detail)))),
@@ -59,7 +64,9 @@ export function openPlans(reason?: string, then?: () => void) {
         type: 'button', class: 'button button-line button-wide', onclick: () => void watchAd().then((ok) => { if (ok) done('Pro is open until morning.'); }),
       }, 'Watch an ad instead'), h('p', { class: 'quiet' }, 'Opens Pro until morning, once a week.')) : null,
       h('p', { class: 'quiet plans-end' }, 'Nothing renews. Tonight, the star map, eclipses, event dates, ISRO and NASA stay free. ',
-        Capacitor.isNativePlatform() || STORE === 'practice' ? h('button', { type: 'button', class: 'link', onclick: (e: Event) => void restore(e) }, 'Restore a purchase') : null)]));
+        Capacitor.isNativePlatform() || STORE === 'practice' ? h('button', { type: 'button', class: 'link', onclick: (e: Event) => void restore(e) }, 'Restore a purchase') : null,
+        takesCode() ? [' ', h('button', { type: 'button', class: 'link', onclick: () => { codeForm.hidden = false; code.focus(); } }, 'Enter a code')] : null),
+      takesCode() ? codeForm : null]));
   label();
   void storePrices().then((found) => found.forEach((price, id) => { const el = prices.get(id); if (el) el.textContent = price; }));
 }

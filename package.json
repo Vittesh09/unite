@@ -15,7 +15,7 @@
     "ios": "npm run sync && cap open ios",
     "android": "npm run sync && cap open android",
     "android:apk": "npm run sync && node scripts/gradle.mjs assembleDebug",
-    "android:aab": "npm run sync && node scripts/gradle.mjs bundleRelease"
+    "android:aab": "VITE_STORE=live npm run sync && node scripts/gradle.mjs bundleRelease"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",

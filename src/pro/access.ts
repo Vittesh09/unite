@@ -30,9 +30,25 @@ const WEEK_MS = 7 * DAY_MS;
 /** A second pass adds to the first. */
 export const passAfter = (until: number, now: number) => Math.max(until, now) + WEEK_MS;
 export const hasPass = (now = Date.now()) => getState().passUntil > now;
-export const hasPro = () => !SELLING || getState().pro || hasPass() || getState().adUntil > Date.now();
+/** Google's reviewers don't buy things, so a code opens everything for them for a while. */
+const isReviewing = () => getState().reviewUntil > Date.now();
+export const hasPro = () => !SELLING || getState().pro || hasPass() || getState().adUntil > Date.now() || isReviewing();
 /** The one Moment that comes with Pro for good. */
-export const hasGift = () => SELLING && getState().pro && !getState().giftUsed;
+export const hasGift = () => SELLING && ((getState().pro && !getState().giftUsed) || isReviewing());
+
+/**
+ * The SHA-256 of the reviewer's code, set by VITE_REVIEW_HASH when a build is made. The code itself is only ever in Play Console.
+ * Left out, there is nowhere to enter one.
+ */
+const REVIEW_HASH = import.meta.env.VITE_REVIEW_HASH as string | undefined;
+export const takesCode = () => SELLING && !!REVIEW_HASH && Capacitor.getPlatform() !== 'ios';
+export async function enterCode(code: string, hash = REVIEW_HASH): Promise<boolean> {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code.trim()));
+  const seen = [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (!hash || seen !== hash.toLowerCase()) return false;
+  update({ reviewUntil: Date.now() + 30 * DAY_MS });
+  return true;
+}
 
 let openPlans: (reason?: string, then?: () => void) => void = () => {};
 export const setPlansOpener = (open: typeof openPlans) => { openPlans = open; };
