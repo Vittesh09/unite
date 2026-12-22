@@ -6,6 +6,7 @@ import { locateDevice } from '../lib/location';
 import { formatDay } from '../lib/format';
 import { openAlerts } from './alerts';
 import { openReceipts } from './framed';
+import { SITE } from '../lib/site';
 import { getState, isValidPlace, placeLabel, update } from '../lib/store';
 import { hasPass, SELLING, showPlans } from '../pro/access';
 import { playIntro } from '../ui/intro';
@@ -95,6 +96,7 @@ export function openSettings(at?: 'clouds') {
       document.querySelector('.tonight')?.scrollTo(0, 0);
       void playIntro(true);
     }), lineButton(null, 'See the introduction', 'Four short steps', () => openWelcome())),
+    h('p', { class: 'button-row' }, h('a', { class: 'link', href: `${SITE}/privacy`, target: '_blank', rel: 'noopener noreferrer' }, 'Privacy'), h('a', { class: 'link', href: `${SITE}/support`, target: '_blank', rel: 'noopener noreferrer' }, 'Help and contact')),
     h('p', {}, 'Positions are computed on your phone, so the sky works offline. NASA and ISRO news, launch dates, fresh orbits and the cloud forecast need a connection.'),
     h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
     h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs. Weather: Open-Meteo, CC BY 4.0.'),

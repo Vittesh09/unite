@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- head -->
+    <title>Bring back the sky of one night, by Unite</title>
+    <meta name="description" content="Enter the night you met, your wedding or a birth, and watch the real stars turn back to it. Free, and nothing you type is sent to us." />
+    <meta property="og:title" content="Bring back the sky of one night, by Unite" />
+    <meta property="og:description" content="Enter the night you met, your wedding or a birth, and watch the real stars turn back to it. Free, and nothing you type is sent to us." />
+    <script type="module" src="/js/moments.ts"></script>
+  </head>
+  <body class="moments">
+    <!-- header -->
+    <main id="main">
+      <div class="studio">
+        <div class="studio-ask">
+          <h1>Bring back the sky of one night</h1>
+          <p class="lead">The real stars, worked out for that minute and place.</p>
+          <form>
+            <fieldset class="kinds"><legend>What was the night?</legend></fieldset>
+            <div class="field"><label for="words">Words</label><input id="words" maxlength="40" autocomplete="off" /></div>
+            <div class="pair">
+              <div class="field"><label for="date">Date</label><input id="date" type="date" min="1900-01-01" max="2100-12-31" required /></div>
+              <div class="field"><label for="time">Time</label><input id="time" type="time" required /></div>
+            </div>
+            <div class="field"><label for="city">Nearest city</label><select id="city"></select></div>
+            <button class="button button-primary button-wide">Bring back that sky</button>
+            <p class="quiet">Nothing you type is sent to us. It stays in this browser.</p>
+          </form>
+          <noscript><p>This page draws the sky in your browser, so it needs JavaScript turned on.</p></noscript>
+        </div>
+        <div class="studio-show">
+          <div class="stage"></div>
+          <div class="after" hidden>
+            <p class="after-note quiet" role="status"></p>
+            <div class="swatches" role="group" aria-label="Colours"></div>
+            <div class="after-row">
+              <button type="button" class="button button-primary" id="share">Share this sky</button>
+              <button type="button" class="button button-line" id="again">Watch it again</button>
+            </div>
+            <p class="quiet">The link carries the date, place and words, so anyone you send it to can see them.</p>
+          </div>
+        </div>
+      </div>
+      <section class="birth" hidden aria-labelledby="birth-title"><h2 id="birth-title">Birth star</h2><dl class="facts"></dl><p class="quiet">By tradition a name begins with this sound. Families differ, so ask yours.</p></section>
+      <section class="keep" aria-labelledby="keep-title">
+        <div class="words">
+          <h2 id="keep-title">Keep it</h2>
+          <p>Watching is free. In the app you can save the night without the watermark, and you pay once for what you want.</p>
+        </div>
+        <dl class="facts">
+          <div><dt>Poster, ready to print</dt><dd>{{poster}}</dd></div>
+          <div><dt>Video of the sky turning back</dt><dd>{{video}}</dd></div>
+          <div><dt>Both, with a phone wallpaper</dt><dd>{{set}}</dd></div>
+          <div><dt><a id="frame-it" href="/prints">Framed and delivered in India</a></dt><dd>From {{small}}</dd></div>
+        </dl>
+        <div class="stores">{{stores}}</div>
+      </section>
+    </main>
+    <!-- footer -->
+  </body>
+</html>

@@ -8,11 +8,11 @@ import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { guardScreen, onScreenshot } from '../lib/screen-guard';
 import { buy, hasGift, KEEPSAKES, storePrices, STORE, whyNot } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, boughtFor, keep, momentTime, type Kind, type Moment, type Part } from '../pro/moments';
+import { asPoster, boughtFor, keep, KINDS, momentTime, type Kind, type Moment, type Part } from '../pro/moments';
 import { birthStar } from '../pro/nakshatra';
-import { drawPoster, isDaytime, STYLES, type StyleName } from '../pro/poster';
+import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
-import { canMakeVideo, filmMoment, sharePrint, shareVideo, shareWallpaper, watermark } from '../ui/keepsake';
+import { canMakeVideo, filmMoment, sharePrint, shareVideo, shareWallpaper } from '../ui/keepsake';
 import { openPanel } from '../ui/panel';
 import { makeRewind, REWIND_LENGTH } from '../ui/rewind';
 import { toast } from '../ui/toast';
@@ -21,14 +21,6 @@ import { framed, openFrame, openFramed } from './framed';
 const HERE = 'Where I am now';
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-interface KindInfo { name: string; detail: string; ask: string; words: string; hint: string; style: StyleName; sample: [date: string, time: string] }
-const KINDS: Record<Kind, KindInfo> = {
-  met: { name: 'The night we met', detail: 'Or a first date, or a yes', ask: 'Words', words: 'The night we met', hint: '', style: 'Midnight', sample: ['2019-02-14', '21:00'] },
-  wedding: { name: 'Our wedding', detail: 'The sky over the two of you', ask: 'Your names', words: '', hint: 'Asha and Ravi', style: 'Dusk', sample: ['2022-12-04', '20:00'] },
-  baby: { name: 'Baby’s first sky', detail: 'Birth star and name sound', ask: 'Baby’s name', words: '', hint: 'Leave empty if not chosen yet', style: 'Paper', sample: ['2025-07-19', '04:30'] },
-  other: { name: 'Another night', detail: 'Any night that matters to you', ask: 'Words', words: '', hint: 'Grandfather’s village', style: 'Midnight', sample: ['1983-06-25', '22:00'] },
-};
 
 /** The sky alone, as a small round picture. */
 function disc(moment: Moment) {

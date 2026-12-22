@@ -12,8 +12,9 @@ import { untilMorning } from '../src/pro/ads';
 import { boughtFor, type Moment } from '../src/pro/moments';
 import { birthStar, moonNakshatra } from '../src/pro/nakshatra';
 import { turnFrom } from '../src/ui/rewind';
+import { LOOKS, nightFrom } from '../src/pro/order-code';
 import { pageFor, posterCode, readCode } from '../src/pro/orders';
-import { dropFor, PRINT, skyMapper, isDaytime } from '../src/pro/poster';
+import { dropFor, PRINT, skyMapper, isDaytime, STYLES } from '../src/pro/poster';
 import { findByName } from '../src/sky/catalogue';
 import { noteFor, planWalk } from '../src/sky/walk';
 
@@ -171,9 +172,14 @@ describe('framed prints', () => {
     expect(readCode(code.slice(0, 30) + (code[30] === 'A' ? 'B' : 'A') + code.slice(31))).toBeNull();
     expect(readCode('hello')).toBeNull();
   });
-  it('fills in the size and code on the payment page', () => {
-    expect(pageFor('A4', 'abc', 'https://pages.razorpay.com/pl_1/view')).toBe('https://pages.razorpay.com/pl_1/view?small_frame=1&poster_code=abc');
-    expect(pageFor('A4', 'abc', undefined)).toBeNull();
+  it('opens the order page with the poster kept after the #, and only once orders are open', () => {
+    expect(pageFor('A4', 'abc', true)).toBe('https://unite.vittesh.com/order?size=A4#abc');
+    expect(pageFor('A4', 'abc', false)).toBeNull();
+  });
+  it('knows every look a poster can have', () => expect(LOOKS).toEqual(Object.keys(STYLES)));
+  it('refuses a night that can’t be drawn', () => {
+    expect(nightFrom(posterCode(m))).not.toBeNull();
+    for (const bad of [{ date: '2020-14-44' }, { time: 'nine' }, { zone: 'Mars/Base' }]) expect(nightFrom(posterCode({ ...m, ...bad }))).toBeNull();
   });
   it('leaves the downloaded print as it was', () => expect(dropFor(PRINT.height / PRINT.width)).toBeCloseTo(0));
 });

@@ -201,3 +201,19 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
 
 /** Daylight hides the stars, so the poster says when it shows what was really there but unseen. */
 export const isDaytime = (date: Date, place: LatLon) => bodyDirection('Sun', date, place).alt > -6;
+
+/** Repeats the word across the picture, so a photo of the screen is no use as a print. */
+export function watermark(canvas: HTMLCanvasElement, ink: string) {
+  const ctx = canvas.getContext('2d')!;
+  const { width, height } = canvas;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(-0.5);
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'center';
+  ctx.font = `500 ${width * 0.05}px ${FONT}`;
+  for (let row = -9; row <= 9; row += 1) for (let column = -3; column <= 3; column += 1) {
+    ctx.fillText('Unite preview', (column + (row % 2) / 2) * width * 0.44, row * width * 0.15);
+  }
+}
