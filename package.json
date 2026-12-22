@@ -9,7 +9,7 @@
     "test": "vitest run",
     "site": "vite --config site/vite.config.mts",
     "site:build": "vite build --config site/vite.config.mts",
-    "orders": "npm run site:build && wrangler dev --config server/wrangler.jsonc",
+    "orders": "VITE_ORDERS=open npm run site:build && wrangler dev --config server/wrangler.jsonc",
     "print-desk": "vite --port 5175 --open /print-desk.html",
     "sync": "npm run build && cap sync",
     "ios": "npm run sync && cap open ios",

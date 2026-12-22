@@ -6,6 +6,7 @@
     <meta name="description" content="Enter the night you met, your wedding or a birth, and watch the real stars turn back to it. Free, and nothing you type is sent to us." />
     <meta property="og:title" content="Bring back the sky of one night, by Unite" />
     <meta property="og:description" content="Enter the night you met, your wedding or a birth, and watch the real stars turn back to it. Free, and nothing you type is sent to us." />
+    <link rel="stylesheet" href="/studio.css" />
     <script type="module" src="/js/moments.ts"></script>
   </head>
   <body class="moments">
@@ -51,7 +52,7 @@
           <div><dt>Poster, ready to print</dt><dd>{{poster}}</dd></div>
           <div><dt>Video of the sky turning back</dt><dd>{{video}}</dd></div>
           <div><dt>Both, with a phone wallpaper</dt><dd>{{set}}</dd></div>
-          <div><dt><a id="frame-it" href="/prints">Framed and delivered in India</a></dt><dd>From {{small}}</dd></div>
+          <div><dt><a id="frame-it" href="/prints"><!-- if open -->Framed and delivered in India<!-- end --><!-- if closed -->Framed print<!-- end --></a></dt><dd><!-- if open -->From {{small}}<!-- end --><!-- if closed -->Not on sale yet<!-- end --></dd></div>
         </dl>
         <div class="stores">{{stores}}</div>
       </section>

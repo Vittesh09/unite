@@ -1,0 +1,53 @@
+@import '@fontsource-variable/anek-devanagari/standard.css';
+select { min-height: 48px; padding: 0 40px 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9afc0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px; color: inherit; font: inherit; appearance: none; }
+/* Moments and Prints: the picture beside what makes it */
+.studio { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 560px); justify-content: space-between; align-items: start; gap: 64px clamp(40px, 8vw, 130px); padding: clamp(32px, 7vh, 88px) var(--edge) 0; }
+.studio-ask, .studio-show, .studio form, .after, .order { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.studio h1 { font-size: clamp(2.375rem, 4.6vw, 3.75rem); }
+.studio form { gap: 22px; margin-top: 20px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend, .field label { padding: 0; font-weight: 500; }
+.field { display: grid; gap: 8px; }
+.field select { width: 100%; }
+.order-form .error { color: var(--red-light); font-size: 1rem; }
+.order-form .error:empty { display: none; }
+.order-form [aria-invalid] { border-color: var(--red-light); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.kinds-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.kinds-row label { position: relative; }
+.kinds-row input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.kinds-row span { display: grid; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 22px; }
+.kinds-row :checked + span { border-color: var(--moonlight); background: var(--moonlight); color: #10131d; }
+.kinds-row :focus-visible + span { outline: 2px solid var(--red-light); outline-offset: 2px; }
+.stage { position: relative; width: 100%; max-width: min(560px, 62svh); aspect-ratio: 3 / 4; justify-self: center; background: #000; box-shadow: 0 0 0 1px var(--line); }
+.stage canvas { display: block; width: 100%; height: 100%; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.skip-film { position: absolute; top: 6px; right: 16px; color: var(--haze); }
+.after { justify-items: center; text-align: center; }
+.after-note:empty { display: none; }
+.after-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.after .quiet { text-wrap: balance; }
+.swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.swatches button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 22px; }
+.swatches [aria-pressed='true'] { border-color: var(--moonlight); }
+.swatches i { width: 20px; height: 20px; border: 1px solid; border-radius: 50%; }
+.birth, .keep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 32px clamp(40px, 8vw, 130px); margin-top: clamp(96px, 14vh, 160px); padding: 0 var(--edge); }
+.birth-notes { display: grid; gap: 10px; }
+.keep .words { padding: 0; }
+.keep .stores, .birth-notes { grid-column: 2; }
+
+.frame { width: min(84%, 480px); padding: 5%; justify-self: center; background: #17171a; box-shadow: inset 0 0 0 1px #3a3a40, inset 0 0 0 7px #0b0b0d, 0 30px 90px rgb(150 165 210 / 0.2); }
+.frame canvas { display: block; width: 100%; aspect-ratio: 1 / 1.4142; box-shadow: 0 0 0 1px #000; }
+.picture-note { justify-self: center; margin-top: 16px; }
+.plans { display: grid; gap: 10px; margin-top: 16px; }
+.plans legend { margin-bottom: 10px; }
+.plan { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 14px; min-height: 76px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 18px; cursor: pointer; }
+.plan:has(:checked) { border-color: var(--moonlight); background: var(--raised); }
+.plan input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; accent-color: var(--red-light); }
+.plan b { font-size: 1.1875rem; font-weight: 600; }
+.plan strong { font-size: 1.75rem; font-weight: 300; font-stretch: 118%; }
+
+@media (max-width: 860px) {
+  .studio, .birth, .keep { grid-template-columns: minmax(0, 1fr); }
+  .keep .stores, .birth-notes { grid-column: auto; }
+  .stage { max-width: none; }
+}

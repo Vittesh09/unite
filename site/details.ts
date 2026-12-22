@@ -1,8 +1,15 @@
 /**
- * What the website says about the business, in one place. Anything left empty shows on the page as a marked gap,
- * and the build lists it. Fill these in before the site goes live. This repository is public, and so is everything here.
+ * What the website says about the business, in one place. Anything left empty shows as a marked gap while working on
+ * the site, and stops it being built. Most are only needed once framed prints are on sale. This repository is public, and so is everything here.
  */
 import { SITE } from '../src/lib/site';
+
+/**
+ * The site opens small: Home, Support, Privacy and Terms, there to show the app and send people to it.
+ * Turn this on to bring back the pages in LATER: making a Moment, prices and framed prints. Opening orders brings them back too.
+ */
+export const EVERYTHING = false;
+export const LATER = ['moments', 'prints', 'pricing', 'refunds', 'shipping'];
 
 export const details = {
   site: SITE,
@@ -22,7 +29,7 @@ export const details = {
   cancelWindow: '',
   damageWindow: '',
 
-  /** Store pages, once the app is out. Until then the site says it is coming. */
+  /** Store pages, once the app is out. Until then the site says it is coming, in plain words. A link here turns that label into a button with the store's icon. */
   appStore: '',
   playStore: '',
 

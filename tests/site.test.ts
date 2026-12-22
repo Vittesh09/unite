@@ -1,6 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { details } from '../site/details';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { details, EVERYTHING, LATER } from '../site/details';
 import { KEEPSAKES, PASS, PLANS } from '../src/pro/access';
 import { rupees, SIZES } from '../src/pro/orders';
 
@@ -28,8 +31,49 @@ describe('the website', () => {
     expect(asked.filter((key) => !details[key as keyof typeof details])).toEqual([]);
   });
 
-  it('lists every page for search engines', () => {
-    const map = read('static/sitemap.xml');
-    pages.filter((p) => !['404.html', 'order.html'].includes(p)).forEach((p) => expect(map).toContain(`${details.site}/${p === 'index.html' ? '' : p.replace('.html', '')}</loc>`));
+  it('says framed prints aren’t on sale wherever a detail about them is missing', () => {
+    const closed = pages.filter((p) => p !== 'order.html').map((p) => read(p).replace(/<!-- if open -->[\s\S]*?<!-- end -->/g, '')).join('\n');
+    const asked = [...closed.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).filter((key) => key in details);
+    expect(asked.filter((key) => !details[key as keyof typeof details] && !/Store$/.test(key))).toEqual([]);
+  });
+});
+
+describe.skipIf(EVERYTHING)('the small website, as built', () => {
+  const out = mkdtempSync(join(tmpdir(), 'unite-site-'));
+  let built: string[] = [];
+  const text = (file: string) => readFileSync(join(out, file), 'utf8');
+  beforeAll(() => {
+    execFileSync('npx', ['vite', 'build', '--config', 'site/vite.config.mts', '--outDir', out, '--logLevel', 'error'], { env: { ...process.env, VITE_ORDERS: '' } });
+    built = readdirSync(out).filter((f) => f.endsWith('.html')).sort();
+  }, 30_000);
+  afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+  it('has only the pages needed before launch, and tells search engines about them', () => {
+    expect(built).toEqual(['404.html', 'index.html', 'privacy.html', 'support.html', 'terms.html']);
+    expect([...text('sitemap.xml').matchAll(/<loc>.*?\.com\/(\w*)<\/loc>/g)].map((m) => m[1]).sort()).toEqual(['', 'privacy', 'support', 'terms']);
+  });
+
+  it('links to nothing that is left out, and to every file it uses', () => {
+    for (const page of built) {
+      const used = [...text(page).matchAll(/(?:href|src|poster)="\/([^"#]*)/g)].map((m) => m[1]);
+      expect(used.filter((u) => LATER.includes(u))).toEqual([]);
+      expect(used.filter((u) => !existsSync(join(out, u || 'index.html')) && !existsSync(join(out, `${u}.html`)))).toEqual([]);
+      expect(text(page)).not.toMatch(/\{\{|<!-- (if|end)|class="gap"/);
+    }
+  });
+
+  it.skipIf(details.appStore || details.playStore)('uses no store icons before the app is in the stores', () => {
+    expect(text('index.html').match(/Coming soon/g)).toHaveLength(2);
+    expect(text('index.html')).not.toContain('/stores/');
+    expect(existsSync(join(out, 'stores'))).toBe(false);
+  });
+
+  it('has nothing to fill in, and draws nothing before its styles', () => {
+    for (const page of built) {
+      expect(text(page)).not.toMatch(/<(input|select|textarea|form|button)\b/);
+      expect(text(page)).toMatch(/<link rel="stylesheet"[^>]*href="\/assets\//);
+      expect(text(page)).toMatch(/<link rel="preload"[^>]*as="font"/);
+    }
+    expect(existsSync(join(out, 'sky')) || existsSync(join(out, 'images'))).toBe(false);
   });
 });
