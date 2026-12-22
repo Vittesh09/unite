@@ -3,9 +3,9 @@
   <head>
     <!-- head -->
     <title>Unite, the sky above you tonight</title>
-    <meta name="description" content="See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of a night that mattered to you." />
+    <meta name="description" content="An app for iPhone and Android, coming soon. See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of one night." />
     <meta property="og:title" content="Unite, the sky above you tonight" />
-    <meta property="og:description" content="See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of a night that mattered to you." />
+    <meta property="og:description" content="An app for iPhone and Android, coming soon. See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of one night." />
     <script type="module" src="/js/home.ts"></script>
   </head>
   <body class="home">
@@ -14,52 +14,39 @@
       <section class="rise" aria-labelledby="title">
         <div class="rise-words">
           <h1 id="title">Know the sky above you</h1>
-          <p class="rise-now"><span class="rise-line">Tonight’s Moon, stars and planets, wherever you are.</span></p>
-          <label class="place">Seen from <select id="city"></select></label>
+          <p class="rise-now">The Moon, stars and planets, wherever you are.</p>
+          <div class="stores">{{stores}}</div>
         </div>
-        <div class="rise-moon"></div>
+        <img class="rise-moon" src="/moon.webp" alt="" width="1400" height="900" fetchpriority="high" />
       </section>
 
-      <section class="walk" aria-labelledby="walk-title">
+      <section class="inside" aria-labelledby="inside-title">
         <div class="words">
-          <h2 id="walk-title">Point at anything and learn its name</h2>
-          <p>This is Astro Walk, the star map in the app, showing the sky at nine tonight. In the app it follows wherever you point your phone.</p>
+          <h2 id="inside-title">What Unite does</h2>
         </div>
-        <div class="walk-sky">
-          <p class="walk-tip glass">Drag to look around</p>
-        </div>
-        <div class="walk-go" role="group" aria-label="Look at"></div>
+        <ul class="inside-row" tabindex="0" aria-label="Pictures from the app">
+          <li><img src="/app/tonight.webp" alt="The Tonight screen, with the Moon as it is now" width="585" height="1266" loading="lazy" /><h3>Tonight at a glance</h3><p>The Moon’s phase, the planets that are up, and when it gets dark.</p></li>
+          <li><img src="/app/walk.webp" alt="Astro Walk, with Orion on the star map" width="585" height="1266" loading="lazy" /><h3>Astro Walk</h3><p>Point your phone at the sky and learn what you’re looking at. It works offline.</p></li>
+          <li><img src="/app/moments.webp" alt="The Moments screen, with a poster of one night’s sky" width="585" height="1266" loading="lazy" /><h3>Moments</h3><p>Bring back the sky of one night, and keep it.</p></li>
+          <li><img src="/app/explore.webp" alt="The Explore screen, with the Moon up close" width="585" height="1266" loading="lazy" /><h3>Explore</h3><p>Planets up close, ISRO and NASA missions, and dark places to see stars from.</p></li>
+          <li><img src="/app/night.webp" alt="The star map in red" width="585" height="1266" loading="lazy" /><h3>Red night mode</h3><p>Turns every screen red, so your eyes stay used to the dark.</p></li>
+        </ul>
       </section>
 
       <section class="nights" aria-labelledby="nights-title">
         <div class="words">
           <h2 id="nights-title">Bring back the sky of one night</h2>
-          <p>The night you met, a wedding, a birth. Give a date and a place, and watch the real stars turn back to it.</p>
+          <p>The night you met, a wedding, a birth. In the app, choose a date and a place, and watch the real stars turn back to it.</p>
         </div>
-        <div class="nights-row"></div>
-        <a class="button button-primary" href="/moments">See your night</a>
+        <div class="film"><video width="600" height="800" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" poster="/film.webp" aria-label="The sky turning back to one night in 2019, and ending as a poster"><source src="/film.mp4" type="video/mp4" /></video></div>
       </section>
 
-      <section class="tell" aria-labelledby="tell-title">
-        <div class="words">
-          <h2 id="tell-title">It tells you before it happens</h2>
-          <p>Eclipses, meteor showers and the space station passing over your home. Only the big ones, unless you ask for more.</p>
+      <section class="why" aria-labelledby="why-title">
+        <h2 id="why-title">Why Unite</h2>
+        <div>
+          <p>Unite began as a place for astronomy creators to share their stories. It has become something simpler: a way for anyone to see which stars are above them right now, and to keep the night skies that mean something to them.</p>
+          <p>We made it for one reason. To keep you looking up.</p>
         </div>
-        <ul class="tell-list"></ul>
-      </section>
-
-      <section class="india" aria-labelledby="india-title">
-        <p class="india-name" lang="hi"></p>
-        <div class="words">
-          <h2 id="india-title">Made with India’s sky in mind</h2>
-          <p class="india-now">All 27 nakshatras and their stories, constellation names in Hindi, and every ISRO launch and satellite.</p>
-        </div>
-      </section>
-
-      <section class="get" aria-labelledby="get-title">
-        <h2 id="get-title">Look up tonight</h2>
-        <div class="stores">{{stores}}</div>
-        <p class="quiet">Free to use, with no account. <a href="/pricing">See what Pro adds</a></p>
       </section>
     </main>
     <!-- footer -->

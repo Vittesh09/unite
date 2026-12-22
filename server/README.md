@@ -28,7 +28,7 @@ Needs Node 22.19 or later. Copy `.dev.vars.example` to `.dev.vars` and fill in R
 6. Set each secret with `npx wrangler secret put NAME --config server/wrangler.jsonc`: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 7. Turn on the `routes` line in `wrangler.jsonc`, run `npm run site:build`, then `npx wrangler deploy --config server/wrangler.jsonc`. Orders are still closed.
 8. Open `/desk` signed in, and in a private window, which must be refused. The next morning, check `/desk` shows a clean-up date.
-9. Fill in the gaps on the terms, refunds, shipping and prints pages. Replace the privacy wording with the text below.
+9. Fill in the empty details in `site/details.ts`. The site can't be built with orders open until they are all there. Replace the privacy wording with the text below.
 10. Build the site with `VITE_ORDERS=open npm run site:build`, set `ORDERS` to `open`, and deploy. Buy one print yourself, check it says "To print" on `/desk`, then refund it in Razorpay and check it changes to "Refunded".
 11. Build the app with `VITE_ORDERS=open` as well.
 

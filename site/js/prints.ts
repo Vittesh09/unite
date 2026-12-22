@@ -19,7 +19,7 @@ function paint() {
   else if (page) {
     order.replaceChildren(h('a', { class: 'button button-primary button-wide', href: page }, `Continue for ${rupees(SIZES.find((s) => s.id === size)!.price)}`),
       h('p', { class: 'quiet' }, 'Next, tell us where to send it. You pay with Razorpay.'));
-  } else order.replaceChildren(h('p', { class: 'soon' }, 'Orders open when Unite launches. Keep this page’s link to come back to your night.'));
+  } else order.replaceChildren(h('p', { class: 'soon' }, 'Framed prints aren’t on sale yet. Keep this page’s link to come back to your night.'));
 }
 sizes.forEach((s) => s.addEventListener('change', paint));
 paint();

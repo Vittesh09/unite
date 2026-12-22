@@ -3,9 +3,9 @@
   <head>
     <!-- head -->
     <title>Cancellation and refunds, Unite</title>
-    <meta name="description" content="How to cancel a framed print, what happens if it arrives damaged, and refunds for purchases in the app." />
+    <meta name="description" content="How to get a refund for something you bought from Unite." />
     <meta property="og:title" content="Cancellation and refunds, Unite" />
-    <meta property="og:description" content="How to cancel a framed print, what happens if it arrives damaged, and refunds for purchases in the app." />
+    <meta property="og:description" content="How to get a refund for something you bought from Unite." />
     <script type="module" src="/js/page.ts"></script>
   </head>
   <body class="text">
@@ -14,13 +14,13 @@
       <h1>Cancellation and refunds</h1>
       <p class="quiet">Last changed {{updated}}.</p>
       <section><h2>Framed prints</h2>
-        <p><b>Changed your mind.</b> Write to us within {{cancelWindow}} of ordering and we’ll cancel it and refund you in full. After that it is being made for you, so it can’t be cancelled.</p>
+<!-- if open -->        <p><b>Changed your mind.</b> Write to us within {{cancelWindow}} of ordering and we’ll cancel it and refund you in full. After that it is being made for you, so it can’t be cancelled.</p>
         <p><b>Arrived damaged, or we made a mistake.</b> Send a photo within {{damageWindow}} of delivery. We’ll send a new one free, or refund you in full, whichever you prefer.</p>
         <p><b>Never arrived.</b> Tell us, and we’ll find it, replace it or refund you.</p>
-        <p>We can’t take back a print because of a wrong date, place or spelling in the order. Write to us anyway. If it hasn’t been printed, we’ll fix it.</p></section>
-      <section><h2>How refunds arrive</h2><p>They go back to the way you paid, through Razorpay. Banks usually take 5 to 7 working days after we approve it.</p></section>
-      <section><h2>Pro, passes and Moments</h2><p>Apple or Google takes these payments, so they also give the refunds. Ask at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a> for the App Store, or in your order history on Google Play. The 7-day pass doesn’t renew, so there is nothing to cancel.</p></section>
-      <section><h2>Ask us</h2><p>Write to {{email}} or call {{phone}} with the payment ID from your receipt.</p></section>
+        <p>We can’t take back a print because of a wrong date, place or spelling in the order. Write to us anyway. If it hasn’t been printed, we’ll fix it.</p><!-- end --><!-- if closed -->        <p>These aren’t on sale yet. How to cancel one, and what happens if it arrives damaged, will be here before they are.</p><!-- end --></section>
+<!-- if open -->      <section><h2>How refunds arrive</h2><p>They go back to the way you paid, through Razorpay. Banks usually take 5 to 7 working days after we approve it.</p></section>
+<!-- end -->      <section><h2>Pro, passes and Moments</h2><p>Apple or Google takes these payments, so they also give the refunds. Ask at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a> for the App Store, or in your order history on Google Play. The 7-day pass doesn’t renew, so there is nothing to cancel.</p></section>
+      <section><h2>Ask us</h2><p><!-- if open -->Write to {{email}} or call {{phone}} with the payment ID from your receipt.<!-- end --><!-- if closed -->Write to {{email}}.<!-- end --></p></section>
     </main>
     <!-- footer -->
   </body>

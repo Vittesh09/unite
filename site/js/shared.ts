@@ -1,4 +1,4 @@
-/** What the Home, Moments and Prints pages all need. */
+/** What the Moments and Prints pages both need. */
 import './page';
 import { cities, type City } from '../../src/lib/cities';
 import { h } from '../../src/lib/dom';
@@ -24,10 +24,4 @@ export function sample(kind: Kind, city = guess()): Moment {
 export function momentFromLink(): Moment | null {
   const m = nightFrom(location.hash.slice(1));
   return m && { ...m, parts: [] };
-}
-
-/** Runs once, just before `el` scrolls into view. */
-export function whenNear(el: Element, run: () => void, margin = '400px') {
-  const seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { seen.disconnect(); run(); } }, { rootMargin: margin });
-  seen.observe(el);
 }

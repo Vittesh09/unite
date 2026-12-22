@@ -3,9 +3,10 @@
   <head>
     <!-- head -->
     <title>Framed star maps of your night, by Unite</title>
-    <meta name="description" content="The sky of your night, printed, framed in black and delivered in India. A3 for {{large}} or A4 for {{small}}." />
+    <meta name="description" content="The sky of your night, printed and framed in black." />
     <meta property="og:title" content="Framed star maps of your night, by Unite" />
-    <meta property="og:description" content="The sky of your night, printed, framed in black and delivered in India. A3 for {{large}} or A4 for {{small}}." />
+    <meta property="og:description" content="The sky of your night, printed and framed in black." />
+    <link rel="stylesheet" href="/studio.css" />
     <script type="module" src="/js/prints.ts"></script>
   </head>
   <body class="prints">
@@ -15,18 +16,18 @@
         <div class="studio-show"><div class="frame"></div><p class="quiet picture-note">A drawing of the finished print.</p></div>
         <div class="studio-ask">
           <h1>Your night, on the wall</h1>
-          <p class="lead">Every star in its place, printed, framed in black and delivered in India.</p>
+          <p class="lead">Every star in its place, printed and framed in black.<!-- if open --> Delivered in India.<!-- end --><!-- if closed --> Not on sale yet.<!-- end --></p>
           <fieldset class="plans"><legend>Size</legend>
             <label class="plan"><input type="radio" name="size" value="A3" checked /><span><b>Large</b><small>A3, 30 by 42 cm</small></span><strong>{{large}}</strong></label>
             <label class="plan"><input type="radio" name="size" value="A4" /><span><b>Small</b><small>A4, 21 by 30 cm</small></span><strong>{{small}}</strong></label>
           </fieldset>
           <div class="order"></div>
-          <dl class="facts">
+<!-- if open -->          <dl class="facts">
             <div><dt>Made in</dt><dd>{{makeTime}}</dd></div>
             <div><dt>Delivered in</dt><dd>{{deliveryTime}}</dd></div>
             <div><dt>Delivery in India</dt><dd>Included</dd></div>
           </dl>
-          <p class="quiet">If it arrives damaged, we replace it or refund you. <a href="/refunds">How that works</a></p>
+          <p class="quiet">If it arrives damaged, we replace it or refund you. <a href="/refunds">How that works</a></p><!-- end -->
         </div>
       </div>
     </main>
