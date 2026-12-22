@@ -2,14 +2,14 @@
 import { h, icon } from '../lib/dom';
 import { cities } from '../lib/cities';
 import { pushBack } from '../lib/back';
-import { DAY_MS, moonInfo } from '../astro/ephemeris';
+import { DAY_MS } from '../astro/ephemeris';
 import { formatDay } from '../lib/format';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { guardScreen, onScreenshot } from '../lib/screen-guard';
 import { buy, hasGift, KEEPSAKES, storePrices, STORE, whyNot } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, boughtFor, keep, KINDS, momentTime, type Kind, type Moment, type Part } from '../pro/moments';
-import { birthStar } from '../pro/nakshatra';
+import { asPoster, boughtFor, keep, KINDS, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
+import { nightFacts } from '../pro/night-facts';
 import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
 import { canMakeVideo, filmMoment, sharePrint, shareVideo, shareWallpaper } from '../ui/keepsake';
@@ -110,7 +110,7 @@ function openForm(kind: Kind, night?: Date) {
   const first = night ?? new Date(Date.now() - (kind === 'baby' ? 0 : 365 * DAY_MS));
   const words = h('input', { id: 'moment-words', maxlength: 40, autocomplete: 'off', value: info.words, placeholder: info.hint });
   const date = h('input', { id: 'moment-date', type: 'date', min: '1900-01-01', max: '2100-12-31', value: dayOf(first) });
-  const time = h('input', { id: 'moment-time', type: 'time', value: night ? `${pad(night.getHours())}:${pad(night.getMinutes())}` : '21:00' });
+  const time = h('input', { id: 'moment-time', type: 'time', value: night ? `${pad(night.getHours())}:${pad(night.getMinutes())}` : kind === 'baby' ? '' : '21:00' });
   const where = h('select', { id: 'moment-place' }, h('option', {}, HERE), cities.map((c) => h('option', {}, c.name)));
   const error = h('p', { class: 'error', role: 'alert' });
   const field = (text: string, input: HTMLElement, wide = false) => h('div', { class: `field ${wide ? 'is-wide' : ''}` }, h('label', { for: input.id }, text), input);
@@ -118,17 +118,17 @@ function openForm(kind: Kind, night?: Date) {
     class: 'place-form moment-form',
     onsubmit: (event: Event) => {
       event.preventDefault();
-      if (!date.value || !time.value) { error.textContent = 'Choose a date and a time.'; return; }
+      if (!date.value || (!time.value && kind !== 'baby')) { error.textContent = kind === 'baby' ? 'Choose a date.' : 'Choose a date and a time.'; return; }
       error.textContent = '';
       const city = cities.find((c) => c.name === where.value);
       const wanted: Moment = {
-        ...m, title: words.value, date: date.value, time: time.value,
+        ...m, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? {} : { noTime: true }),
         ...(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone } : {}),
       };
       const mine = boughtFor(wanted);
       void playRewind(mine ? { ...mine, title: words.value } : wanted).then((seen) => { if (seen) openMoment(mine ? keep({ ...mine, title: words.value }) : wanted); });
     },
-  }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field('Time', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
+  }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field(kind === 'baby' ? 'Time, if known' : 'Time', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
   h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky'),
   h('p', { class: 'quiet is-wide' }, kind === 'baby' ? 'The name and birth details stay on your phone.' : 'The real stars, worked out for that minute and place.')));
 }
@@ -180,18 +180,10 @@ async function playRewind(moment: Moment): Promise<boolean> {
   });
 }
 
-const QUARTERS = ['First', 'Second', 'Third', 'Fourth'];
-/** What tradition reads from the Moon at a birth. */
-function birthFacts(m: Moment) {
-  const at = momentTime(m);
-  const { nakshatra, quarter, sound } = birthStar(at);
-  const { name, lit } = moonInfo(at);
-  // The quarter lasts about six hours, so a birth time that is a little out can matter.
-  const near = [-20, 20].some((minutes) => { const b = birthStar(new Date(at.getTime() + minutes * 60_000)); return b.quarter !== quarter; });
-  return h('section', {}, h('h2', {}, 'Birth star'),
-    h('dl', { class: 'facts' }, fact('Nakshatra', `${nakshatra.name}, ${nakshatra.hindi}`), fact('Quarter', QUARTERS[quarter]), fact('Name sound', `${sound[0]}, ${sound[1]}`),
-      fact('Moon', `${name}, ${Math.round(lit * 100)}% lit`)),
-    h('p', { class: 'quiet' }, near ? 'The quarter changed within 20 minutes of this time, so check it against the birth record.' : 'By tradition a name begins with this sound. Families differ, so ask yours.'));
+/** The day, the birth star and the rising sign, as tradition has them. */
+function nightSection(m: Moment) {
+  const { title, facts, notes } = nightFacts(m);
+  return h('section', {}, h('h2', {}, title), h('dl', { class: 'facts' }, facts.map(([label, value]) => fact(label, value))), notes.map((n) => h('p', { class: 'quiet' }, n)));
 }
 
 function openMoment(moment: Moment) {
@@ -224,7 +216,7 @@ function openMoment(moment: Moment) {
     canvas.width = next.width;
     canvas.height = next.height;
     canvas.getContext('2d')!.drawImage(next, 0, 0);
-    note.textContent = isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
+    note.textContent = m.noTime ? 'Without a birth time, this is the sky at nine that night.' : isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
   }
   const paintStyles = () => styles.replaceChildren(...(Object.keys(STYLES) as StyleName[]).map((name) => h('button', {
     type: 'button', 'aria-pressed': String(name === m.style), onclick: () => { change({ style: name }); paintStyles(); },
@@ -309,7 +301,7 @@ function openMoment(moment: Moment) {
       h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note,
         h('button', { type: 'button', class: 'link', onclick: () => void playRewind(m).then(() => guardScreen(!has('print'))) }, 'Watch it again')),
       deal,
-      m.kind === 'baby' ? birthFacts(m) : null,
+      nightSection(m),
       h('section', {}, h('h2', {}, 'Change it'),
         h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
         h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
