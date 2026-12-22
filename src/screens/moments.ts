@@ -81,7 +81,7 @@ export function momentsScreen() {
     yours, costs);
   subscribe((_, changed) => {
     if (changed.has('moments')) paintYours();
-    if (changed.has('pro') || changed.has('giftUsed')) paintCosts();
+    if (changed.has('pro') || changed.has('giftUsed') || changed.has('reviewUntil')) paintCosts();
   });
 
   return {

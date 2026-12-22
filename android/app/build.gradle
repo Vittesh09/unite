@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// The upload key stays outside this public repository. This file on the release computer says where it is:
+// storeFile (full path), storePassword, keyAlias and keyPassword. Without it, release builds come out unsigned.
+def uploadKeyFile = new File(System.getProperty('user.home'), '.unite/upload-key.properties')
+def uploadKey = new Properties()
+if (uploadKeyFile.exists()) uploadKeyFile.withInputStream { uploadKey.load(it) }
+
 android {
     namespace = "com.unite.astronomy"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +22,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (uploadKeyFile.exists()) {
+            upload {
+                storeFile file(uploadKey['storeFile'])
+                storePassword uploadKey['storePassword']
+                keyAlias uploadKey['keyAlias']
+                keyPassword uploadKey['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('upload')
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

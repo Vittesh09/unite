@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Unite mark from resources/mark.svg, for the status bar. Android only uses its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="760"
+    android:viewportHeight="760">
+    <group
+        android:translateX="-120"
+        android:translateY="-157">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M565 600C460 500 340 350 245 350C190 350 158 395 158 470C158 590 245 724 355 724C430 724 500 665 565 600ZM565 600C450 490 350 386 265 386C222 386 193 425 193 490C193 590 270 702 365 702C435 702 505 655 565 600Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="24" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M565 600C640 520 710 440 783 440C822 440 842 475 842 520C842 605 785 679 720 679C665 679 610 640 565 600ZM565 600C635 530 695 471 755 471C790 471 808 500 808 540C808 600 770 657 715 657C665 657 610 635 565 600Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="24" />
+    </group>
+</vector>

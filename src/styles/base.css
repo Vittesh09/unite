@@ -17,8 +17,8 @@
   --font: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
   --gutter: 20px;
   --tab-height: 60px;
-  --top: env(safe-area-inset-top, 0px);
-  --bottom: env(safe-area-inset-bottom, 0px);
+  --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   color-scheme: dark;
 }
 

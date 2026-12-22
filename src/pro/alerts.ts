@@ -26,7 +26,8 @@ const QUIET = [22.5, 5.5] as const;
 
 /** What a tap on the notification shows in Astro Walk. */
 export interface AlertTarget { date: number; target: SkyEvent['target'] | string; pass: boolean }
-export interface Alert { at: Date; priority: Priority; title: string; body: string; open?: AlertTarget }
+/** `clock` is the title for a phone that may deliver late, where a countdown would be wrong. */
+export interface Alert { at: Date; priority: Priority; title: string; clock?: string; body: string; open?: AlertTarget }
 
 /** Worked-out times shift by minutes between runs, so an event is known by its name and month. */
 export const bellKey = ({ title, date }: SkyEvent) => `${title} ${date.getFullYear()}-${date.getMonth() + 1}`;
@@ -52,7 +53,7 @@ function eventAlerts(event: SkyEvent): Alert[] {
     const eve = eveningOf(start, -1);
     return [
       { at: eve, priority, title: `${title} ${whenFrom(eve, start)}`, body: `It starts at ${formatTime(start)}. ${detail}`, open },
-      { at: new Date(start.getTime() - 30 * MINUTE), priority, title: `${title} starts in 30 minutes`, body: detail, open },
+      { at: new Date(start.getTime() - 30 * MINUTE), priority, title: `${title} starts in 30 minutes`, clock: `${title} starts at ${formatTime(start)}`, body: detail, open },
     ];
   }
   // The evening of the event, or the evening before for one in the small hours.
@@ -72,7 +73,7 @@ function stationAlerts(now: Date, level: Priority): Alert[] {
       if (!priority || priority > level) return [];
       return [{
         height: pass.peak.alt, at: new Date(pass.start.getTime() - 10 * MINUTE), priority,
-        title: `${name} in 10 minutes`,
+        title: `${name} in 10 minutes`, clock: `${name} at ${formatTime(pass.start)}`,
         body: `Look ${compassPoint(pass.from.az)} at ${formatTime(pass.start)} for a bright, steady light. It climbs to ${Math.round(pass.peak.alt)}° and leaves towards the ${compassPoint(pass.to.az)}.`,
         open: { date: pass.start.getTime(), target: satellites.find((s) => s.norad === norad)!.name, pass: true },
       }];
@@ -95,7 +96,7 @@ function faintAlerts(now: Date): Alert[] {
   const { place } = getState();
   return bestOfDay(satellites.filter((s) => s.owner.includes('ISRO')).flatMap((s) =>
     findPasses(orbit(s.norad), place, now, FAINT_DAYS).filter(({ peak }) => peak.alt >= 40 && peak.time.getHours() >= 17 && peak.time.getHours() < 22).map(({ peak }) => ({
-      height: peak.alt, at: peak.time, priority: 3 as const, title: `${s.name} is above you now`,
+      height: peak.alt, at: peak.time, priority: 3 as const, title: `${s.name} is above you now`, clock: `${s.name} passes over at ${formatTime(peak.time)}`,
       body: `One of India’s satellites, ${Math.round(peak.alt)}° up in the ${compassPoint(peak.az)}. It’s too faint to see, but Astro Walk shows you where it is.`,
       open: { date: peak.time.getTime(), target: s.name, pass: true },
     }))));
@@ -118,7 +119,7 @@ export function plannedAlerts(now: Date): Alert[] {
   if (alerts.launches) {
     for (const launch of readLive<Launch[]>('launches', 0)?.data ?? []) {
       if (!/second|minute/i.test(launch.precision) || launch.status !== 'Go') continue;
-      list.push({ at: new Date(Date.parse(launch.net) - 30 * MINUTE), priority: 1, title: `${launch.rocket} launches in 30 minutes`, body: `${launch.name}. Check ISRO’s channel for the live broadcast.` });
+      list.push({ at: new Date(Date.parse(launch.net) - 30 * MINUTE), priority: 1, title: `${launch.rocket} launches in 30 minutes`, clock: `${launch.rocket} launches at ${formatTime(new Date(Date.parse(launch.net)))}`, body: `${launch.name}. Check ISRO’s channel for the live broadcast.` });
     }
   }
   // Events on the same evening arrive as one notification, led by the biggest.
@@ -139,8 +140,8 @@ const CHANNELS = [
 ] as const;
 
 /** Big ones light up the screen. The smallest wait quietly in the list. */
-const asNotification = ({ at, priority, title, body, open }: Alert, i: number): LocalNotificationSchema => ({
-  id: i + 1, title, body, schedule: { at, allowWhileIdle: true }, extra: open, channelId: CHANNELS[priority - 1].id,
+export const asNotification = ({ at, priority, title, clock, body, open }: Alert, i: number, onTime: boolean): LocalNotificationSchema => ({
+  id: i + 1, title: onTime ? title : clock ?? title, body, schedule: { at, allowWhileIdle: true }, isExactNotification: onTime, extra: open, channelId: CHANNELS[priority - 1].id,
   interruptionLevel: priority === 3 ? 'passive' : 'active', relevanceScore: 1 / priority,
 });
 
@@ -158,6 +159,17 @@ export async function askToAlert(): Promise<boolean> {
 
 export const alertsAllowed = async () => canAlert() && (await LocalNotifications.checkPermissions()).display === 'granted';
 
+/** Android may hold a notification back to save battery unless “Alarms & reminders” is allowed, which it isn’t at first. */
+export async function alertsOnTime(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return true;
+  return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted';
+}
+/** Opens Android’s own page for that, and plans again with the answer. */
+export async function askOnTime() {
+  await LocalNotifications.changeExactNotificationSetting();
+  await planAlerts();
+}
+
 let queue = Promise.resolve();
 /** Replaces every waiting notification with a fresh set. Runs one at a time so sets never mix. */
 export function planAlerts(): Promise<void> {
@@ -167,7 +179,9 @@ export function planAlerts(): Promise<void> {
     if (waiting.length) await LocalNotifications.cancel({ notifications: waiting.map(({ id }) => ({ id })) });
     if (!anyAlerts() || !(await alertsAllowed())) return;
     if (Capacitor.getPlatform() === 'android') for (const channel of CHANNELS) await LocalNotifications.createChannel(channel);
-    const notifications = plannedAlerts(new Date()).map(asNotification);
+    // Asking for exact times without permission would throw the person into Android’s settings on every start.
+    const onTime = await alertsOnTime();
+    const notifications = plannedAlerts(new Date()).map((alert, i) => asNotification(alert, i, onTime));
     if (notifications.length) await LocalNotifications.schedule({ notifications });
   }).catch(() => { /* The next start plans them again. */ });
   return queue;

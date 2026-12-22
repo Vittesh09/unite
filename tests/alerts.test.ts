@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { upcomingSkyEvents } from '../src/astro/sky-events';
 import { getState, update } from '../src/lib/store';
-import { bellKey, passPriority, plannedAlerts } from '../src/pro/alerts';
+import { asNotification, bellKey, passPriority, plannedAlerts } from '../src/pro/alerts';
 
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 const mumbai = { lat: 19.08, lon: 72.88, source: 'device' as const };
@@ -25,6 +25,16 @@ describe('notifications', () => {
     expect(counts[1]).toBeGreaterThan(counts[0]);
     expect(counts[2]).toBeGreaterThan(counts[1]);
     expect(counts[2]).toBeLessThanOrEqual(60);
+  });
+
+  it('gives the time instead of a countdown when the phone may deliver late', () => {
+    update({ place: mumbai, alerts: { ...off, stations: true }, alertLevel: 3 });
+    const pass = plannedAlerts(NOW).find((a) => a.title.endsWith('in 10 minutes'))!;
+    expect(asNotification(pass, 0, true)).toMatchObject({ title: pass.title, isExactNotification: true });
+    const late = asNotification(pass, 0, false);
+    expect(late.isExactNotification).toBe(false);
+    expect(late.title).toMatch(/ at \d/);
+    expect(plannedAlerts(NOW).filter((a) => /minutes|now$/.test(a.title) && !a.clock)).toEqual([]);
   });
 
   it('keeps the night quiet, in order, and never sends two at once', () => {

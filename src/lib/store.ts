@@ -23,7 +23,9 @@ interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups
   /** When the 7-day pass and the evening opened by an ad run out, as times in milliseconds. */
   passUntil: number; adUntil: number; adSeen: number;
   /** The Moment that comes with Pro has been used. */
-  giftUsed: boolean }
+  giftUsed: boolean;
+  /** Until when a store reviewer can open everything without paying. */
+  reviewUntil: number }
 export interface State extends Saved {
   /** Time shown in the sky, or null to follow the clock. */
   time: Date | null;
@@ -52,6 +54,7 @@ const DEFAULTS: Saved = {
   adUntil: 0,
   adSeen: 0,
   giftUsed: false,
+  reviewUntil: 0,
   telescope: { aperture: 130, focal: 650, eyepiece: 25, apparent: 50 },
 };
 

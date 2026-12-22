@@ -5,12 +5,20 @@
   "backgroundColor": "#000000",
   "android": {
     "allowMixedContent": false,
-    "captureInput": true,
     "zoomEnabled": false
   },
   "ios": {
     "contentInset": "never",
     "scrollEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_unite",
+      "iconColor": "#CE1818"
+    }
   },
   "server": {
     "androidScheme": "https"

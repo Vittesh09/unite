@@ -5,9 +5,10 @@ import { cities } from '../lib/cities';
 import { h } from '../lib/dom';
 import { formatTime, relativeDay } from '../lib/format';
 import { locateDevice, locationAllowed } from '../lib/location';
+import { openPhoneSettings } from '../lib/phone-settings';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { hasPro, withPro } from '../pro/access';
-import { alertLevel, alertsAllowed, anyAlerts, canAlert, planAlerts, plannedAlerts } from '../pro/alerts';
+import { alertLevel, alertsAllowed, alertsOnTime, anyAlerts, askOnTime, canAlert, planAlerts, plannedAlerts } from '../pro/alerts';
 import { alertSwitch, setPlaceAsker } from '../ui/bells';
 import { openPanel } from '../ui/panel';
 
@@ -17,9 +18,8 @@ const LEVELS: [Priority, string, string][] = [
   [3, 'Everything', 'Adds Moon phases, faint showers and India’s satellites'],
 ];
 
-/** Only iPhones let an app open its own page in the phone's settings. */
-const settingsButton = () => (Capacitor.getPlatform() === 'ios'
-  ? h('button', { type: 'button', class: 'button button-line', onclick: () => window.open('app-settings:') }, 'Open phone settings') : null);
+const settingsButton = () => (Capacitor.isNativePlatform()
+  ? h('button', { type: 'button', class: 'button button-line', onclick: openPhoneSettings }, 'Open phone settings') : null);
 
 /** A pass seen from one city can be below the horizon in the next, so this comes before the first notification. */
 function askPlace(then: () => void) {
@@ -32,7 +32,7 @@ function askPlace(then: () => void) {
   const close = openPanel('Where are you?', h('div', { class: 'alerts-page' },
     h('div', { class: 'alert-ask' },
       h('p', {}, 'A satellite can be right above one city and out of sight in the next. Unite needs your location to know which ones pass over you.'),
-      h('p', { class: 'quiet' }, `When your phone asks, choose “Allow While Using App” and keep it on. ${getState().clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'Your location stays on this phone.'}`),
+      h('p', { class: 'quiet' }, `When your phone asks, choose “${Capacitor.getPlatform() === 'android' ? 'While using the app' : 'Allow While Using App'}” and keep it on. ${getState().clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'Your location stays on this phone.'}`),
       h('button', { type: 'button', class: 'button button-primary button-wide', onclick: async (event: Event) => {
         const button = event.currentTarget as HTMLButtonElement;
         button.disabled = true;
@@ -83,20 +83,23 @@ export function openAlerts() {
   /** Settings can be changed outside the app, so this looks again whenever it comes back. */
   async function check() {
     const { place, alerts } = getState();
-    const [send, see] = canAlert() ? await Promise.all([alertsAllowed(), locationAllowed()]) : [true, true];
+    const [send, see, onTime] = canAlert() ? await Promise.all([alertsAllowed(), locationAllowed(), alertsOnTime()]) : [true, true, true];
     const found = [
       !send && anyAlerts() ? 'Notifications are off for Unite in your phone’s settings, so nothing can arrive.' : '',
       alerts.stations && place.source === 'default' ? 'Unite doesn’t know where you are, so passes are worked out for Mumbai. Set your place below.' : '',
       !see && place.source === 'device' ? 'Location is off for Unite, so passes are still for the last place you were.' : '',
     ].filter(Boolean);
-    problems.replaceChildren(...(found.length ? [h('div', { class: 'alert-problem', role: 'alert' }, found.map((t) => h('p', {}, t)), (!send && anyAlerts()) || (!see && place.source === 'device') ? settingsButton() : null)] : []));
+    // These count down to a moment, so late is as bad as never.
+    const late = send && !onTime && (alerts.stations || alerts.launches);
+    problems.replaceChildren(...(late ? [h('div', { class: 'alert-problem' }, h('p', {}, 'Your phone may deliver these late. Allow alarms and reminders so a pass reaches you in time.'),
+      h('button', { type: 'button', class: 'button button-line', onclick: () => void askOnTime().then(check) }, 'Allow on-time alerts'))] : []), ...(found.length ? [h('div', { class: 'alert-problem', role: 'alert' }, found.map((t) => h('p', {}, t)), (!send && anyAlerts()) || (!see && place.source === 'device') ? settingsButton() : null)] : []));
   }
 
   const back = () => { if (!document.hidden) void check(); };
   document.addEventListener('visibilitychange', back);
   const stop = subscribe((_, changed) => {
     if (changed.has('place') || changed.has('alerts') || changed.has('alertLevel') || changed.has('bells')) { paint(); void check(); }
-    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil')) { paintLevel(); paint(); }
+    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { paintLevel(); paint(); }
   });
   paint();
   void check();
