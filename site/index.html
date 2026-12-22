@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- head -->
+    <title>Unite, the sky above you tonight</title>
+    <meta name="description" content="See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of a night that mattered to you." />
+    <meta property="og:title" content="Unite, the sky above you tonight" />
+    <meta property="og:description" content="See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of a night that mattered to you." />
+    <script type="module" src="/js/home.ts"></script>
+  </head>
+  <body class="home">
+    <!-- header -->
+    <main id="main">
+      <section class="rise" aria-labelledby="title">
+        <div class="rise-words">
+          <h1 id="title">Know the sky above you</h1>
+          <p class="rise-now"><span class="rise-line">Tonight’s Moon, stars and planets, wherever you are.</span></p>
+          <label class="place">Seen from <select id="city"></select></label>
+        </div>
+        <div class="rise-moon"></div>
+      </section>
+
+      <section class="walk" aria-labelledby="walk-title">
+        <div class="words">
+          <h2 id="walk-title">Point at anything and learn its name</h2>
+          <p>This is Astro Walk, the star map in the app, showing the sky at nine tonight. In the app it follows wherever you point your phone.</p>
+        </div>
+        <div class="walk-sky">
+          <p class="walk-tip glass">Drag to look around</p>
+        </div>
+        <div class="walk-go" role="group" aria-label="Look at"></div>
+      </section>
+
+      <section class="nights" aria-labelledby="nights-title">
+        <div class="words">
+          <h2 id="nights-title">Bring back the sky of one night</h2>
+          <p>The night you met, a wedding, a birth. Give a date and a place, and watch the real stars turn back to it.</p>
+        </div>
+        <div class="nights-row"></div>
+        <a class="button button-primary" href="/moments">See your night</a>
+      </section>
+
+      <section class="tell" aria-labelledby="tell-title">
+        <div class="words">
+          <h2 id="tell-title">It tells you before it happens</h2>
+          <p>Eclipses, meteor showers and the space station passing over your home. Only the big ones, unless you ask for more.</p>
+        </div>
+        <ul class="tell-list"></ul>
+      </section>
+
+      <section class="india" aria-labelledby="india-title">
+        <p class="india-name" lang="hi"></p>
+        <div class="words">
+          <h2 id="india-title">Made with India’s sky in mind</h2>
+          <p class="india-now">All 27 nakshatras and their stories, constellation names in Hindi, and every ISRO launch and satellite.</p>
+        </div>
+      </section>
+
+      <section class="get" aria-labelledby="get-title">
+        <h2 id="get-title">Look up tonight</h2>
+        <div class="stores">{{stores}}</div>
+        <p class="quiet">Free to use, with no account. <a href="/pricing">See what Pro adds</a></p>
+      </section>
+    </main>
+    <!-- footer -->
+  </body>
+</html>

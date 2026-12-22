@@ -1,5 +1,6 @@
 node_modules/
 www/
+site-dist/
 android/app/build/
 android/.gradle/
 android/build/
@@ -19,3 +20,7 @@ ios/DerivedData/
 
 .fig-extract/
 *.fig
+
+.wrangler/
+.dev.vars*
+!.dev.vars.example

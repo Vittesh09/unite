@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "vitest run",
+    "site": "vite --config site/vite.config.mts",
+    "site:build": "vite build --config site/vite.config.mts",
+    "orders": "npm run site:build && wrangler dev --config server/wrangler.jsonc",
     "print-desk": "vite --port 5175 --open /print-desk.html",
     "sync": "npm run build && cap sync",
     "ios": "npm run sync && cap open ios",
@@ -33,8 +36,10 @@
   "devDependencies": {
     "@capacitor/cli": "8.5.3",
     "@types/node": "^26.6.12",
+    "jose": "^6.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2"
   }
 }

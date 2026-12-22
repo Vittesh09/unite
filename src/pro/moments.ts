@@ -14,6 +14,14 @@ export interface Moment {
   style: StyleName; names: boolean; parts: Part[];
 }
 
+export interface KindInfo { name: string; detail: string; ask: string; words: string; hint: string; style: StyleName; sample: [date: string, time: string] }
+export const KINDS: Record<Kind, KindInfo> = {
+  met: { name: 'The night we met', detail: 'Or a first date, or a yes', ask: 'Words', words: 'The night we met', hint: '', style: 'Midnight', sample: ['2019-02-14', '21:00'] },
+  wedding: { name: 'Our wedding', detail: 'The sky over the two of you', ask: 'Your names', words: '', hint: 'Asha and Ravi', style: 'Dusk', sample: ['2022-12-04', '20:00'] },
+  baby: { name: 'Baby’s first sky', detail: 'Birth star and name sound', ask: 'Baby’s name', words: '', hint: 'Leave empty if not chosen yet', style: 'Paper', sample: ['2025-07-19', '04:30'] },
+  other: { name: 'Another night', detail: 'Any night that matters to you', ask: 'Words', words: '', hint: 'Grandfather’s village', style: 'Midnight', sample: ['1983-06-25', '22:00'] },
+};
+
 export const momentTime = (m: Moment) => timeIn(m.zone, m.date, m.time);
 export const asPoster = (m: Moment): Poster => ({
   date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby',
