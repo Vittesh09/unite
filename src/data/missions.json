@@ -1,0 +1,53 @@
+{
+  "missions": [
+    { "name": "Chandrayaan-3", "when": "July 2023", "state": "Landed", "line": "First to land near the Moon’s south pole",
+      "story": "The Vikram lander touched down on 23 August 2023, making India the fourth country to land softly on the Moon and the first to do it so far south. The Pragyan rover then drove about 100 metres and found sulphur in the soil. The landing spot is named Statio Shiv Shakti, and 23 August is now National Space Day.",
+      "facts": [["Launched", "14 July 2023 on LVM3"], ["Landed", "23 August 2023"], ["Worked for", "One lunar day, about 14 Earth days"]],
+      "site": { "name": "Shiv Shakti", "lat": -69.373, "lon": 32.319 }, "target": "Moon" },
+    { "name": "Aditya-L1", "when": "September 2023", "state": "Working", "line": "India’s observatory for watching the Sun",
+      "story": "Aditya-L1 circles a balance point 1.5 million kilometres from Earth, where nothing ever blocks its view of the Sun. Its seven instruments study the Sun’s outer atmosphere and the storms that can disturb satellites and power grids.",
+      "facts": [["Launched", "2 September 2023 on PSLV"], ["Reached its orbit", "6 January 2024"], ["Distance", "1.5 million km"]], "target": "Sun" },
+    { "name": "SpaDeX", "when": "December 2024", "state": "Docked", "line": "Two satellites that learned to join up",
+      "story": "Two small satellites met and docked in orbit on 16 January 2025. India became the fourth country to do it. Docking is needed for bringing Moon samples home and for building a space station.",
+      "facts": [["Launched", "30 December 2024 on PSLV"], ["Docked", "16 January 2025"], ["Each weighs", "About 220 kg"]] },
+    { "name": "NISAR", "when": "July 2025", "state": "Working", "line": "A radar with NASA that maps the changing Earth",
+      "story": "NISAR carries one radar from NASA and one from ISRO, sharing a 12-metre dish. It maps nearly all of Earth’s land and ice every 12 days and can notice the ground moving by centimetres.",
+      "facts": [["Launched", "30 July 2025 on GSLV"], ["Height", "747 km"], ["Repeats", "Every 12 days"]], "norad": 65053 },
+    { "name": "Gaganyaan", "when": "Next", "state": "Preparing", "line": "India’s first crewed spaceflight",
+      "story": "Gaganyaan will carry Indian astronauts to low Earth orbit and bring them back to a splashdown at sea. Uncrewed test flights come first. See the launch list for the latest expected dates.",
+      "facts": [["Rocket", "Human-rated LVM3"], ["Orbit", "About 400 km"], ["Planned crew", "Up to three"]] },
+    { "name": "XPoSat", "when": "January 2024", "state": "Working", "line": "Studies black holes and neutron stars",
+      "story": "XPoSat measures the direction in which X-rays vibrate, a clue to what happens close to black holes and neutron stars.",
+      "facts": [["Launched", "1 January 2024 on PSLV"], ["Height", "About 650 km"]], "norad": 58694 },
+    { "name": "AstroSat", "when": "September 2015", "state": "Working", "line": "India’s first space observatory",
+      "story": "AstroSat looks at the same object in visible, ultraviolet and X-ray light together. It was designed to last five years and has gone far beyond that.",
+      "facts": [["Launched", "28 September 2015 on PSLV"], ["Height", "About 650 km"]], "norad": 40930 },
+    { "name": "Mars Orbiter Mission", "when": "November 2013", "state": "Completed", "line": "Reached Mars on the first try",
+      "story": "Mangalyaan entered orbit around Mars on 24 September 2014. ISRO became the fourth space agency to get there, and the first to succeed on its first attempt. It was planned for six months and worked for about eight years.",
+      "facts": [["Launched", "5 November 2013 on PSLV"], ["Reached Mars", "24 September 2014"], ["Contact lost", "2022"]], "target": "Mars" },
+    { "name": "Chandrayaan-2", "when": "July 2019", "state": "Orbiter working", "line": "Lost its lander, but the orbiter still maps the Moon",
+      "story": "The Vikram lander crashed during its descent in September 2019. The orbiter kept going, and its camera helped to choose the landing area for Chandrayaan-3.",
+      "facts": [["Launched", "22 July 2019 on GSLV Mk III"], ["Reached the Moon", "20 August 2019"]], "target": "Moon" },
+    { "name": "Chandrayaan-1", "when": "October 2008", "state": "Completed", "line": "Helped to find water on the Moon",
+      "story": "India’s first Moon mission. A NASA instrument on board found signs of water molecules across the surface, which changed how scientists think about the Moon.",
+      "facts": [["Launched", "22 October 2008 on PSLV"], ["Contact lost", "August 2009"]], "target": "Moon" }
+  ],
+  "rockets": [
+    { "name": "LVM3", "height": 43.5, "line": "The heaviest lifter, about 4 tonnes to the transfer orbit for communications satellites. Carried Chandrayaan-3." },
+    { "name": "GSLV Mk II", "height": 51.7, "line": "Over 2 tonnes to the same orbit, with an Indian cryogenic upper stage. Carried NISAR." },
+    { "name": "PSLV", "height": 44.4, "line": "The workhorse, about 1.75 tonnes to a polar orbit. Carried Chandrayaan-1 and Mangalyaan." },
+    { "name": "SSLV", "height": 34, "line": "The smallest, up to 500 kg to low orbit, made to be ready quickly." }
+  ],
+  "milestones": [
+    ["1963", "First sounding rocket from Thumba, Kerala"],
+    ["1969", "ISRO is founded on 15 August"],
+    ["1975", "Aryabhata, India’s first satellite, launched on a Soviet rocket"],
+    ["1980", "SLV-3 puts Rohini in orbit, the first launch on an Indian rocket"],
+    ["1984", "Rakesh Sharma becomes the first Indian in space"],
+    ["2008", "Chandrayaan-1 reaches the Moon"],
+    ["2014", "Mangalyaan reaches Mars"],
+    ["2017", "PSLV carries 104 satellites on one flight"],
+    ["2023", "Chandrayaan-3 lands near the lunar south pole"],
+    ["2025", "SpaDeX docks in orbit, and Shubhanshu Shukla visits the space station"]
+  ]
+}

@@ -6,15 +6,13 @@
   "android": {
     "allowMixedContent": false,
     "captureInput": true,
-    "zoomEnabled": false,
-    "webContentsDebuggingEnabled": true
+    "zoomEnabled": false
   },
   "ios": {
-    "contentInset": "automatic",
+    "contentInset": "never",
     "scrollEnabled": false
   },
   "server": {
-    "androidScheme": "https",
-    "iosScheme": "https"
+    "androidScheme": "https"
   }
 }

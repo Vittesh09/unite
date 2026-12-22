@@ -49,7 +49,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -65,9 +65,15 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Unite uses your location for nearby astronomy events and to show the live sky above you.</string>
+	<string>Unite uses your approximate location to work out what is in the sky above you. It stays on your device unless you turn on the cloud forecast, which uses your rough area.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Unite can show the camera behind the star map, so names line up with the real sky. Nothing is recorded or sent.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Unite saves the sky posters you make to your photos.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Unite uses the compass and motion sensors so Astro Walk follows where you point the phone.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Unite uses your approximate location to work out what is in the sky above you. It stays on your device unless you turn on the cloud forecast, which uses your rough area.</string>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

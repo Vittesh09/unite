@@ -1,0 +1,125 @@
+.sky { position: fixed; inset: 0; overflow: hidden; background: #000; }
+.sky-stage, .sky-view, .sky-view > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky-canvas { display: block; touch-action: none; outline-offset: -3px; }
+.sky-labels { pointer-events: none; }
+/* Multiplying by red keeps the night mode cheap enough to run on every frame. */
+.sky-red { display: none; background: #ff4a30; mix-blend-mode: multiply; pointer-events: none; }
+.night .sky-red { display: block; }
+
+.sky-top { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--top) + 6px) 12px 0; pointer-events: none; }
+.sky-top > * { pointer-events: auto; }
+.sky-top-side { display: grid; width: 48px; }
+.sky-now { height: 48px; border-radius: 24px; color: var(--red-light); font-weight: 700; text-align: center; }
+.sky-time { display: grid; justify-items: center; min-width: 148px; min-height: 48px; padding: 4px 18px 5px; border-radius: 24px; line-height: 1.15; }
+.sky-time strong { font-size: 1.25rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.sky-time span { color: var(--haze); font-size: 1rem; }
+.sky-top .icon-button { width: 48px; height: 48px; }
+
+.sky-bottom { position: absolute; right: 12px; bottom: calc(var(--bottom) + 10px); left: 12px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; pointer-events: none; }
+.sky-bottom > * { width: 100%; max-width: 480px; pointer-events: auto; }
+.sky-bottom > .sky-prompt { display: flex; align-items: center; gap: 8px; width: auto; background: var(--red); color: var(--on-red); }
+.toolbar { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 330px; border-radius: 22px; }
+.tool { display: grid; justify-items: center; gap: 2px; padding: 10px 4px 8px; border-radius: 22px; font-size: 1rem; font-weight: 500; }
+
+.object-card { padding: 14px; border-radius: 22px; }
+/* What is up, to pick from. It runs off both edges so it reads as a strip to swipe. */
+.sky-bottom > .chips { display: flex; gap: 8px; width: calc(100% + 24px); max-width: none; margin: 0 -12px; padding: 0 12px; overflow-x: auto; background: none; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { display: flex; flex: none; align-items: center; gap: 10px; min-height: 52px; padding: 5px 16px 5px 10px; border-radius: 26px; line-height: 1.1; white-space: nowrap; }
+.chip:first-child { margin-left: auto; }
+.chip:last-child { margin-right: auto; }
+.chip .art { width: 34px; height: 34px; }
+
+/* The arrow that leads to the chosen thing */
+.guide { position: absolute; top: 38%; left: 50%; display: grid; justify-items: center; gap: 12px; translate: -50% -50%; pointer-events: none; }
+.guide-arrow { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--red); color: var(--on-red); transition: rotate 0.2s; }
+.guide-arrow .icon { width: 56px; height: 56px; stroke-width: 2; }
+.guide strong { padding: 6px 18px; border-radius: 20px; background: var(--panel); font-size: 1.375rem; white-space: nowrap; }
+.guide.is-found { top: calc(var(--top) + 96px); }
+.guide.is-found .guide-arrow { display: none; }
+
+.welcome { position: absolute; inset: auto 12px calc(var(--bottom) + 10px); display: grid; gap: 10px; max-width: 480px; margin: 0 auto; padding: 22px 20px 10px; border-radius: 26px; }
+.welcome h2 { font-size: 1.625rem; }
+.welcome .button { margin-top: 8px; }
+.welcome .link { text-align: center; }
+
+.object-main { display: flex; align-items: center; gap: 14px; }
+.object-main .art { width: 52px; height: 52px; }
+.object-text { flex: 1; min-width: 0; line-height: 1.25; }
+.object-text p { color: var(--haze); }
+.object-where { display: flex; margin: 14px 0 16px; line-height: 1.25; }
+.object-where > div { flex: 1 1 auto; padding: 0 12px; }
+.object-where > div:first-child { padding-left: 2px; }
+.object-where > div + div { border-left: 1px solid var(--glass-edge); }
+.object-where dt { color: var(--haze); font-size: 0.9375rem; }
+.object-where dd { font-weight: 600; white-space: nowrap; }
+.object-where dd::first-letter { text-transform: uppercase; }
+.object-card > .error { margin: -6px 2px 14px; }
+.seen { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--glass-edge); border-radius: 22px; font-weight: 500; }
+.seen .icon { width: 20px; height: 20px; }
+.seen[aria-pressed='true'] { background: var(--moonlight); color: #10131d; }
+.object-actions { display: flex; gap: 10px; }
+
+.object-actions .button { white-space: nowrap; display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
+.object-actions .button.is-small { flex: none; width: 52px; padding: 0; }
+
+.sheet { display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; }
+.sheet-search { height: min(62dvh, 540px); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 2px 18px; }
+.sheet > :last-child { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 16px; }
+.sheet form { display: flex; flex-direction: column; }
+.sheet form input { flex: none; background: rgb(255 255 255 / 0.1); }
+.results { overflow-y: auto; margin-top: 8px; }
+.results button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; font-weight: 500; line-height: 1.2; }
+.results .art { width: 36px; height: 36px; }
+.art-plain { display: grid; place-items: center; color: var(--haze); }
+.result-where { margin-left: auto; text-align: right; }
+.no-results { padding: 16px 0; color: var(--haze); }
+
+.view-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.sky .rail { margin: 0 -16px; padding: 2px 16px; scroll-padding: 0 16px; }
+.sky .tiles { display: grid; grid-auto-columns: 78px; grid-auto-flow: column; grid-template-rows: 1fr 1fr; gap: 8px; }
+.tile { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 72px; border-radius: 18px; background: rgb(255 255 255 / 0.09); font-size: 0.9375rem; font-weight: 500; line-height: 1.1; text-align: center; }
+.tile { border: 1px solid transparent; }
+.tile .icon { opacity: 0.75; }
+.tile[aria-pressed='true'] { border-color: rgb(255 255 255 / 0.55); background: rgb(255 255 255 / 0.24); font-weight: 700; }
+.tile[aria-pressed='true'] .icon { opacity: 1; stroke-width: 2; }
+.extra { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; border: 1px solid var(--glass-edge); border-radius: 23px; font-weight: 500; }
+
+.time-sheet { display: grid; gap: 12px; }
+.ruler { position: relative; height: 62px; border-radius: 14px; overflow: hidden; cursor: ew-resize; touch-action: none; }
+.ruler canvas { display: block; width: 100%; height: 100%; }
+.ruler::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 3px; margin-left: -1.5px; background: var(--red-light); }
+.time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.time-row .button { flex: 1; }
+.time-row input { flex: 2; min-width: 0; background: rgb(255 255 255 / 0.1) !important; }
+.play { width: 56px; height: 56px; background: var(--red); color: var(--on-red); }
+.play .icon { fill: currentColor; }
+
+.reticle { position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; translate: -50% -50%; border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 50%; }
+.reticle span { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50%; padding: 6px 16px; border-radius: 18px; background: var(--panel); font-weight: 700; white-space: nowrap; }
+
+.sky:not([hidden]) ~ .toast { inset: calc(var(--top) + 72px) 20px auto; }
+@media (max-width: 350px) { .object-actions { flex-wrap: wrap; } }
+
+.sky-video { display: block; object-fit: cover; }
+.chip-walk .icon { fill: var(--red); stroke: var(--red-light); }
+.walk-steps { display: flex; gap: 4px; margin-bottom: 8px; }
+.walk-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
+.walk-steps .is-done { background: var(--red-light); }
+.walk-name { font-size: 1.75rem; font-weight: 250; font-stretch: 125%; }
+.is-walk .object-where { margin: 6px 0 12px; }
+.walk-note { max-height: 9.2em; margin: 0 2px 14px; overflow-y: auto; }
+.aloud[aria-pressed='true'] { background: var(--moonlight); color: #10131d; }
+@media (max-height: 700px) { .walk-note { max-height: 4.4em; } }
+
+/* On glass, plain buttons are a lighter pane of the same glass. */
+.sky .button:not(.button-primary, .sky-prompt, .button-line) { background: rgb(255 255 255 / 0.12); }
+.sky .icon-button:active { background: rgb(255 255 255 / 0.2); }
+.sheet, .object-card { border-radius: 28px; }
+.object-card { padding: 16px; }
+.toolbar { border-radius: 32px; }
+.night .tile { background: rgb(255 90 70 / 0.12); }
+.night .tile[aria-pressed='true'] { border-color: rgb(255 120 100 / 0.6); background: rgb(255 90 70 / 0.3); }
+.night .sky .button:not(.button-primary, .sky-prompt, .button-line) { background: rgb(255 90 70 / 0.16); }
+@media (max-width: 350px) { .seen { width: 44px; padding: 0 11px; overflow: hidden; } }

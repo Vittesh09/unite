@@ -2,22 +2,38 @@
   "name": "unite-astronomy",
   "version": "0.1.0",
   "private": true,
-  "description": "Unite Astronomy sky viewer. Android and iOS shells bundle the local SkyEngine page.",
+  "description": "Unite: tonight’s sky, sky events and a live star map for iOS and Android.",
   "scripts": {
-    "sync:web": "node scripts/sync-web.js",
-    "cap:sync": "npm run sync:web && cap sync",
-    "android": "npm run sync:web && cap sync android",
-    "ios": "npm run sync:web && cap sync ios",
-    "android:apk": "node scripts/build-android.js"
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "sync": "npm run build && cap sync",
+    "ios": "npm run sync && cap open ios",
+    "android": "npm run sync && cap open android",
+    "android:apk": "npm run sync && node scripts/gradle.mjs assembleDebug",
+    "android:aab": "npm run sync && node scripts/gradle.mjs bundleRelease"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "8.5.3",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/geolocation": "^8.2.6",
+    "@capacitor/haptics": "^8.0.3",
     "@capacitor/ios": "8.5.3",
-    "@google/model-viewer": "^4.4.0"
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/share": "^8.0.4",
+    "@capgo/native-purchases": "^8.11.2",
+    "@fontsource-variable/anek-devanagari": "^5.3.1",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "astronomy-engine": "^2.1.19",
+    "satellite.js": "^6.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.3"
+    "@capacitor/cli": "8.5.3",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

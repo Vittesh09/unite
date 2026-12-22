@@ -1,0 +1,78 @@
+/** App state. Everything except the viewing time is kept between launches. */
+import type { LatLon } from '../astro/ephemeris';
+import type { Telescope } from '../pro/planner';
+
+export interface Place extends LatLon {
+  /** `default` until the person picks a place, so the UI can say so. */
+  source: 'default' | 'device' | 'manual';
+  name?: string;
+}
+export interface Layers { lines: boolean; milkyway: boolean; atmosphere: boolean; ground: boolean; dsos: boolean; grid: boolean; hindi: boolean; satellites: boolean; figures: boolean }
+export interface Sighting { id: string; date: string; object: string; place: string; notes: string }
+export interface Alerts { stations: boolean; events: boolean; launches: boolean }
+
+interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups: string[]; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean; posters: string[] }
+export interface State extends Saved {
+  /** Time shown in the sky, or null to follow the clock. */
+  time: Date | null;
+  /** Width in degrees of a telescope view to ring in the sky, or null. */
+  finder: number | null;
+}
+
+const KEY = 'unite.state.v3';
+const DEFAULTS: Saved = {
+  place: { lat: 19.076, lon: 72.8777, source: 'default' },
+  layers: { lines: true, milkyway: true, atmosphere: true, ground: true, dsos: true, grid: false, hindi: false, satellites: true, figures: true },
+  nightMode: false,
+  savedMeetups: [],
+  welcomed: false,
+  walkSeen: false,
+  log: [],
+  alerts: { stations: false, events: false, launches: false },
+  bells: [],
+  clouds: false,
+  pro: false,
+  aloud: false,
+  posters: [],
+  telescope: { aperture: 130, focal: 650, eyepiece: 25, apparent: 50 },
+};
+
+export const isValidPlace = (lat: number, lon: number) =>
+  Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180;
+
+export function restore(json: string | null): Saved {
+  try {
+    const saved = JSON.parse(json ?? '{}') as Partial<Saved>;
+    const place = saved.place && isValidPlace(saved.place.lat, saved.place.lon) ? saved.place : DEFAULTS.place;
+    return { ...DEFAULTS, ...saved, place, layers: { ...DEFAULTS.layers, ...saved.layers }, // Launch reminders were once part of the sky event switch.
+      alerts: { ...DEFAULTS.alerts, launches: saved.alerts?.events ?? false, ...saved.alerts }, telescope: { ...DEFAULTS.telescope, ...saved.telescope } };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+let state: State = { ...restore(globalThis.localStorage?.getItem(KEY) ?? null), time: null, finder: null };
+const listeners = new Set<(state: State, changed: Set<keyof State>) => void>();
+
+export const getState = () => state;
+export const skyTime = () => state.time ?? new Date();
+
+export function update(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  const changed = new Set(Object.keys(patch) as (keyof State)[]);
+  // The viewing time changes many times a second while it is dragged, and is never kept.
+  if (changed.size > 1 || !changed.has('time')) {
+    const { time: _time, finder: _finder, ...saved } = state;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  }
+  listeners.forEach((listener) => listener(state, changed));
+}
+
+export function subscribe(listener: (state: State, changed: Set<keyof State>) => void) {
+  listeners.add(listener);
+}
+
+export const placeLabel = (place: Place) =>
+  place.name ? place.name : place.source === 'default' ? 'Mumbai'
+    : place.source === 'device' ? 'My location'
+      : `${Math.abs(place.lat).toFixed(1)}°${place.lat < 0 ? 'S' : 'N'} ${Math.abs(place.lon).toFixed(1)}°${place.lon < 0 ? 'W' : 'E'}`;

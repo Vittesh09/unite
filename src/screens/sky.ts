@@ -1,0 +1,603 @@
+import { constellationAt, moonInfo, sunAltitude, type Direction } from '../astro/ephemeris';
+import { bestViewing, planNight } from '../astro/night';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { pushBack } from '../lib/back';
+import { h, icon, iconButton, type IconName } from '../lib/dom';
+import { compassPoint, daysBetween, formatDay, formatTime } from '../lib/format';
+import { locateDevice } from '../lib/location';
+import { getState, placeLabel, skyTime, subscribe, update, type Layers } from '../lib/store';
+import { bodies, search, type SkyObject } from '../sky/catalogue';
+import { nextStep, seenWith, worthFinding } from '../sky/guide';
+import { directionOf, equatorialOf, passageOf } from '../sky/object';
+import { stateOf } from '../space/satellites';
+import { Pointing } from '../sky/pointing';
+import { SkyView } from '../sky/sky-view';
+import { FREE_STOPS, hush, noteFor, planWalk, say } from '../sky/walk';
+import { hasPro, showPlans, withPro } from '../pro/access';
+import { rail } from '../ui/rail';
+import { objectArt } from '../ui/object-art';
+import { timeRuler } from '../ui/time-ruler';
+import { toast } from '../ui/toast';
+import { openObjectDetail } from './object-detail';
+import { openPoster } from './poster';
+import { openLog, openTelescope } from './pro-tools';
+
+const LAYERS: [keyof Layers, string][] = [
+  ['figures', 'Figures'], ['lines', 'Lines'], ['milkyway', 'Milky Way'], ['atmosphere', 'Daylight'], ['ground', 'Ground'],
+  ['dsos', 'Galaxies'], ['satellites', 'Satellites'], ['grid', 'Grid'], ['hindi', 'Hindi'],
+];
+const WIDE_FOV = 75;
+const FIND_FOV: Record<SkyObject['kind'], number> = { body: 50, star: 50, constellation: 80, 'deep-sky': 30, satellite: 65, point: 65 };
+/** Playing covers ten minutes of sky every second, so a night passes in about a minute. */
+const PLAY_RATE = 600;
+
+export interface SkyOptions { time?: Date | null; target?: SkyObject | null; /** Telescope view to ring, in degrees. */ finder?: number | null }
+
+export function skyScreen(onExit: () => void) {
+  const timeText = h('strong');
+  const headingText = h('span');
+  const timeButton = h('button', { type: 'button', class: 'sky-time glass', 'aria-label': 'Change time', onclick: () => openSheet('time') }, timeText, headingText);
+  const reticle = h('button', { type: 'button', class: 'reticle', hidden: true });
+  const card = h('section', { class: 'object-card glass', hidden: true, 'aria-live': 'polite' });
+  const sheet = h('section', { class: 'sheet glass', hidden: true });
+  const tonightButton = h('button', { type: 'button', class: 'button sky-prompt', hidden: true });
+  const nowButton = h('button', { type: 'button', class: 'sky-now glass', hidden: true, onclick: () => update({ time: null }) }, 'Now');
+  const followButton = h('button', { type: 'button', class: 'button sky-prompt', hidden: true, onclick: () => void follow() }, icon('point'), 'Follow my phone');
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Worth finding' });
+  const guideArrow = h('span', { class: 'guide-arrow' }, icon('up'));
+  const guideText = h('strong');
+  const guide = h('div', { class: 'guide', hidden: true, role: 'status' }, guideArrow, guideText);
+  const welcome = h('section', { class: 'welcome glass', hidden: true, 'aria-label': 'How Astro Walk works' });
+  const tool = (name: IconName, label: string, onclick: () => void) =>
+    h('button', { type: 'button', class: 'tool', onclick }, icon(name), h('span', {}, label));
+  const toolbar = h('div', { class: 'toolbar glass', role: 'toolbar', 'aria-label': 'Sky tools' },
+    tool('search', 'Find', () => openSheet('search')),
+    tool('time', 'Time', () => openSheet('time')), tool('layers', 'View', () => openSheet('layers')));
+  const stage = h('div', { class: 'sky-stage' });
+  const el = h('main', { class: 'sky', hidden: true, 'aria-label': 'Astro Walk' },
+    stage, reticle, guide,
+    h('header', { class: 'sky-top' }, iconButton('back', 'Leave Astro Walk', onExit, 'glass'), timeButton, h('span', { class: 'sky-top-side' }, nowButton)),
+    h('div', { class: 'sky-bottom' }, followButton, tonightButton, card, chips, toolbar, sheet), welcome);
+
+  let view: SkyView | null = null;
+  let selected: SkyObject | null = null;
+  let aimed: SkyObject | null = null;
+  let releaseCard = () => {};
+  let releaseSheet = () => {};
+  let askedForLocation = false;
+  /** False once the device turns out to have no motion sensors. */
+  let canFollow = typeof DeviceOrientationEvent !== 'undefined' && navigator.maxTouchPoints > 0;
+  /** Set while the phone is followed without being asked, when failing quietly is kinder. */
+  let quiet = false;
+  let chipsFor = '';
+  let hudTimer = 0;
+  let playFrame = 0;
+  let walk: { stops: SkyObject[]; at: number } | null = null;
+  let onTime: ((date: Date) => void) | null = null;
+
+  const pointing = new Pointing(
+    (direction) => { view?.aim(direction); paintGuide(direction); },
+    (reason) => {
+      setPointing(false);
+      if (reason === 'unsupported') canFollow = false;
+      paintControls();
+      if (quiet) return;
+      toast(reason === 'denied'
+        ? 'Motion access is off. Allow it in your phone’s settings, or drag the sky.'
+        : 'This device can’t sense where it points. Drag the sky instead.');
+    },
+  );
+
+  function engine(): SkyView {
+    if (view) return view;
+    const { place, layers } = getState();
+    view = new SkyView();
+    view.setLayers(layers);
+    view.setScene(skyTime(), place);
+    view.lookAt({ az: place.lat < 0 ? 0 : 180, alt: 17 });
+    view.onSelect = (object) => (object ? select(object, false) : clearSelection());
+    // Dragging means wanting to look around by hand, so let go of the phone's direction.
+    view.onGrab = () => { if (pointing.active) { setPointing(false); paintControls(); } };
+    stage.append(view.el);
+    return view;
+  }
+
+  /* Time */
+
+  function refreshScene() {
+    const date = skyTime();
+    const { place } = getState();
+    view?.setScene(date, place);
+    timeText.textContent = formatTime(date);
+    onTime?.(date);
+  }
+
+  function refreshHud() {
+    if (!view) return;
+    const date = skyTime();
+    const days = daysBetween(new Date(), date);
+    const { time, place } = getState();
+    const facing = `facing ${compassPoint(view.camera.az)}`;
+    headingText.textContent = `${!time ? 'Now' : !days ? 'Today' : days === 1 ? 'Tomorrow' : formatDay(date)}, ${facing}`;
+    nowButton.hidden = !time;
+    const key = `${Math.floor(date.getTime() / 120_000)} ${place.lat} ${place.lon}`;
+    if (key !== chipsFor && !playFrame) { chipsFor = key; paintChips(date); }
+    if (!time) refreshScene();
+    if (selected && !card.hidden) paintCardFacts(selected);
+    paintControls();
+    tonightButton.hidden = !!playFrame || !card.hidden || !sheet.hidden || !welcome.hidden || !getState().layers.atmosphere
+      || sunAltitude(date, getState().place) < -5;
+    // One suggestion at a time: a sky with stars in it comes first.
+    if (!tonightButton.hidden) followButton.hidden = true;
+    if (!pointing.active || selected) return;
+    const next = view.pick({ x: view.camera.width / 2, y: view.camera.height / 2 }, 46);
+    if (next?.name === aimed?.name) return;
+    aimed = next;
+    reticle.replaceChildren(aimed ? h('span', {}, aimed.name) : '');
+    reticle.setAttribute('aria-label', aimed ? `Show ${aimed.name}` : 'Nothing in the centre');
+  }
+
+  tonightButton.append(icon('moon'), 'See tonight’s sky');
+  tonightButton.onclick = () => {
+    const plan = planNight(skyTime(), 0, getState().place);
+    update({ time: plan.dark?.start ?? plan.sunset ?? plan.start });
+    refreshHud();
+  };
+
+  /** Shows only what makes sense right now, so there is never more than one thing asking to be tapped. */
+  function paintControls() {
+    const busy = !card.hidden || !sheet.hidden || !welcome.hidden;
+    chips.hidden = busy || !chips.childElementCount;
+    toolbar.hidden = busy;
+    followButton.hidden = busy || !canFollow || pointing.active;
+  }
+
+  function paintChips(date: Date) {
+    const stops = planWalk(date, getState().place).length;
+    const start = stops > 2 ? h('button', { type: 'button', class: 'chip chip-walk glass', onclick: startWalk },
+      h('span', { class: 'art art-plain' }, icon('sky')), h('span', {}, h('strong', {}, 'Take the walk'), h('small', {}, `${stops} stops`))) : null;
+    chips.replaceChildren(...(start ? [start] : []), ...worthFinding(date, getState().place).map(({ object, az, alt }) =>
+      h('button', { type: 'button', class: 'chip glass', onclick: () => select(object, true) },
+        objectArt(object) ?? h('span', { class: 'art art-plain' }, icon(object.kind === 'constellation' ? 'lines' : object.norad ? 'satellites' : 'dsos')),
+        h('span', {}, h('strong', {}, object.name.replace(/ \(.*/, '').replace('International Space Station', 'Space Station')), h('small', {}, alt > 75 ? 'overhead' : compassPoint(az))))));
+  }
+
+  function setPlaying(on: boolean) {
+    cancelAnimationFrame(playFrame);
+    playFrame = 0;
+    if (!on) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
+      last = now;
+      playFrame = requestAnimationFrame(step);
+      update({ time: new Date(skyTime().getTime() + seconds * PLAY_RATE * 1000) });
+    };
+    playFrame = requestAnimationFrame(step);
+  }
+
+  /* Pointing */
+
+  function setPointing(on: boolean) {
+    reticle.hidden = !on || !!selected;
+    if (!on) guide.hidden = true;
+    aimed = null;
+    reticle.replaceChildren();
+    if (!on) pointing.stop();
+  }
+
+  /** Must run straight from a tap, because iOS only allows motion access then. */
+  async function follow(silently = false) {
+    quiet = silently;
+    await pointing.start();
+    if (!pointing.active) return;
+    if (el.hidden) { pointing.stop(); return; }
+    setPointing(true);
+    if (view && view.camera.fov < 40) view.zoomTo(WIDE_FOV);
+    if (selected) showSelected(selected);
+    paintControls();
+  }
+
+  /** Leads to the chosen object, one movement at a time. */
+  function paintGuide(direction: Direction) {
+    if (!selected || !card.offsetParent) { guide.hidden = true; return; }
+    const target = directionOf(selected, skyTime(), getState().place);
+    if (target.alt < 0) { guide.hidden = true; return; }
+    const step = nextStep(direction, target, !guide.hidden && guide.classList.contains('is-found'));
+    const first = step.found && !guide.classList.contains('is-found');
+    guide.hidden = false;
+    guide.classList.toggle('is-found', step.found);
+    if (first) {
+      void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+      if (walk) say(`This is ${spoken(selected)}. ${noteFor(selected) ?? ''}`);
+    }
+    guideArrow.style.rotate = `${step.turn}deg`;
+    const text = step.found ? `There’s ${selected.name}` : step.text;
+    if (guideText.textContent !== text) guideText.textContent = text;
+  }
+
+  function showWelcome() {
+    const done = (start: boolean) => {
+      update({ walkSeen: true });
+      welcome.hidden = true;
+      paintControls();
+      if (start) void follow();
+    };
+    welcome.replaceChildren(
+      h('h2', {}, 'Hold your phone up to the sky'),
+      h('p', {}, 'The screen shows what’s in that direction, and moves as you do.'),
+      h('p', {}, 'Pick something at the bottom and an arrow leads you to it.'),
+      h('button', { type: 'button', class: 'button button-primary', onclick: () => done(true) }, 'Start'),
+      h('button', { type: 'button', class: 'link', onclick: () => done(false) }, 'Look around by hand'));
+    welcome.hidden = false;
+    paintControls();
+  }
+  reticle.addEventListener('click', () => { if (aimed) select(aimed, true); });
+
+  /* The chosen object */
+
+  const warning = h('p', { class: 'error', hidden: true }, 'Never look at it directly.');
+  const facts = h('dl', { class: 'object-where' });
+  /** Rise and set searches are slow next to a frame, so each is kept for a minute of sky time. */
+  let known: { name: string; minute: number; passage: ReturnType<typeof passageOf> } | null = null;
+  let cardUp: boolean | null = null;
+
+  function paintCardFacts(object: SkyObject) {
+    const { place } = getState();
+    const date = skyTime();
+    const direction = directionOf(object, date, place);
+    const up = direction.alt > 0;
+    const minute = Math.floor(date.getTime() / 60_000);
+    if (known?.name !== object.name || known.minute !== minute) known = { name: object.name, minute, passage: passageOf(object, date, place) };
+    const next = up ? known.passage.set : known.passage.rise;
+    const dark = sunAltitude(date, place) < -6;
+    const tool = dark ? seenWith(object, date) : '';
+    const cells: [string, string][] = [
+      ...(up ? [['Look', direction.alt >= 75 ? 'Straight up' : compassPoint(direction.az)], ['Height', `${Math.round(direction.alt)}°`]] : [['Now', 'Below horizon']]) as [string, string][],
+      ...(up && tool ? [['With', tool]] : []) as [string, string][],
+      [up ? 'Sets' : object.norad ? 'Next pass' : 'Rises', next ? formatTime(next) : up ? 'Never' : 'Not here'],
+    ];
+    const key = cells.flat().join();
+    if (facts.dataset.key !== key) {
+      facts.dataset.key = key;
+      facts.replaceChildren(...cells.map(([term, value]) => h('div', {}, h('dt', {}, term), h('dd', {}, value))));
+    }
+    warning.hidden = object.name !== 'Sun';
+    // Rising or setting while the card is open changes what can be done with it.
+    if (cardUp !== null && cardUp !== up) paintActions(object, up);
+    cardUp = up;
+  }
+
+  const actions = h('div', { class: 'object-actions' });
+  let zoomed = false;
+  function paintActions(object: SkyObject, up: boolean) {
+    const close = zoomFov(object);
+    const { place } = getState();
+    const main = !up && !object.norad && known?.passage.rise
+      ? h('button', {
+        type: 'button', class: 'button button-primary',
+        onclick: () => { update({ time: bestViewing(known?.passage.rise ?? skyTime(), place, (at) => directionOf(object, at, place)) }); showSelected(object); },
+      }, 'Show when it’s up')
+      : up && canFollow && !pointing.active && object.name !== 'Sun'
+        ? h('button', { type: 'button', class: 'button button-primary', onclick: () => void follow() }, icon('point'), 'Guide me to it') : null;
+    const zoom = close ? h('button', {
+      type: 'button', class: `button ${main ? 'is-small' : 'button-primary'}`, 'aria-label': zoomed ? 'Zoom out' : 'Zoom in',
+      onclick: () => {
+        zoomed = !zoomed;
+        // A hand-held phone is too shaky for a close-up.
+        if (pointing.active) setPointing(false);
+        view!.select(object);
+        view!.flyTo(object, zoomed ? close : FIND_FOV[object.kind]);
+        paintActions(object, up);
+      },
+    }, icon(zoomed ? 'zoomOut' : 'zoomIn'), main ? null : zoomed ? 'Zoom out' : 'Zoom in') : null;
+    actions.replaceChildren(...[main, zoom, h('button', { type: 'button', class: 'button', onclick: () => openObjectDetail(object) }, 'Details')].filter((b): b is HTMLButtonElement => !!b));
+  }
+
+  /** One tap adds it to the log, and another takes it out again. */
+  function seenButton(object: SkyObject) {
+    const today = () => getState().log.find((s) => s.object === object.name && !daysBetween(new Date(s.date), new Date()));
+    const button = h('button', { type: 'button', class: 'seen', onclick: () => {
+      const entry = today();
+      const { log, place } = getState();
+      update({ log: entry ? log.filter((s) => s !== entry) : [{ id: crypto.randomUUID(), date: new Date().toISOString(), object: object.name, place: placeLabel(place), notes: '' }, ...log] });
+      paint();
+      toast(entry ? 'Taken out of your sightings' : 'Added to your sightings');
+    } }, icon('check'), 'Seen');
+    const paint = () => button.setAttribute('aria-pressed', String(!!today()));
+    paint();
+    return button;
+  }
+
+  function describe(object: SkyObject): string {
+    if (object.norad) return `${object.type}${stateOf(object.norad, skyTime(), getState().place)?.sunlit ? ', in sunlight' : ', in Earth’s shadow'}`;
+    if (object.name === 'Moon') return moonInfo(skyTime()).name;
+    if (object.name.startsWith('Star in ')) return 'Unnamed star';
+    if (object.kind === 'constellation') return object.hindi ? `Constellation, ${object.hindi}` : 'Constellation';
+    return `${object.type} in ${constellationAt(equatorialOf(object, skyTime(), getState().place))}`;
+  }
+
+  function zoomFov(object: SkyObject): number | null {
+    if (object.name === 'Sun') return null;
+    const radius = view!.radiusOf(object);
+    if (radius) return radius * (object.name === 'Saturn' ? 13 : object.name === 'Jupiter' ? 26 : 6);
+    if (object.kind === 'deep-sky') return Math.max(1.5, Math.min(12, object.size! / 60 * 5));
+    return null;
+  }
+
+  const spoken = (object: SkyObject) => object.name.replace(/ \(.*/, '');
+
+  /* The guided walk */
+
+  function startWalk() {
+    const stops = planWalk(skyTime(), getState().place);
+    if (!stops.length) return;
+    walk = { stops, at: 0 };
+    select(stops[0], true);
+  }
+
+  function nextStop() {
+    if (!walk) return;
+    if (walk.at + 1 >= walk.stops.length) {
+      const seen = walk.stops.length;
+      clearSelection();
+      toast(`That’s the walk. You’ve met ${seen} things in tonight’s sky.`);
+      return;
+    }
+    if (walk.at + 1 >= FREE_STOPS && !hasPro()) { showPlans('Walk the whole sky, every night'); return; }
+    walk.at += 1;
+    select(walk.stops[walk.at], true);
+  }
+
+  function paintStop(object: SkyObject) {
+    const { stops, at } = walk!;
+    const aloud = iconButton('sound', 'Read aloud', () => {
+      update({ aloud: !getState().aloud });
+      aloud.setAttribute('aria-pressed', String(getState().aloud));
+      say(`${spoken(object)}. ${noteFor(object) ?? ''}`);
+    }, 'aloud');
+    aloud.setAttribute('aria-pressed', String(getState().aloud));
+    const last = at + 1 === stops.length;
+    card.replaceChildren(
+      h('div', { class: 'walk-steps', role: 'img', 'aria-label': `Stop ${at + 1} of ${stops.length}` }, stops.map((_, i) => h('i', { class: i <= at ? 'is-done' : '' }))),
+      h('div', { class: 'object-main' },
+        h('div', { class: 'object-text' }, h('h2', { class: 'walk-name' }, spoken(object))), aloud, iconButton('close', 'End the walk', clearSelection)),
+      facts, h('p', { class: 'walk-note' }, noteFor(object)),
+      h('div', { class: 'object-actions' },
+        canFollow && !pointing.active ? h('button', { type: 'button', class: 'button button-line', onclick: () => void follow() }, 'Use my phone') : null,
+        h('button', { type: 'button', class: 'button button-primary', onclick: nextStop }, last ? 'Finish' : 'Next stop')));
+    // By hand the sky has already travelled there, so there is no moment of finding to wait for.
+    if (!pointing.active) say(`${spoken(object)}. ${noteFor(object) ?? ''}`);
+  }
+
+  function select(object: SkyObject, travel: boolean) {
+    if (walk && walk.stops[walk.at] !== object) { walk = null; hush(); }
+    const sky = engine();
+    closeSheet();
+    selected = object;
+    guide.classList.remove('is-found');
+    zoomed = false;
+    sky.select(object);
+    // While the phone is followed the arrow leads there. Otherwise the sky travels to it.
+    if (!pointing.active) {
+      if (travel) sky.flyTo(object, Math.min(FIND_FOV[object.kind], Math.max(FIND_FOV[object.kind] * (object.kind === 'constellation' ? 1 : 0.6), sky.camera.fov)));
+      else if (sky.camera.fov > 25) sky.flyTo(object, sky.camera.fov);
+    }
+    showSelected(object);
+    if (card.hidden) {
+      card.hidden = false;
+      releaseCard = pushBack(clearSelection);
+    }
+    tonightButton.hidden = true;
+    paintControls();
+  }
+
+  function showSelected(object: SkyObject) {
+    reticle.hidden = true;
+    cardUp = null;
+    card.classList.toggle('is-walk', !!walk);
+    if (walk) { paintCardFacts(object); paintStop(object); return; }
+    paintCardFacts(object);
+    paintActions(object, cardUp ?? true);
+    card.replaceChildren(
+      h('div', { class: 'object-main' }, objectArt(object),
+        h('div', { class: 'object-text' }, h('h2', {}, object.name), h('p', {}, describe(object))),
+        object.name === 'Sun' ? null : seenButton(object), iconButton('close', 'Close', clearSelection)),
+      facts, warning, actions);
+  }
+
+  function clearSelection() {
+    walk = null;
+    hush();
+    releaseCard();
+    releaseCard = () => {};
+    if (selected && view && view.camera.fov < 8) view.zoomTo(50);
+    selected = null;
+    card.hidden = true;
+    guide.hidden = true;
+    reticle.hidden = !pointing.active;
+    view?.select(null);
+    paintControls();
+  }
+
+  /* Sheets */
+
+  function closeSheet() {
+    releaseSheet();
+    releaseSheet = () => {};
+    onTime = null;
+    setPlaying(false);
+    sheet.hidden = true;
+    paintControls();
+  }
+
+  function openSheet(kind: 'search' | 'layers' | 'time') {
+    closeSheet();
+    if (kind !== 'time') clearSelection();
+    else { card.hidden = true; releaseCard(); releaseCard = () => {}; }
+    const [title, body] = { search: searchSheet, layers: layersSheet, time: timeSheet }[kind]();
+    sheet.setAttribute('aria-label', title);
+    sheet.className = `sheet glass sheet-${kind}`;
+    sheet.replaceChildren(h('header', { class: 'sheet-head' }, h('h2', {}, title), iconButton('close', 'Close', closeSheet)), body);
+    sheet.hidden = false;
+    paintControls();
+    tonightButton.hidden = true;
+    releaseSheet = pushBack(closeSheet);
+    sheet.querySelector<HTMLElement>('input[type=search]')?.focus();
+  }
+
+  function searchSheet(): [string, HTMLElement] {
+    const results = h('ul', { class: 'results' });
+    const { place } = getState();
+    const where = (object: SkyObject) => {
+      const { alt, az } = directionOf(object, skyTime(), place);
+      return alt > 0 ? `Up in the ${compassPoint(az)}` : 'Below horizon';
+    };
+    const show = (objects: SkyObject[], query: string) => results.replaceChildren(...(objects.length
+      ? objects.map((object) => h('li', {}, h('button', { type: 'button', onclick: () => select(object, true) },
+        objectArt(object) ?? h('span', { class: 'art art-plain' }, icon(object.kind === 'constellation' ? 'lines' : object.kind === 'satellite' ? 'satellites' : 'dsos')),
+        h('span', {}, object.name, h('small', {}, object.type)), h('small', { class: 'result-where' }, where(object)))))
+      : [h('li', { class: 'no-results' }, `Nothing called “${query}”. Try a planet, a bright star or a constellation.`)]));
+    const input = h('input', {
+      type: 'search', placeholder: 'Planet, star, constellation or M42', 'aria-label': 'Search the sky',
+      autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search',
+      oninput: () => show(input.value.trim() ? search(input.value) : bodies, input.value.trim()),
+    });
+    show(bodies, '');
+    return ['Find', h('form', {
+      onsubmit: (event: Event) => {
+        event.preventDefault();
+        const [first] = search(input.value);
+        if (first) select(first, true);
+      },
+    }, input, results)];
+  }
+
+  function cameraTile() {
+    const button = h('button', {
+      type: 'button', class: 'tile', 'aria-pressed': String(!!view?.cameraOn),
+      onclick: async () => {
+        const sky = engine();
+        if (sky.cameraOn) sky.closeCamera();
+        else {
+          try {
+            await sky.openCamera();
+            // Names only line up with the real sky at the real time.
+            update({ time: null });
+            closeSheet();
+            if (canFollow && !pointing.active) void follow(true);
+          } catch { toast('The camera isn’t available. Allow it for Unite in your phone’s settings.'); }
+        }
+        button.setAttribute('aria-pressed', String(sky.cameraOn));
+      },
+    }, icon('camera'), h('span', {}, 'Camera'));
+    return button;
+  }
+
+  function layersSheet(): [string, HTMLElement] {
+    const tile = (name: IconName, label: string, isOn: () => boolean, set: (on: boolean) => void) => {
+      const button = h('button', {
+        type: 'button', class: 'tile', 'aria-pressed': String(isOn()),
+        onclick: () => { set(!isOn()); button.setAttribute('aria-pressed', String(isOn())); },
+      }, icon(name), h('span', {}, label));
+      return button;
+    };
+    const extra = (name: IconName, label: string, open: () => void) => h('button', { type: 'button', class: 'extra', onclick: open }, icon(name), label);
+    return ['View', h('div', { class: 'view-sheet' },
+      rail('What to show', [cameraTile(), tile('night', 'Red light', () => getState().nightMode, (on) => update({ nightMode: on })),
+        LAYERS.map(([key, label]) => tile(key, label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))], 'tiles'),
+      rail('More', [
+        extra('book', 'Sightings', openLog),
+        extra('scope', 'Telescope', () => withPro('Plan a night with your telescope', openTelescope)),
+        extra('share', 'Poster', () => openPoster(skyTime())),
+      ], 'extras'))];
+  }
+
+  function timeSheet(): [string, HTMLElement] {
+    const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    const picker = h('input', { type: 'datetime-local', 'aria-label': 'Date and time' });
+    const ruler = timeRuler(getState().place, (time) => { stopPlaying(); update({ time }); });
+    const play = iconButton('play', 'Play the night', () => {
+      setPlaying(!playFrame);
+      paintPlay();
+    }, 'play');
+    const paintPlay = () => {
+      play.replaceChildren(icon(playFrame ? 'pause' : 'play'));
+      play.setAttribute('aria-label', playFrame ? 'Pause' : 'Play the night');
+    };
+    const stopPlaying = () => { setPlaying(false); paintPlay(); };
+    const day = (by: number) => h('button', {
+      type: 'button', class: 'button', onclick: () => { const time = new Date(skyTime()); time.setDate(time.getDate() + by); update({ time }); },
+    }, by < 0 ? 'Day before' : 'Day after');
+    picker.onchange = () => {
+      const date = new Date(picker.value);
+      if (!Number.isNaN(date.getTime())) { stopPlaying(); update({ time: date }); }
+    };
+    onTime = (date) => {
+      ruler.set(date);
+      if (document.activeElement !== picker) picker.value = local(date);
+    };
+    onTime(skyTime());
+    return ['Time', h('div', { class: 'time-sheet' },
+      ruler.el,
+      h('div', { class: 'time-row' }, day(-1), play, day(1)),
+      h('div', { class: 'time-row' }, picker, h('button', { type: 'button', class: 'button', onclick: () => { stopPlaying(); update({ time: null }); } }, 'Now')))];
+  }
+
+  subscribe((state, changed) => {
+    if (!view) return;
+    if (changed.has('layers')) view.setLayers(state.layers);
+    if (changed.has('time') || changed.has('place')) refreshScene();
+  });
+
+  return {
+    el,
+    /** Builds the sky ahead of time, so opening it later is instant. */
+    prepare() { engine(); },
+    enter({ time, target, finder = null }: SkyOptions = {}) {
+      el.hidden = false;
+      const { place, walkSeen } = getState();
+      // Opened by day with nothing in mind, show the night to come: an empty blue sky helps nobody.
+      const early = time === undefined && !target && sunAltitude(new Date(), place) > -6;
+      if (early) {
+        const plan = planNight(new Date(), 0, place);
+        const night = plan.dark?.start ?? plan.sunset;
+        if (night && night > new Date()) {
+          update({ time: night });
+          toast('It’s still light, so this is tonight’s sky. Tap Now for the sky as it is.');
+        }
+      } else if (time !== undefined) update({ time });
+      if (canFollow && !target) {
+        if (walkSeen) void follow(true);
+        else showWelcome();
+      }
+      const sky = engine();
+      refreshScene();
+      sky.start();
+      hudTimer = window.setInterval(refreshHud, 250);
+      update({ finder });
+      sky.setFinder(finder);
+      if (target && finder) {
+        select(target, false);
+        sky.flyTo(target, finder * 2.6);
+      } else if (target) select(target, true);
+      else if (sky.camera.fov < 20) sky.zoomTo(WIDE_FOV);
+      refreshHud();
+      if (!askedForLocation && getState().place.source === 'default') {
+        askedForLocation = true;
+        void locateDevice().then((found) => { if (!found) toast('Showing the sky over Mumbai. Set your location in Settings.'); });
+      }
+    },
+    leave() {
+      el.hidden = true;
+      setPointing(false);
+      welcome.hidden = true;
+      closeSheet();
+      clearSelection();
+      window.clearInterval(hudTimer);
+      view?.stop();
+      view?.closeCamera();
+      update({ time: null });
+    },
+  };
+}
