@@ -6,6 +6,7 @@ import { h, icon, iconButton } from '../lib/dom';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { getState, placeLabel, subscribe } from '../lib/store';
 import { hasPro, withPro } from '../pro/access';
+import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
 import { outlooks, type Outlook } from '../pro/outlook';
@@ -17,9 +18,9 @@ import { moonTime } from '../ui/moon-time';
 import { openPanel } from '../ui/panel';
 import { quotesFooter } from '../ui/quotes';
 import { rail, railItem, sectionHead } from '../ui/rail';
+import { openAlerts } from './alerts';
 import { openEclipse } from './eclipse';
 import { eventArt } from './events';
-import { openPoster } from './poster';
 import { darkSpots, openDarkPlaces, openNakshatras, openPasses } from './pro-tools';
 import { openSettings } from './settings';
 
@@ -31,6 +32,7 @@ export interface TonightActions {
   openSky(options: { time: Date | null; target?: string }): void;
   openEvent(event: SkyEvent): void;
   showEvents(): void;
+  showMoments(): void;
 }
 
 export function tonightScreen(actions: TonightActions) {
@@ -50,11 +52,11 @@ export function tonightScreen(actions: TonightActions) {
   const facts = h('dl', { class: 'facts' });
   const chosen = h('h2');
   const print = h('canvas', { 'aria-hidden': 'true' });
-  const poster = h('button', { type: 'button', class: 'poster-entry', onclick: () => openPoster(new Date(now.getTime() + days * DAY_MS)) }, h('span', { class: 'poster-stage' }, print),
-    h('span', {}, h('strong', {}, 'Your sky, as a poster'), h('span', {}, 'Any date, any place')));
+  const poster = h('button', { type: 'button', class: 'poster-entry', onclick: actions.showMoments }, h('span', { class: 'poster-stage' }, print),
+    h('span', {}, h('strong', {}, 'Bring back a night'), h('span', {}, 'The sky when you met, married or were born')));
   const el = h('main', { class: 'screen tonight', 'aria-label': 'Tonight' }, top, stage,
     h('div', { class: 'hero-line' }, date, phase, back), answer,
-    up, coming, h('section', {}, poster), quotesFooter());
+    h('section', {}, poster), up, coming, quotesFooter());
 
   /** When, how dark and where: everything for choosing a night, one tap away from the page. */
   const openPlan = () => openPanel('Plan your night',
@@ -171,7 +173,8 @@ export function tonightScreen(actions: TonightActions) {
     // Phases have their own row above.
     const events = upcomingSkyEvents(now, getState().place).filter((e) => !e.id.startsWith('quarter-') && !e.id.startsWith('solar-')).slice(0, 5);
     coming.replaceChildren(sectionHead('Coming up', 'All events', actions.showEvents),
-      rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, `${dayMonth.format(e.date)}, ${e.short.toLowerCase()}`, () => actions.openEvent(e), 'is-wide')), eclipseItem()]));
+      rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, `${dayMonth.format(e.date)}, ${e.short.toLowerCase()}`, () => actions.openEvent(e), 'is-wide')), eclipseItem()]),
+      ...(anyAlerts() ? [] : [h('button', { type: 'button', class: 'link coming-alerts', onclick: openAlerts }, 'Tell me before they happen')]));
   }
 
   function renderDarker() {
@@ -228,7 +231,8 @@ export function tonightScreen(actions: TonightActions) {
   subscribe((_, changed) => {
     if (changed.has('place')) { clouds = null; reset(); fillPoster(); return; }
     if (changed.has('clouds')) void fillClouds();
-    if (changed.has('pro')) { renderNights(); renderNight(); }
+    if (changed.has('alerts') || changed.has('bells')) renderComing();
+    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil')) { renderNights(); renderNight(); }
   });
   onOrbits(() => renderUp());
   // Keep up with the clock, unless the person is looking at another night.

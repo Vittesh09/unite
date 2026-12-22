@@ -20,6 +20,13 @@ export const NAKSHATRAS: Nakshatra[] = ([
 const J2000 = Date.UTC(2000, 0, 1, 12);
 const SPAN = 360 / 27;
 
+/** The traditional first sounds of a name, four to each nakshatra, one for each quarter of it. Regions differ on a few. */
+const SOUNDS = ('Chu चू,Che चे,Cho चो,La ला|Li ली,Lu लू,Le ले,Lo लो|A अ,I ई,U उ,E ए|O ओ,Va वा,Vi वी,Vu वू|Ve वे,Vo वो,Ka का,Ki की|Ku कु,Gha घ,Nga ङ,Chha छ'
+  + '|Ke के,Ko को,Ha हा,Hi ही|Hu हू,He हे,Ho हो,Da डा|Di डी,Du डू,De डे,Do डो|Ma मा,Mi मी,Mu मू,Me मे|Mo मो,Ta टा,Ti टी,Tu टू|Te टे,To टो,Pa पा,Pi पी'
+  + '|Pu पू,Sha ष,Na ण,Tha ठ|Pe पे,Po पो,Ra रा,Ri री|Ru रू,Re रे,Ro रो,Ta ता|Ti ती,Tu तू,Te ते,To तो|Na ना,Ni नी,Nu नू,Ne ने|No नो,Ya या,Yi यी,Yu यू'
+  + '|Ye ये,Yo यो,Bha भा,Bhi भी|Bhu भू,Dha धा,Pha फा,Dha ढा|Bhe भे,Bho भो,Ja जा,Ji जी|Khi खी,Khu खू,Khe खे,Kho खो|Ga गा,Gi गी,Gu गू,Ge गे|Go गो,Sa सा,Si सी,Su सू'
+  + '|Se से,So सो,Da दा,Di दी|Du दू,Tha थ,Jha झ,Na ञ|De दे,Do दो,Cha चा,Chi ची').split('|').map((four) => four.split(',').map((s) => s.split(' ') as [latin: string, hindi: string]));
+
 /** Lahiri ayanamsa, the offset India's national calendar uses between the seasons and the stars. */
 export const ayanamsa = (date: Date) => 23.8571 + 50.2788 / 3600 * (date.getTime() - J2000) / (365.25 * DAY_MS);
 
@@ -37,4 +44,12 @@ export function moonNakshatra(date: Date) {
     else high = middle;
   }
   return { index, nakshatra: NAKSHATRAS[index], next: NAKSHATRAS[(index + 1) % 27], until: new Date(high) };
+}
+
+/** What a birth takes from the Moon: its nakshatra, which quarter of it, and that quarter's sound for a name. */
+export function birthStar(date: Date) {
+  const now = place(date);
+  const index = Math.floor(now);
+  const quarter = Math.floor((now - index) * 4);
+  return { nakshatra: NAKSHATRAS[index], quarter, sound: SOUNDS[index][quarter], sounds: SOUNDS[index] };
 }

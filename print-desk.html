@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- For whoever sends the framed prints: turns a poster code from an order into the file to print. Not part of the app. Run: npm run print-desk -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unite print desk</title>
+    <style>
+      body { margin: 0; padding: 48px 24px; background: #000; color: #ece6d8; font: 1rem/1.5 "Anek Latin Variable", system-ui, sans-serif; }
+      main { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 520px); gap: 56px; justify-content: center; }
+      @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+      h1 { margin: 0 0 32px; font-size: 2rem; font-weight: 300; font-stretch: 120%; }
+      form { display: grid; gap: 14px; }
+      textarea { box-sizing: border-box; width: 100%; padding: 14px; border: 1px solid #2b3044; border-radius: 12px; background: #0d1018; color: inherit; font: inherit; overflow-wrap: anywhere; resize: vertical; }
+      button { padding: 14px 24px; border: 0; border-radius: 99px; background: #c03028; color: #fff; font: 600 1rem/1.4 inherit; font-family: inherit; cursor: pointer; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      :focus-visible { outline: 2px solid #ece6d8; outline-offset: 3px; }
+      p { margin: 0; min-height: 1.5em; color: #a9afc0; }
+      canvas { width: 100%; height: auto; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <h1>Print desk</h1>
+        <form>
+          <label for="code">Poster code from the order</label>
+          <textarea id="code" rows="6" spellcheck="false" autofocus></textarea>
+          <p role="status"></p>
+          <button disabled>Download the print file</button>
+        </form>
+      </div>
+      <canvas role="img" aria-label="The poster"></canvas>
+    </main>
+    <script type="module" src="/src/print-desk.ts"></script>
+  </body>
+</html>

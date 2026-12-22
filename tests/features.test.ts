@@ -7,8 +7,13 @@ import sky from '../src/data/sky.json';
 import { PLACES } from '../src/explore/places';
 import { cities, timeIn } from '../src/lib/cities';
 import { restore } from '../src/lib/store';
-import { hasPro, withPro } from '../src/pro/access';
-import { skyMapper, isDaytime } from '../src/pro/poster';
+import { hasPro, passAfter, withPro } from '../src/pro/access';
+import { untilMorning } from '../src/pro/ads';
+import { boughtFor, type Moment } from '../src/pro/moments';
+import { birthStar, moonNakshatra } from '../src/pro/nakshatra';
+import { turnFrom } from '../src/ui/rewind';
+import { pageFor, posterCode, readCode } from '../src/pro/orders';
+import { dropFor, PRINT, skyMapper, isDaytime } from '../src/pro/poster';
 import { findByName } from '../src/sky/catalogue';
 import { noteFor, planWalk } from '../src/sky/walk';
 
@@ -99,7 +104,76 @@ describe('Pro', () => {
   it('gives older saves the new settings', () => {
     const saved = restore('{"layers":{"grid":true}}');
     expect(saved.layers.figures).toBe(true);
-    expect(saved.posters).toEqual([]);
+    expect(saved.moments).toEqual([]);
+    expect(saved.passUntil).toBe(0);
     expect(saved.pro).toBe(false);
   });
+});
+
+describe('Moments', () => {
+  const met: Moment = { id: '1', kind: 'met', title: 'Us', date: '2019-02-14', time: '21:00', place: mumbai, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false, parts: ['print'] };
+  it('knows a bought night again from close by, and no other night', () => {
+    const near = { ...met, id: '2', title: 'New words', place: { lat: 19.2, lon: 72.9 } };
+    expect(boughtFor(near, [met])).toBe(met);
+    expect(boughtFor({ ...near, date: '2019-02-15' }, [met])).toBeNull();
+    expect(boughtFor({ ...near, place: { lat: 28.6, lon: 77.2 } }, [met])).toBeNull();
+    expect(boughtFor({ ...near, kind: 'baby' }, [met])).toBeNull();
+  });
+  it('starts the rewind from the real sky of tonight, turning the right way', () => {
+    const [now, then] = [new Date('2026-12-22T15:30:00Z'), new Date('2019-02-14T15:30:00Z')];
+    for (const [a, b] of [[now, then], [then, now]]) {
+      const turn = turnFrom(a, b, mumbai);
+      expect(Math.sign(turn)).toBe(b < a ? -1 : 1);
+      const [from, to] = [horizonFrame(a, mumbai), horizonFrame(b, mumbai)];
+      // A star overhead at the start is overhead once the final sky is turned by this much.
+      const [x, y, z] = from.Z;
+      const turned = [Math.cos(turn) * x - Math.sin(turn) * y, Math.sin(turn) * x + Math.cos(turn) * y, z];
+      expect(turned.reduce((sum, v, i) => sum + v * to.Z[i], 0)).toBeGreaterThan(0.9999);
+    }
+  });
+  it('gives each quarter of a nakshatra its own sound', () => {
+    const at = new Date('2025-07-19T04:30:00+05:30');
+    const { index, until } = moonNakshatra(at);
+    const seen = new Set<string>();
+    for (let t = until.getTime() - 60_000; moonNakshatra(new Date(t)).index === index; t -= 3_600_000) {
+      const { nakshatra, quarter, sound, sounds } = birthStar(new Date(t));
+      expect(nakshatra).toBe(moonNakshatra(at).nakshatra);
+      expect(sounds).toHaveLength(4);
+      expect(sound[0] && sound[1]).toBeTruthy();
+      seen.add(`${quarter}`);
+    }
+    expect([...seen].sort()).toEqual(['0', '1', '2', '3']);
+  });
+});
+
+describe('passes and ads', () => {
+  const day = 86_400_000;
+  it('adds a second pass to the first', () => {
+    expect(passAfter(0, 1000)).toBe(1000 + 7 * day);
+    expect(passAfter(1000 + 3 * day, 1000)).toBe(1000 + 10 * day);
+  });
+  it('opens Pro until the coming morning', () => {
+    expect(untilMorning(new Date(2026, 11, 22, 21, 0))).toEqual(new Date(2026, 11, 23, 6, 0));
+    expect(untilMorning(new Date(2026, 11, 23, 2, 0))).toEqual(new Date(2026, 11, 23, 6, 0));
+  });
+});
+
+describe('framed prints', () => {
+  const m: Moment = { id: '1', kind: 'wedding', title: 'आशा & "Ravi" | ❤', date: '2020-02-14', time: '21:00', place: { lat: 19.0761, lon: 72.8777 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Dusk', names: true, parts: [] };
+  it('turns a poster into a code and back', () => {
+    expect(readCode(posterCode(m))).toEqual({ ...m, id: '', place: { lat: 19.08, lon: 72.88 }, parts: ['print'] });
+    expect(posterCode(m)).toMatch(/^[\w-]+$/);
+  });
+  it('still reads a code that was wrapped over lines', () => expect(readCode(posterCode(m).replace(/.{20}/g, '$&\n '))).not.toBeNull());
+  it('refuses a code that was cut short or changed', () => {
+    const code = posterCode(m);
+    for (let i = 1; i < code.length; i++) expect(readCode(code.slice(0, i))).toBeNull();
+    expect(readCode(code.slice(0, 30) + (code[30] === 'A' ? 'B' : 'A') + code.slice(31))).toBeNull();
+    expect(readCode('hello')).toBeNull();
+  });
+  it('fills in the size and code on the payment page', () => {
+    expect(pageFor('A4', 'abc', 'https://pages.razorpay.com/pl_1/view')).toBe('https://pages.razorpay.com/pl_1/view?small_frame=1&poster_code=abc');
+    expect(pageFor('A4', 'abc', undefined)).toBeNull();
+  });
+  it('leaves the downloaded print as it was', () => expect(dropFor(PRINT.height / PRINT.width)).toBeCloseTo(0));
 });
