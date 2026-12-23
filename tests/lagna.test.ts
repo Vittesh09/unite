@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { timeIn } from '../src/lib/cities';
 import { lagna, RASHIS, rising, vaar } from '../src/pro/lagna';
-import { UNKNOWN_TIME, type Moment } from '../src/pro/moments';
-import { nightFacts } from '../src/pro/night-facts';
+import { boughtFor, momentDay, momentTime, UNKNOWN_TIME, type Moment } from '../src/pro/moments';
+import { lagnaOf, nightFacts } from '../src/pro/night-facts';
 import { posterCode, nightFrom } from '../src/pro/order-code';
 
 const delhi = { lat: 28.6356, lon: 77.2244 };
@@ -82,3 +82,47 @@ describe('what a Moment says', () => {
     expect(labels({ ...m, kind: 'wedding' })).toEqual(['Day', 'Nakshatra', 'Lagna', 'Moon']);
   });
 });
+
+describe('a Moment only has a lagna when someone gave its time and place', () => {
+  const m: Moment = { id: '', kind: 'met', title: '', date: '2019-02-14', time: '19:40', timeSet: true, place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Midnight', names: false, parts: ['print'] };
+  const { timeSet: _set, ...old } = m;
+  it('shows it on every kind of Moment, and on older saved ones', () => {
+    for (const kind of ['met', 'wedding', 'baby', 'other'] as const) expect(lagnaOf({ ...m, kind })).toMatchObject({ value: 'Simha, Leo', note: '' });
+    expect(lagnaOf(old)).toMatchObject({ value: 'Simha, Leo' });
+  });
+  it('does not trust a 9 pm that nobody is known to have entered', () => {
+    expect(lagnaOf({ ...old, time: UNKNOWN_TIME })).toEqual({ needs: 'time' });
+    expect(lagnaOf({ ...old, time: UNKNOWN_TIME, noTime: true })).toEqual({ needs: 'time' });
+    expect(labels({ ...old, time: UNKNOWN_TIME })).not.toContain('Lagna');
+    expect(lagnaOf({ ...m, time: UNKNOWN_TIME })).toMatchObject({ value: 'Kanya, Virgo' });
+    // Midnight was never filled in for anyone, so it is a real answer.
+    expect(lagnaOf({ ...old, time: '00:00' })).toHaveProperty('value');
+  });
+  it('asks for the place first', () => {
+    expect(lagnaOf({ ...m, noPlace: true })).toEqual({ needs: 'place' });
+    expect(labels({ ...m, noPlace: true })).not.toContain('Lagna');
+  });
+  it('says when it is close to another sign', () => {
+    const near = lagnaOf({ ...m, date: '2026-12-22', time: '08:45', place: delhi });
+    expect(near).toMatchObject({ value: 'Dhanu, Sagittarius' });
+    expect('note' in near && near.note).toContain('Very close to Makara, Capricorn');
+  });
+  it('reads old Mumbai clocks as Indian time, and says that many were 39 minutes behind', () => {
+    const early = { ...m, date: '1950-08-15', time: '06:30' };
+    expect(momentTime(early).toISOString()).toBe('1950-08-15T01:00:00.000Z');
+    expect(lagnaOf(early)).toMatchObject({ note: expect.stringContaining('39 minutes') });
+    expect(lagnaOf({ ...early, place: delhi })).toMatchObject({ note: '' });
+    expect(lagnaOf({ ...early, date: '1960-08-15', time: '08:00' })).toMatchObject({ note: '' });
+  });
+  it('gives the weekday there, whatever the zone of the phone', () => {
+    expect(momentDay(m, 'long')).toContain('Thursday');
+    expect(momentDay({ ...m, date: '1950-08-15', zone: 'Pacific/Auckland', time: '00:10' })).toContain('Tue');
+  });
+  it('still knows a night bought before the time field could be left empty', () => {
+    const bought = { ...old, id: 'a', time: UNKNOWN_TIME };
+    expect(boughtFor({ ...m, id: 'b', time: UNKNOWN_TIME, timeSet: undefined, noTime: true }, [bought])).toBe(bought);
+    expect(boughtFor({ ...m, id: 'b', time: UNKNOWN_TIME }, [bought])).toBe(bought);
+    expect(boughtFor({ ...m, id: 'b', time: '19:40' }, [bought])).toBeNull();
+  });
+});
+const labels = (x: Moment) => nightFacts(x).facts.map(([label]) => label);

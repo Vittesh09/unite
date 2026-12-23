@@ -3,13 +3,12 @@ import { h, icon } from '../lib/dom';
 import { cities } from '../lib/cities';
 import { pushBack } from '../lib/back';
 import { DAY_MS } from '../astro/ephemeris';
-import { formatDay } from '../lib/format';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { guardScreen, onScreenshot } from '../lib/screen-guard';
 import { buy, hasGift, KEEPSAKES, storePrices, STORE, whyNot } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, boughtFor, keep, KINDS, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
-import { nightFacts } from '../pro/night-facts';
+import { asPoster, boughtFor, keep, KINDS, momentDay, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
+import { lagnaOf, nightFacts } from '../pro/night-facts';
 import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
 import { canMakeVideo, filmMoment, sharePrint, shareVideo, shareWallpaper } from '../ui/keepsake';
@@ -67,7 +66,7 @@ export function momentsScreen() {
     const { moments } = getState();
     yours.hidden = !moments.length;
     yours.replaceChildren(h('h2', {}, 'Yours'), h('ul', { class: 'event-list' }, moments.map((m) =>
-      lineButton(disc(m), asPoster(m).title || KINDS[m.kind].name, `${m.placeName}, ${formatDay(momentTime(m))}`, () => openMoment(m)))));
+      lineButton(disc(m), asPoster(m).title || KINDS[m.kind].name, `${momentDay(m)}, ${m.placeName}`, () => openMoment(m)))));
   };
   const costs = h('section');
   const paintCosts = (found = new Map<string, string>()) => costs.replaceChildren(h('h2', {}, 'Watching is free'),
@@ -110,7 +109,7 @@ function openForm(kind: Kind, night?: Date) {
   const first = night ?? new Date(Date.now() - (kind === 'baby' ? 0 : 365 * DAY_MS));
   const words = h('input', { id: 'moment-words', maxlength: 40, autocomplete: 'off', value: info.words, placeholder: info.hint });
   const date = h('input', { id: 'moment-date', type: 'date', min: '1900-01-01', max: '2100-12-31', value: dayOf(first) });
-  const time = h('input', { id: 'moment-time', type: 'time', value: night ? `${pad(night.getHours())}:${pad(night.getMinutes())}` : kind === 'baby' ? '' : '21:00' });
+  const time = h('input', { id: 'moment-time', type: 'time', value: night ? `${pad(night.getHours())}:${pad(night.getMinutes())}` : '' });
   const where = h('select', { id: 'moment-place' }, h('option', {}, HERE), cities.map((c) => h('option', {}, c.name)));
   const error = h('p', { class: 'error', role: 'alert' });
   const field = (text: string, input: HTMLElement, wide = false) => h('div', { class: `field ${wide ? 'is-wide' : ''}` }, h('label', { for: input.id }, text), input);
@@ -118,17 +117,17 @@ function openForm(kind: Kind, night?: Date) {
     class: 'place-form moment-form',
     onsubmit: (event: Event) => {
       event.preventDefault();
-      if (!date.value || (!time.value && kind !== 'baby')) { error.textContent = kind === 'baby' ? 'Choose a date.' : 'Choose a date and a time.'; return; }
+      if (!date.value) { error.textContent = 'Choose a date.'; return; }
       error.textContent = '';
       const city = cities.find((c) => c.name === where.value);
       const wanted: Moment = {
-        ...m, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? {} : { noTime: true }),
-        ...(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone } : {}),
+        ...m, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? { timeSet: true } : { noTime: true }),
+        ...(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone } : getState().place.source === 'default' ? { noPlace: true } : {}),
       };
       const mine = boughtFor(wanted);
       void playRewind(mine ? { ...mine, title: words.value } : wanted).then((seen) => { if (seen) openMoment(mine ? keep({ ...mine, title: words.value }) : wanted); });
     },
-  }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field(kind === 'baby' ? 'Time, if known' : 'Time', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
+  }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field('Time, if known', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
   h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky'),
   h('p', { class: 'quiet is-wide' }, kind === 'baby' ? 'The name and birth details stay on your phone.' : 'The real stars, worked out for that minute and place.')));
 }
@@ -137,7 +136,7 @@ function openForm(kind: Kind, night?: Date) {
 async function playRewind(moment: Moment): Promise<boolean> {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
   const mine = !!boughtFor(moment);
-  const stage = h('section', { class: 'rewind', role: 'dialog', 'aria-modal': 'true', 'aria-label': `The sky turning back to ${formatDay(momentTime(moment))}` });
+  const stage = h('section', { class: 'rewind', role: 'dialog', 'aria-modal': 'true', 'aria-label': `The sky turning back to ${momentDay(moment)}` });
   document.body.append(stage);
   guardScreen(!mine);
   const height = stage.clientHeight;
@@ -180,10 +179,10 @@ async function playRewind(moment: Moment): Promise<boolean> {
   });
 }
 
-/** The day, the birth star and the rising sign, as tradition has them. */
+/** The birth star and the Moon, as tradition has them. The day and the lagna are at the top of the page. */
 function nightSection(m: Moment) {
   const { title, facts, notes } = nightFacts(m);
-  return h('section', {}, h('h2', {}, title), h('dl', { class: 'facts' }, facts.map(([label, value]) => fact(label, value))), notes.map((n) => h('p', { class: 'quiet' }, n)));
+  return h('section', {}, h('h2', {}, title), h('dl', { class: 'facts' }, facts.filter(([label]) => label !== 'Day' && label !== 'Lagna').map(([label, value]) => fact(label, value))), notes.map((n) => h('p', { class: 'quiet' }, n)));
 }
 
 function openMoment(moment: Moment) {
@@ -199,6 +198,37 @@ function openMoment(moment: Moment) {
   const deal = h('div', { class: 'moment-deal' });
   const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
   const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names });
+
+  const when = h('section', { class: 'moment-when' });
+  const paintWhen = () => {
+    const rising = lagnaOf(m);
+    const clock = m.noTime ? '' : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: m.zone }).format(momentTime(m));
+    when.replaceChildren(...([
+      h('p', { class: 'moment-day' }, momentDay(m, 'long')),
+      h('p', { class: 'quiet' }, [clock, m.noPlace ? '' : m.placeName].filter(Boolean).join(', ')),
+      'needs' in rising ? h('button', { type: 'button', class: 'button button-line', onclick: () => ask(rising.needs) }, rising.needs === 'time' && !m.noTime ? 'Check the time to see the lagna' : `Add the ${rising.needs} to see the lagna`)
+        : h('dl', { class: 'moment-lagna' }, h('dt', {}, 'Lagna (rising sign)'), h('dd', {}, rising.value)),
+      'note' in rising && rising.note ? h('p', { class: 'quiet' }, rising.note) : null,
+    ] as (HTMLElement | null)[]).filter((x): x is HTMLElement => !!x));
+  };
+  /** Swaps the button for the one thing that is missing. */
+  function ask(what: 'time' | 'place') {
+    const input = what === 'time' ? h('input', { id: 'moment-missing', type: 'time', required: true, value: m.noTime ? '' : m.time })
+      : h('select', { id: 'moment-missing' }, cities.map((c) => h('option', {}, c.name)));
+    when.lastElementChild!.replaceWith(h('form', { class: 'moment-ask', onsubmit: (event: Event) => {
+      event.preventDefault();
+      const city = what === 'place' && cities.find((c) => c.name === input.value);
+      if (what === 'time' ? !input.value : !city) return;
+      change(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined } : { time: input.value, timeSet: true, noTime: undefined });
+      paintWhen();
+      const next = nightSection(m);
+      night.replaceWith(next);
+      night = next;
+      when.querySelector<HTMLElement>('button')?.focus();
+    } }, h('div', { class: 'field' }, h('label', { for: 'moment-missing' }, what === 'time' ? 'Exact time' : 'Place'), input), h('button', { type: 'submit', class: 'button button-primary' }, 'Save')));
+    input.focus();
+    }
+  let night = nightSection(m);
 
   const change = (patch: Partial<Moment>) => {
     m = { ...m, ...patch };
@@ -216,7 +246,7 @@ function openMoment(moment: Moment) {
     canvas.width = next.width;
     canvas.height = next.height;
     canvas.getContext('2d')!.drawImage(next, 0, 0);
-    note.textContent = m.noTime ? 'Without a birth time, this is the sky at nine that night.' : isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
+    note.textContent = m.noTime ? 'Without a time, this is the sky at nine that night.' : isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
   }
   const paintStyles = () => styles.replaceChildren(...(Object.keys(STYLES) as StyleName[]).map((name) => h('button', {
     type: 'button', 'aria-pressed': String(name === m.style), onclick: () => { change({ style: name }); paintStyles(); },
@@ -297,11 +327,11 @@ function openMoment(moment: Moment) {
   words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(() => change({ title: words.value }), 300); };
   names.onchange = () => change({ names: names.checked });
   const close = openPanel(KINDS[m.kind].name,
-    h('div', { class: 'moment-page' },
+    h('div', { class: 'moment-page' }, when,
       h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note,
         h('button', { type: 'button', class: 'link', onclick: () => void playRewind(m).then(() => guardScreen(!has('print'))) }, 'Watch it again')),
       deal,
-      nightSection(m),
+      night,
       h('section', {}, h('h2', {}, 'Change it'),
         h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
         h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
@@ -311,6 +341,7 @@ function openMoment(moment: Moment) {
     guardScreen(false);
     if (typing && words.value !== m.title && m.parts.length) keep({ ...m, title: words.value });
   };
+  paintWhen();
   paintStyles();
   renderDeal();
   void paint();
