@@ -3,7 +3,10 @@ import type { LatLon } from '../astro/ephemeris';
 import { timeIn } from '../lib/cities';
 import { getState, update } from '../lib/store';
 import { lagna } from './lagna';
+import { knowsTime } from './order-code';
 import type { Poster, StyleName } from './poster';
+
+export { knowsTime, UNKNOWN_TIME } from './order-code';
 
 export type Kind = 'met' | 'wedding' | 'baby' | 'other';
 export type Part = 'print' | 'video';
@@ -33,15 +36,9 @@ export const momentTime = (m: Moment) => timeIn(m.zone, m.date, m.time);
 /** The rising sign, when someone gave both a time and a place for it. */
 const risingOf = (m: Moment) => (knowsTime(m) && !m.noPlace ? lagna(momentTime(m), m.place)?.sign : undefined);
 export const asPoster = (m: Moment): Poster => ({
-  date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby', noTime: m.noTime, lagna: risingOf(m),
+  date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby', dayOnly: knowsTime(m) ? undefined : m.date, lagna: risingOf(m),
   title: m.title.trim() || (m.kind === 'baby' ? 'Hello, little one' : ''),
 });
-
-/** When a sky is shown for a night whose time isn't known. */
-export const UNKNOWN_TIME = '21:00';
-
-/** Whether the time is one somebody gave, and not one filled in for them. */
-export const knowsTime = (m: Moment) => !m.noTime && (!!m.timeSet || m.time !== UNKNOWN_TIME);
 
 /** The day on the calendar there, with its weekday, whatever the phone's own time zone. */
 export const momentDay = (m: Moment, weekday: 'long' | 'short' = 'short') =>

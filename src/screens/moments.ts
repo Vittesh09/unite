@@ -41,7 +41,7 @@ function blank(kind: Kind): Moment {
 }
 
 /** What each kind of night could look like, for the posters at the top of the page. */
-const example = (kind: Kind): Moment => { const m = blank(kind); return { ...m, title: m.title || (kind === 'baby' ? '' : KINDS[kind].hint) }; };
+const example = (kind: Kind): Moment => { const m = blank(kind); return { ...m, timeSet: true, title: m.title || (kind === 'baby' ? '' : KINDS[kind].hint) }; };
 
 /** The Moments tab: posters to swipe through, then your own, then what it costs to keep one. */
 export function momentsScreen() {
@@ -268,7 +268,7 @@ function openMoment(moment: Moment) {
     canvas.width = next.width;
     canvas.height = next.height;
     canvas.getContext('2d')!.drawImage(next, 0, 0);
-    note.textContent = m.noTime ? 'Without a time, this is the sky at nine that night.' : isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
+    note.textContent = knowsTime(m) && isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
   }
   const paintStyles = () => styles.replaceChildren(...(Object.keys(STYLES) as StyleName[]).map((name) => h('button', {
     type: 'button', 'aria-pressed': String(name === m.style), onclick: () => { change({ style: name }); paintStyles(); },

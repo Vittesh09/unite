@@ -1,5 +1,5 @@
 /** The orders page for whoever sends the prints. Plain HTML with no scripts, seen only through Cloudflare Access. */
-import { nightFrom, rupees, sizeOf } from '../src/pro/order-code';
+import { knowsTime, nightFrom, rupees, sizeOf } from '../src/pro/order-code';
 import { DAY, type Env, type Order, type State } from './env';
 import { eraseNow } from './orders';
 
@@ -40,7 +40,7 @@ function card(o: Order) {
 ${o.problem ? `<p class="alert">${esc(o.problem)}. Check it in Razorpay. ${button('settled', 'Dealt with')}</p>` : ''}${late ? `<p class="alert">Paid more than ${LATE_DAYS} days ago and not delivered.</p>` : ''}
 <p>${esc(size?.name)}, ${esc(size?.note)}. ${rupees(o.amount / 100)}${o.payment ? `. Payment <code>${esc(o.payment)}</code>` : ''}</p>
 ${o.erased ? '' : `<div class="two"><address>${[o.name, o.line1, o.line2, `${o.city} ${o.pin}`, o.region].filter(Boolean).map(esc).join('<br>')}<br>${esc(o.phone)}<br>${esc(o.email)}</address>
-<div>${night ? `<p>${esc(night.title || 'No words')}<br>${esc(night.date)} at ${esc(night.time)}, ${esc(night.placeName)}</p>` : ''}<label>Poster code, for the print desk<textarea readonly rows="3">${esc(o.poster)}</textarea></label></div></div>`}
+<div>${night ? `<p>${esc(night.title || 'No words')}<br>${esc(night.date)}${knowsTime(night) ? ` at ${esc(night.time)}` : ', no time given'}, ${esc(night.placeName)}</p>` : ''}<label>Poster code, for the print desk<textarea readonly rows="3">${esc(o.poster)}</textarea></label></div></div>`}
 <p class="quiet">${dates}</p>
 <div class="row">${NEXT[o.state] ? button('next', NEXT[o.state]![1], true) : ''}${BACK[o.state] && !o.erased ? button('back', 'Undo last step') : ''}</div>
 ${o.erased && !o.paid ? '' : `<details><summary>More</summary><div class="row">${['unpaid', 'refunded'].includes(o.state) ? '' : button('refunded', 'Mark as refunded')}${!o.erased && ['unpaid', 'delivered', 'refunded'].includes(o.state) ? button('erase', 'Erase name, address and poster') : ''}</div>

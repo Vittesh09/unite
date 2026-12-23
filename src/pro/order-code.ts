@@ -3,6 +3,12 @@ import { isValidPlace } from '../lib/store';
 import type { Kind, Moment } from './moments';
 import type { StyleName } from './poster';
 
+/** When a sky is shown for a night whose time isn't known. */
+export const UNKNOWN_TIME = '21:00';
+
+/** Whether the time is one somebody gave, and not one filled in for them. */
+export const knowsTime = (m: Moment) => !m.noTime && (!!m.timeSet || m.time !== UNKNOWN_TIME);
+
 export const SIZES = [
   { id: 'A3', name: 'Large', note: 'A3, 30 by 42 cm', price: 1500 },
   { id: 'A4', name: 'Small', note: 'A4, 21 by 30 cm', price: 1150 },
@@ -19,7 +25,7 @@ const checksum = (bytes: Uint8Array) => bytes.reduce((sum, b) => (sum * 31 + b) 
 /** Everything needed to draw this poster again, as one word that survives a web address and a copy and paste. */
 export function posterCode(m: Moment): string {
   // Whatever is true of few posters goes last, and only as far as it is needed.
-  const flags = [m.noTime, m.timeSet && m.time === '21:00', m.noPlace].map((f) => (f ? 1 : 0));
+  const flags = [m.noTime, m.timeSet && m.time === UNKNOWN_TIME, m.noPlace].map((f) => (f ? 1 : 0));
   while (flags.length && !flags.at(-1)) flags.pop();
   const parts = [CODED.indexOf(m.kind), m.date, m.time, m.place.lat.toFixed(2), m.place.lon.toFixed(2), m.zone, LOOKS.indexOf(m.style), m.names ? 1 : 0, m.placeName, m.title.trim(), ...flags];
   const bytes = new TextEncoder().encode(JSON.stringify(parts).slice(1, -1));
