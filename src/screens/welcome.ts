@@ -38,7 +38,9 @@ function phoneDemo() {
     const ctx = canvas.getContext('2d')!;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, high);
-    const unit = high / 38;
+    // On a narrow picture everything shrinks together, so the tilted phone keeps its corners.
+    const room = Math.min(high, w * 1.3);
+    const unit = room / 38;
     const x = (v: number) => w / 2 + v * unit;
     const y = (v: number) => high / 2 + v * unit;
     const dot = (a: number, b: number, r: number) => { ctx.beginPath(); ctx.arc(x(a), y(b), r, 0, 7); ctx.fill(); };
@@ -52,10 +54,10 @@ function phoneDemo() {
     const t = still ? 0 : now / 1000;
     // Drifts in from the side, rests on Orion, then drifts on.
     const sway = still ? 0 : Math.sin(t * 0.75) ** 3;
-    const [tall, wide] = [high * 0.86, high * 0.43];
+    const [tall, wide] = [room * 0.86, room * 0.43];
     // Far enough to leave Orion, never out of the picture.
-    const reach = Math.max(12, (w - wide) / 2 - 8);
-    const size = Math.min(15, high / 17);
+    const reach = Math.max(4, (w - wide) / 2 - tall * 0.08 - 3);
+    const size = Math.min(15, room / 17);
     ctx.save();
     ctx.translate(w / 2 + sway * reach, high / 2 + Math.sin(t * 0.6) * 4);
     ctx.rotate(sway * 0.16);
