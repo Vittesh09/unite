@@ -119,7 +119,7 @@ export function tonightScreen(actions: TonightActions) {
     chosen.textContent = label(days);
     const { name, lit } = plan.moon;
     facts.replaceChildren(
-      cell('Moon', `${name}, ${Math.round(lit * 100)}% lit`),
+      cell('Moon', `${name}, ${Math.min(name === 'Full Moon' ? 100 : 99, Math.round(lit * 100))}% lit`),
       cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'),
       cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'),
       cell('Star score', scored ? `${night.total} of 10` : 'Pro'),

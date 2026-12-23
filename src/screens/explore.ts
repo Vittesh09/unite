@@ -111,6 +111,8 @@ export function exploreScreen() {
     line.textContent = place.line;
     all.hidden = place.group === 'planets';
     hero.classList.toggle('has-more', !all.hidden);
+    // The names of the layers need the room.
+    hero.classList.toggle('is-inside', inside);
     all.replaceChildren(icon('search'), place.group === 'stars' ? 'All 88' : 'See more');
     all.setAttribute('aria-label', place.group === 'stars' ? 'All 88 constellations' : 'More of the deep sky');
     const best = place.facts.find(([label]) => label === 'Best in India')?.[1];
