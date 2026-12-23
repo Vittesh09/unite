@@ -97,13 +97,17 @@
 .ruler { position: relative; height: 62px; border-radius: 14px; overflow: hidden; cursor: ew-resize; touch-action: none; }
 .ruler canvas { display: block; width: 100%; height: 100%; }
 .ruler::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 3px; margin-left: -1.5px; background: var(--red-light); }
-.time-exact { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }
+.time-exact { display: flex; flex-wrap: wrap; gap: 12px; }
 .time-exact input { min-height: 60px !important; border: 0 !important; background: rgb(255 255 255 / 0.1) !important; line-height: 58px !important; }
 .time-exact input[type='time'] { font-size: 1.625rem; font-weight: 350; font-variant-numeric: lining-nums tabular-nums; }
-.time-exact input { position: relative; }
+/* Each field is as wide as its words, AM and PM too. Where both don't fit in a row, the date goes below. */
+.time-exact input { position: relative; flex: 1 0 auto; width: auto; min-width: max-content; max-width: 100%; }
 /* The whole field opens the picker, so its small icon can go. */
 .time-exact input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
-.time-row { display: flex; align-items: center; justify-content: space-between; }
+.time-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.time-row .plain { gap: 4px; }
+.time-row > :last-child { margin-left: auto; }
+.time-row > :first-child { margin-right: auto; }
 .play { min-width: 104px; font-size: 1.125rem; }
 .play .icon { width: 24px; height: 24px; fill: currentColor; }
 
