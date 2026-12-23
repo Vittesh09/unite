@@ -386,11 +386,11 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .moment-form .quiet { text-align: center; text-wrap: balance; }
 .moment-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px; }
 .moment-page section { display: grid; gap: 14px; }
-.moment-page .moment-when { gap: 2px; margin-bottom: -24px; }
-.moment-day { font-size: 1.375rem; font-weight: 300; font-stretch: 112%; line-height: 1.2; }
-.moment-lagna { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 64px; margin-top: 12px; padding: 7px 0; border-block: 1px solid var(--line); }
-.moment-lagna dt { color: var(--haze); }
-.moment-lagna dd { font-weight: 600; }
+.moment-night { display: grid; gap: 28px; margin-top: -30px; }
+.moment-night section { gap: 6px; }
+.moment-night .quiet { margin-top: 8px; }
+.facts > .moment-lagna { align-items: center; min-height: 45px; }
+.facts > .moment-lagna:has(button) { padding: 6px 0; }
 .moment-ask { position: relative; display: block; }
 .moment-ask > :is(input, select) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
 .moment-look { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }

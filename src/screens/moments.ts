@@ -181,12 +181,6 @@ async function playRewind(moment: Moment): Promise<boolean> {
   });
 }
 
-/** The birth star and the Moon, as tradition has them. The day and the lagna are at the top of the page. */
-function nightSection(m: Moment) {
-  const { title, facts, notes } = nightFacts(m);
-  return h('section', {}, h('h2', {}, title), h('dl', { class: 'facts' }, facts.filter(([label]) => label !== 'Day' && label !== 'Lagna').map(([label, value]) => fact(label, value))), notes.map((n) => h('p', { class: 'quiet' }, n)));
-}
-
 function openMoment(moment: Moment) {
   let m = boughtFor(moment) ?? moment;
   let ticket = 0;
@@ -201,19 +195,26 @@ function openMoment(moment: Moment) {
   const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
   const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names });
 
-  const day = h('p', { class: 'moment-day' }, momentDay(m, 'long'));
-  const where = h('p', { class: 'quiet' });
-  const lagnaRow = h('dd');
-  const lagnaNote = h('p', { class: 'quiet' });
+  const night = h('div', { class: 'moment-night' });
   const said = h('p', { class: 'sr-only', role: 'status' });
-  const when = h('section', { class: 'moment-when' }, day, where, h('dl', { class: 'moment-lagna' }, h('dt', {}, 'Lagna (rising sign)'), lagnaRow), lagnaNote, said);
-  const paintWhen = () => {
+  /** When and where, then the birth star, the Moon and the lagna. What is missing is a button in its own row. */
+  function paintNight() {
+    const { title, facts, notes } = nightFacts(m);
+    const known = Object.fromEntries(facts);
     const rising = lagnaOf(m);
     const clock = knowsTime(m) ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hourCycle: clockCycle(), timeZone: m.zone }).format(momentTime(m)) : '';
-    where.textContent = [clock, m.noPlace ? '' : m.placeName].filter(Boolean).join(', ');
-    lagnaRow.replaceChildren('needs' in rising ? asker(rising.needs) : rising.value);
-    lagnaNote.textContent = 'note' in rising ? rising.note : '';
-  };
+    const date = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(`${m.date}T12:00:00Z`));
+    const where = m.noPlace ? '' : m.placeName;
+    const rows = (...labels: string[]) => labels.filter((label) => known[label]).map((label) => fact(label, known[label]));
+    night.replaceChildren(
+      h('dl', { class: 'facts' }, rows('Day'), fact('Date', date), clock || where ? fact([clock && 'Time', where && 'place'].filter(Boolean).join(' and ').replace(/^p/, 'P'), [clock, where].filter(Boolean).join(', ')) : null),
+      h('section', {}, h('h2', {}, title),
+        h('dl', { class: 'facts' }, rows('Nakshatra', 'Moon'),
+          h('div', { class: 'moment-lagna' }, h('dt', {}, 'Lagna (rising sign)'), h('dd', {}, 'needs' in rising ? asker(rising.needs) : rising.value)),
+          rows('Quarter', 'Name sound')),
+        // The lagna has a shorter note of its own.
+        ['note' in rising ? rising.note : '', ...notes.filter((n) => !n.includes('lagna'))].filter(Boolean).map((n) => h('p', { class: 'quiet' }, n))));
+  }
   /**
    * Stands where the lagna will be. The phone's own picker lies over the button, unseen, so a tap opens it straight away.
    * An iPhone reports every turn of its wheel, so the lagna is only filled in once the picker closes.
@@ -233,13 +234,10 @@ function openMoment(moment: Moment) {
       done = true;
       const city = what === 'place' && cities.find((c) => c.name === field.value);
       change(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined } : { time: field.value, timeSet: true, noTime: undefined });
-      paintWhen();
-      const next = nightSection(m);
-      night.replaceWith(next);
-      night = next;
+      paintNight();
       const rising = lagnaOf(m);
       said.textContent = 'needs' in rising ? 'Saved' : `Lagna, ${rising.value}`;
-      lagnaRow.querySelector<HTMLElement>('button')?.focus();
+      night.querySelector<HTMLElement>('.moment-ask button')?.focus();
     };
     const wheel = Capacitor.getPlatform() === 'ios' && what === 'time';
     field.addEventListener('click', open);
@@ -250,7 +248,6 @@ function openMoment(moment: Moment) {
     });
     return h('span', { class: 'moment-ask' }, h('button', { type: 'button', class: 'button button-line', onclick: open }, label), field);
   }
-  let night = nightSection(m);
 
   const change = (patch: Partial<Moment>) => {
     m = { ...m, ...patch };
@@ -349,11 +346,11 @@ function openMoment(moment: Moment) {
   words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(() => change({ title: words.value }), 300); };
   names.onchange = () => change({ names: names.checked });
   const close = openPanel(KINDS[m.kind].name,
-    h('div', { class: 'moment-page' }, when,
+    h('div', { class: 'moment-page' },
       h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note,
         h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m).then(() => guardScreen(!has('print'))) }, icon('replay'), 'Replay')),
+      night, said,
       deal,
-      night,
       h('section', {}, h('h2', {}, 'Change it'),
         h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
         h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
@@ -363,7 +360,7 @@ function openMoment(moment: Moment) {
     guardScreen(false);
     if (typing && words.value !== m.title && m.parts.length) keep({ ...m, title: words.value });
   };
-  paintWhen();
+  paintNight();
   paintStyles();
   renderDeal();
   void paint();
