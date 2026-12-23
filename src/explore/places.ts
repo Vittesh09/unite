@@ -4,7 +4,8 @@ import { crab, drift, galaxy, globular, orionNebula, planet, pleiades, ringNebul
 type Color = readonly [number, number, number];
 export interface Layer { name: string; note: string; /** Outer edge as a share of the radius. */ to: number; color: Color }
 export interface Globe { kind: number; cell: [number, number]; radius: number; tilt: number; turn?: number; air: Color; layers: Layer[]; caution: string }
-export interface Star3D { name: string; at: string; ly: number }
+/** Stars in the short list are looked up by name. The long list brings its own. */
+export type Star3D = [name: string, ly: number] | { name: string; ly: number; ra: number; dec: number; mag: number; bv: number };
 export interface Place {
   name: string;
   /** Name in the sky catalogue, for finding it in Astro Walk. */
@@ -15,9 +16,17 @@ export interface Place {
   facts: [string, string][];
   cloud: () => Cloud;
   globe?: Globe;
-  stars?: { list: [name: string, ly: number][]; joins: [number, number][] };
+  stars?: { list: Star3D[]; joins: [number, number][] };
   /** How far the view starts tipped, in degrees. */
   pitch?: number;
+  /** Part of Pro. */
+  pro?: true;
+  /** Turns all the way round by itself, rather than swinging. */
+  turns?: boolean;
+  /** How the picture was made, when it isn’t the usual way. */
+  note?: string;
+  /** What it takes to see: E eyes, D eyes in a dark place, B binoculars, T telescope. */
+  see?: string;
 }
 
 const ROCK: Color = [0.3, 0.27, 0.25];
@@ -89,13 +98,13 @@ export const PLACES: Place[] = [
   { name: 'Crab Nebula', sky: 'Crab Nebula (M1)', group: 'deep', line: 'A star that exploded in 1054', cloud: crab,
     about: 'Chinese astronomers saw a new star shine in daylight for 23 days. This is the wreck, still flying apart, with a dead star at its heart spinning 30 times a second.',
     facts: [['Away', '6,500 light years'], ['Across', '11 light years'], ['See it with', 'A telescope']] },
-  { name: 'Omega Centauri', sky: 'Omega Centauri', group: 'deep', line: 'Ten million stars in one ball', cloud: globular,
+  { name: 'Omega Centauri', sky: 'Omega Centauri', group: 'deep', line: 'Ten million stars in one ball', cloud: () => globular(), turns: true,
     about: 'The biggest star cluster of its kind in our galaxy, and perhaps the heart of a small galaxy the Milky Way swallowed. It rises low in the south from India.',
     facts: [['Away', '17,000 light years'], ['Age', '12 billion years'], ['See it with', 'Eyes, in a dark place']] },
-  { name: 'Andromeda', sky: 'Andromeda Galaxy (M31)', group: 'deep', line: 'The farthest thing you can see by eye', cloud: () => galaxy(2, 4.6), pitch: 24,
+  { name: 'Andromeda', sky: 'Andromeda Galaxy (M31)', group: 'deep', line: 'The farthest thing you can see by eye', cloud: () => galaxy(2, 4.6), turns: true, pitch: 24,
     about: 'The nearest big galaxy, with about a trillion stars. The light you see tonight left it 2.5 million years ago, before our species existed.',
     facts: [['Away', '2.5 million light years'], ['Across', '152,000 light years'], ['See it with', 'Eyes, in a dark place']] },
-  { name: 'Whirlpool', sky: 'Whirlpool Galaxy (M51)', group: 'deep', line: 'A spiral stirred by its neighbour', cloud: () => galaxy(2, 3.3, [0.5, 0.68, 1]), pitch: 62,
+  { name: 'Whirlpool', sky: 'Whirlpool Galaxy (M51)', group: 'deep', line: 'A spiral stirred by its neighbour', cloud: () => galaxy(2, 3.3, [0.5, 0.68, 1]), turns: true, pitch: 62,
     about: 'We see it face on, so its two great arms stand out. A smaller galaxy passing by is pulling on them and setting off new stars.',
     facts: [['Away', 'About 28 million light years'], ['Found', '1773'], ['See it with', 'A telescope']] },
 
@@ -124,4 +133,3 @@ export const PLACES: Place[] = [
     facts: [['Nearest here', 'Caph'], ['Farthest here', 'Navi'], ['Best in India', 'October to January']],
     stars: { list: [['Segin', 410], ['Ruchbah', 99], ['Navi', 550], ['Shedar', 228], ['Caph', 55]], joins: [[0, 1], [1, 2], [2, 3], [3, 4]] } },
 ];
-export const placeFor = (sky: string) => PLACES.findIndex((p) => p.sky === sky);

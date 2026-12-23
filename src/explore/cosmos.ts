@@ -14,6 +14,8 @@ const MORPH_MS = 1700;
 const SUN = normalize([-0.58, 0.4, 0.72]);
 /** Where the two cut faces stand, as in the shader. */
 const FACES = [-1.2, 0.75];
+/** The most stars to name in one constellation. */
+const NAMES = 8;
 const FONT = '"Anek Latin Variable", system-ui, sans-serif';
 
 type Rows = [Vec3, Vec3, Vec3];
@@ -25,11 +27,14 @@ const times = (a: Rows, b: Rows): Rows => { const c = flip(b); return a.map((row
 const apply = (m: Rows, v: Vec3): Vec3 => [dot(m[0], v), dot(m[1], v), dot(m[2], v)];
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-interface Star { name: string; ly: number; at: Vec3; size: number; color: string }
+interface Star { name: string; named: boolean; ly: number; at: Vec3; size: number; color: string }
 
 /** Stars set out in depth, so that from straight ahead they form the pattern seen from Earth. */
 function setOut(place: Place): Star[] {
-  const list = place.stars!.list.map(([name, ly]) => ({ name, ly, star: namedStars.find((s) => s.name === name)! }));
+  const list = place.stars!.list.map((s) => (Array.isArray(s)
+    ? { name: s[0], ly: s[1], star: namedStars.find((n) => n.name === s[0])! } : { name: s.name, ly: s.ly, star: s }));
+  // A crowd of names hides the shape, so only the brightest get theirs.
+  const dimmest = list.map(({ star }) => star.mag!).sort((a, b) => a - b)[Math.min(NAMES, list.length) - 1];
   const toward = ({ ra, dec }: { ra: number; dec: number }): Vec3 =>
     [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)];
   const all = list.map(({ star }) => toward(star));
@@ -43,7 +48,7 @@ function setOut(place: Place): Star[] {
   const zoom = 0.22 / Math.max(...all.map((v) => Math.max(Math.abs(dot(v, right)), Math.abs(dot(v, up))) / dot(v, middle)));
   return list.map(({ name, ly, star }, i) => {
     const away = DISTANCE - 1 + (depths[i] - near) / (far - near || 1) * 2;
-    return { name, ly, at: [dot(all[i], right) * away * zoom, dot(all[i], up) * away * zoom, DISTANCE - dot(all[i], middle) * away], size: Math.max(2.2, 6.4 - star.mag! * 1.15), color: starColor(star.bv) };
+    return { name, named: star.mag! <= dimmest, ly, at: [dot(all[i], right) * away * zoom, dot(all[i], up) * away * zoom, DISTANCE - dot(all[i], middle) * away], size: Math.max(2.2, 6.4 - star.mag! * 1.15), color: starColor(star.bv) };
   });
 }
 
@@ -193,7 +198,7 @@ export class Cosmos {
     this.morph = this.calm.matches ? 1 : Math.max(0, Math.min(1, (now - this.changed) / MORPH_MS));
     this.cut += ((this.open ? 1 : 0) - this.cut) * (this.calm.matches ? 1 : Math.min(1, since * 4.5));
     if (!this.held && !this.calm.matches && !this.open) {
-      const whole = !!place.globe || place.name === 'Andromeda' || place.name === 'Whirlpool' || place.name === 'Omega Centauri';
+      const whole = !!place.globe || place.turns;
       if (whole || this.touched) this.yaw += (this.speed + (whole ? 0.09 : 0)) * seconds;
       // Swing gently, to show there is depth to look into.
       else { const t = Math.max(0, now - this.changed - 2600) / 1000; this.yaw = 0.5 * Math.sin(t * 0.45); }
@@ -283,6 +288,7 @@ export class Cosmos {
       ink.beginPath();
       ink.arc(s.x, s.y, size * 3.2, 0, 7);
       ink.fill();
+      if (!s.named) continue;
       ink.font = `500 15px ${FONT}`;
       const w = Math.max(ink.measureText(s.name).width, 60);
       // Names near the right edge go on the other side.

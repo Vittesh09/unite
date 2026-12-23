@@ -33,7 +33,7 @@ export function openObjectDetail(object: SkyObject) {
     object.name === 'Moon' ? spinningMoon() : objectArt(object, 'art-hero'),
     h('p', { class: 'lead' }, entry?.summary ?? describeUnlisted(object, constellationAt(at))),
     story ? h('div', {}, h('h2', {}, `${story.name}  ${story.hindi}`), h('p', { class: 'story-text' }, story.story)) : null,
-    canExplore(object.name) ? h('button', { type: 'button', class: 'button button-line', onclick: () => openInExplore(object.name) }, 'See it in 3D') : null,
+    canExplore(object) ? h('button', { type: 'button', class: 'button button-line', onclick: () => openInExplore(object.name) }, 'See it in 3D') : null,
     h('h2', {}, 'From your location'),
     h('dl', { class: 'facts' },
       row(`At ${formatTime(date)}`, describeDirection(directionOf(object, date, place))),

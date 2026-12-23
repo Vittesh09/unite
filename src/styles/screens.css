@@ -354,7 +354,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .plan-night { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .plan-night h2 { margin-bottom: 12px; }
 .plan-night .facts dd { font-weight: 600; }
-.explore-body > .button { margin-top: 24px; }
+.explore-body > .button { margin-top: 4px; }
 .explore-body > .link { margin-top: 6px; padding: 0 16px; }
 .explore-body > .trio { margin-top: 36px; }
 .explore-more { width: 100%; margin-top: 28px; text-align: left; }
