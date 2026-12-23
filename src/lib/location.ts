@@ -1,6 +1,7 @@
 import { Geolocation } from '@capacitor/geolocation';
-import type { City } from './cities';
+import type { LatLon } from '../astro/ephemeris';
 import { getState, update } from './store';
+import { loadTowns } from './towns';
 
 /** Two decimals is about 1 km, so no exact position is ever stored. */
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -8,6 +9,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 async function find() {
   // Coarse accuracy is plenty: 10 km moves the sky by 0.1°.
   const { coords } = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 });
+  await loadTowns();
   return { lat: round(coords.latitude), lon: round(coords.longitude) };
 }
 
@@ -32,7 +34,15 @@ export async function whyNotFound(): Promise<'app' | 'phone' | 'unknown'> {
   }
 }
 
-export const useCity = ({ lat, lon, name }: City) => update({ place: { lat, lon, name, source: 'manual' } });
+export const useCity = ({ lat, lon, name }: LatLon & { name: string }) => update({ place: { lat, lon, name, source: 'manual' } });
+
+/** Reads the list of towns, then shows the place by its name. Only a place found by the phone needs it. */
+export async function nameDevice() {
+  if (getState().place.source !== 'device') return;
+  await loadTowns();
+  const { place } = getState();
+  if (place.source === 'device') update({ place: { ...place } });
+}
 
 export async function locationAllowed(): Promise<boolean> {
   try {

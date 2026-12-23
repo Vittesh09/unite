@@ -55,6 +55,7 @@ export const openStory = (s: Story) => openPanel(s.name,
   h('p', { class: 'story-hindi' }, s.hindi), h('p', { class: 'lead' }, s.story),
   h('button', { type: 'button', class: 'button button-line', onclick: () => showTonight(s.sky) }, `Find ${s.sky.replace(/ \(.*/, '')} in the sky`));
 
+/** Well-known dark places, nearest first. */
 export const darkSpots = (from: LatLon) => darkPlaces.map((p) => ({ ...p, km: distanceKm(from, p) })).sort((a, b) => a.km - b.km);
 
 export function openDarkPlaces() {

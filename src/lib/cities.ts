@@ -10,14 +10,6 @@ export function distanceKm(a: LatLon, b: LatLon) {
   return 12742 * Math.asin(Math.sqrt(s));
 }
 
-/** Well-known dark places, nearest first. */
-
-/** What to call a spot, worked out on the phone: the city it is in, or the one it is near. Null when none is close. */
-export function placeName(spot: LatLon): string | null {
-  const [city, km] = cities.map((c) => [c, distanceKm(spot, c)] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
-  return km <= 25 ? city.name : km <= 100 ? `Near ${city.name}` : null;
-}
-
 /** The moment a clock in `zone` shows this date and time. */
 export function timeIn(zone: string, date: string, time: string): Date {
   const wanted = Date.parse(`${date}T${time}:00Z`);
@@ -33,9 +25,4 @@ export function timeIn(zone: string, date: string, time: string): Date {
 }
 
 /** Names many people still use. */
-const ALSO: Record<string, string> = { Bengaluru: 'Bangalore', Chennai: 'Madras', Delhi: 'New Delhi', Goa: 'Panaji', Kochi: 'Cochin', Kolkata: 'Calcutta', Mumbai: 'Bombay', Thiruvananthapuram: 'Trivandrum', Varanasi: 'Banaras Kashi', Visakhapatnam: 'Vizag', Coimbatore: 'Kovai' };
-export function searchCities(query: string): City[] {
-  const wanted = query.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-  // The start of any word in the name counts, so York finds New York.
-  return cities.filter((c) => ` ${c.name} ${ALSO[c.name] ?? ''}`.toLowerCase().includes(` ${wanted}`));
-}
+export const ALSO: Record<string, string> = { Bengaluru: 'Bangalore', Chennai: 'Madras', Delhi: 'New Delhi', Goa: 'Panaji', Panaji: 'Panjim', Gurugram: 'Gurgaon', Kochi: 'Cochin', Kolkata: 'Calcutta', Mangaluru: 'Mangalore', Mumbai: 'Bombay', Mysuru: 'Mysore', Prayagraj: 'Allahabad', Puducherry: 'Pondicherry', Thiruvananthapuram: 'Trivandrum', Tiruchirappalli: 'Trichy', Vadodara: 'Baroda', Varanasi: 'Banaras Kashi', Visakhapatnam: 'Vizag', Coimbatore: 'Kovai' };
