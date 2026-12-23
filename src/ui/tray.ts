@@ -49,7 +49,7 @@ function followFinger(tray: HTMLElement, shade: HTMLElement, close: () => void) 
 
   tray.addEventListener('touchstart', (event) => {
     const touch = event.touches[0];
-    const typing = (event.target as Element).closest('input[type=text]');
+    const typing = (event.target as Element).closest('input[type=text], input[type=search]');
     from = event.touches.length === 1 && tray.scrollTop <= 0 && !typing ? { x: touch.clientX, y: touch.clientY } : null;
     pull = speed = 0;
     pulling = false;

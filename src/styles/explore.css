@@ -1,18 +1,23 @@
 /* Explore: the object is the page. Words come second, controls third. */
 .explore { padding-right: 0; padding-left: 0; background: #000; }
-.text-tabs { position: relative; z-index: 2; display: flex; gap: 2px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
+.text-tabs { position: relative; z-index: 2; display: flex; gap: 2px; margin: 10px 0 12px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
 .text-tabs::-webkit-scrollbar { display: none; }
 .text-tabs > :first-child { margin-left: auto; }
 .text-tabs > :last-child { margin-right: auto; }
-.text-tabs .to-sky { position: sticky; z-index: 1; left: -10px; display: flex; align-items: center; gap: 6px; padding: 0 14px 5px 20px; background: linear-gradient(90deg, #000 86%, transparent); color: var(--moonlight); }
-.to-sky .icon { width: 18px; height: 18px; fill: var(--red); stroke: var(--red-light); }
-.text-tabs .to-sky::after { content: none; }
 .text-tabs button { min-height: 44px; padding: 0 12px; color: var(--haze); font-weight: 500; }
 .text-tabs button::after { content: ''; display: block; height: 2px; margin-top: 3px; border-radius: 1px; background: transparent; }
 .text-tabs [aria-pressed='true'] { color: var(--moonlight); }
 .text-tabs [aria-pressed='true']::after { background: var(--red-light); }
-.explore-hero { position: relative; height: clamp(300px, 51dvh, 520px); }
-.explore-stage { position: absolute; inset: -56px 0 -70px; }
+.explore-hero { position: relative; height: clamp(272px, calc(100dvh - var(--top) - var(--bottom) - 322px), 600px); }
+.explore-stage { position: absolute; inset: calc(-8px - var(--top)) 0 44px; }
+.has-more > .explore-stage { top: 20px; }
+.explore-title { position: absolute; z-index: 2; inset: auto var(--gutter) 0; display: grid; justify-items: center; text-align: center; pointer-events: none; text-shadow: 0 0 18px #000, 0 0 6px #000; }
+.explore-title .display { font-size: clamp(2.375rem, 12vw, 3.5rem); font-weight: 200; }
+.explore-title [data-long='1'] { font-size: clamp(1.75rem, 8.4vw, 2.5rem); }
+.explore-title [data-long='2'] { font-size: clamp(1.375rem, 6vw, 2rem); font-weight: 300; }
+.explore-all { position: absolute; z-index: 3; top: 0; right: var(--gutter); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 24px; font-weight: 500; }
+.explore-all .icon { width: 20px; height: 20px; }
+.explore-when { margin-top: 10px; color: var(--haze); }
 .explore-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, #000); pointer-events: none; }
 .cosmos { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .cosmos:active { cursor: grabbing; }
@@ -22,7 +27,6 @@
 .explore-step.is-back { left: 2px; }
 .explore-step.is-next { right: 2px; }
 .explore-body { position: relative; z-index: 1; display: grid; justify-items: center; max-width: 560px; margin: 0 auto; padding: 0 var(--gutter); text-align: center; }
-.explore-body .display { font-size: clamp(2.5rem, 13vw, 3.75rem); font-weight: 200; }
 .explore-line { margin-top: 4px; color: var(--haze); font-size: 1.125rem; }
 .explore-body .button-row { justify-content: center; margin-top: 18px; }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin-top: 24px; }
@@ -35,3 +39,15 @@
 .text-tabs button { white-space: nowrap; }
 .text-tabs button { flex: none; }
 .indian-sky { width: 100%; min-width: 0; text-align: left; }
+
+/* Finding one among many */
+.finder-chips { display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.finder-chips::-webkit-scrollbar { display: none; }
+.finder-chips button { flex: none; min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 24px; color: var(--haze); font-weight: 500; }
+.finder-chips [aria-pressed='true'] { border-color: var(--moonlight); color: var(--moonlight); }
+.finder { min-height: 60dvh; }
+.finder button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.finder strong { font-size: 1.0625rem; font-weight: 600; }
+.finder b { padding: 2px 9px; border: 1px solid var(--line); border-radius: 10px; color: var(--haze); font-size: 0.875rem; font-weight: 500; }
+.finder li { content-visibility: auto; contain-intrinsic-size: auto 61px; }
+.finder + .quiet { padding-bottom: 12px; }

@@ -102,6 +102,7 @@ export function openSettings(at?: 'clouds') {
       h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
       h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs. Weather: Open-Meteo, CC BY 4.0.'),
       h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type), SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
-      h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence)));
+      h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
+      h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0).')));
   if (at) forecast.scrollIntoView({ block: 'center' });
 }

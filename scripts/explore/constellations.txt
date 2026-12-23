@@ -1,0 +1,83 @@
+# Name | line | about. Star positions, distances and seasons are worked out by build-explore-data.mjs.
+Andromeda | Devayani, the chained princess | Follow her two lines of stars and you reach the Andromeda Galaxy, the farthest thing most people ever see by eye.
+Antlia | Vatakarshak, the air pump | A French astronomer named it in the 1750s after a new machine for making a vacuum. It has no bright stars at all.
+Apus | Kapot, the bird of paradise | Dutch sailors brought word of these stars back from the far south in the 1590s.
+Aquarius | Kumbha, the water bearer | Large and faint. The little Y of stars near the top is his water jar.
+Aquila | Garuda, the eagle | Altair, called Shravana in India, spins so fast that it is wider than it is tall.
+Ara | Peeth, the altar | It sits just below the scorpion’s tail, in a bright stretch of the Milky Way.
+Aries | Mesha, the ram | Small and quiet, yet it opens the zodiac. Two thousand years ago the Sun stood here at the March equinox.
+Auriga | Sarathi, the charioteer | Capella looks like one golden star. It is really two bright giants circling each other, with two small red stars far out.
+Boötes | Bhutap, the herdsman | Follow the curve of the Saptarishi’s tail to Arcturus, called Swati in India. It is the brightest star in the northern half of the sky.
+Caelum | Tank, the chisel | One of the smallest and faintest of all. You need a very dark night to see even one star.
+Camelopardalis | Karabh, the giraffe | It covers a big empty patch near the pole star, with nothing brighter than fourth magnitude.
+Cancer | Karka, the crab | The faintest of the zodiac. Look in its middle for a misty patch, the Beehive, which India knows as Pushya.
+Canes Venatici | Shyam and Shabal, the hunting dogs | Its main star is a double called Cor Caroli. The Whirlpool Galaxy is here too, just under the end of the Saptarishi’s tail.
+Canis Major | Brihad Lubdhak, the great dog | Sirius is the brightest star in the night sky, partly because it is close, at under nine light years.
+Canis Minor | Laghu Lubdhak, the little dog | Just two bright stars. Procyon means “before the dog”, because in Europe it rises just ahead of Sirius.
+Capricornus | Makara, the sea goat | A faint, wide triangle. Its leading star splits into two for sharp eyes, but the pair only line up by chance.
+Carina | Naukatal, the ship’s keel | Canopus, called Agastya in India, is the second brightest star in the night sky. It is low in the south on winter nights.
+Centaurus | Naraturang, the centaur | Its brightest star is the nearest star system to the Sun, 4.3 light years away. From much of south India it skims the horizon.
+Cepheus | Vrishaparva, the king | Delta Cephei swells and fades every five days. Stars like it taught us how to measure the distance to galaxies.
+Cetus | Timingila, the whale | Mira, in its neck, fades out of sight and comes back about every eleven months.
+Chamaeleon | Vayubhaksha, the chameleon | A tiny, faint group beside the south pole of the sky.
+Circinus | Karkatak, the drawing compass | A thin triangle tucked beside Alpha Centauri.
+Columba | Paravat, the dove | A small bird just below the hare, under Orion’s feet.
+Coma Berenices | Arundhati Kesh, a queen’s hair | Named for a real queen of Egypt, Berenice, who cut off her hair as an offering. Its haze of faint stars is a true cluster.
+Corona Australis | Dakshin Mukut, the southern crown | A small curved row of faint stars, just below the archer.
+Corona Borealis | Uttar Mukut, the northern crown | A neat half circle. One of its stars, T Coronae Borealis, bursts into view about once every 80 years.
+Corvus | The hand, Hasta | Four stars in a lopsided square. In India they are Hasta, the hand. The Greeks saw a crow.
+Crater | Chashak, the cup | A faint goblet balanced on the back of the water snake.
+Crux | Trishanku, the southern cross | The smallest constellation, and one of the brightest. Its long arm points to the south pole of the sky.
+Delphinus | The dolphin, Dhanishta | A tiny diamond with a tail. India knows its stars as Dhanishta, the drum.
+Dorado | Asidanshtra, the dolphinfish | Too far south for most of India. It holds most of the Large Magellanic Cloud, a small galaxy near ours.
+Draco | Kaleya, the dragon | It winds around the little bear. Its star Thuban was the pole star when the pyramids of Giza were built.
+Equuleus | Ashvamukh, the little horse | The second smallest of all, a few faint stars beside Pegasus.
+Eridanus | Yamuna, the river | It flows from Orion’s foot to Achernar, deep in the south. In India it is named after the Yamuna.
+Fornax | Ashmant, the furnace | Almost empty to the eye. Telescopes find a whole cluster of galaxies here.
+Gemini | Mithuna, the twins | Castor and Pollux mark the heads, and India calls them Punarvasu. Castor is really six stars.
+Grus | Bak, the crane | A graceful curved line in the south, below the lone star Fomalhaut.
+Hercules | Shauri, the hero | Find the four stars of his body, called the Keystone. One side holds M13, a ball of several hundred thousand stars.
+Horologium | Kalayantra, the clock | A faint southern group, named after the pendulum clock.
+Hydra | Vasuki, the water snake | The largest and longest constellation. It takes more than six hours to rise.
+Hydrus | Alagarda, the little water snake | Three stars near the south pole of the sky. It is a different snake from giant Hydra.
+Indus | The Indian | European sailors named it in the 1590s for a person from the lands they had visited. Nobody now knows which.
+Lacerta | Sarath, the lizard | A small zigzag of faint stars between Cygnus and Andromeda.
+Leo Minor | Laghu Simha, the little lion | A few faint stars between the lion and the great bear.
+Lepus | Shashak, the hare | It crouches right under Orion’s feet, with the great dog close behind.
+Libra | Tula, the balance | Its two brightest stars were once the claws of Scorpius. In India they are Vishakha.
+Lupus | Vrika, the wolf | A bright scatter of stars beside Scorpius. In the year 1006 the brightest exploding star ever recorded was seen here.
+Lynx | Gavay, the lynx | It was named because you would need a lynx’s eyes to see it.
+Lyra | Swaramandal, the harp | Vega, called Abhijit in India, was once the pole star, and it will be again in about 12,000 years.
+Mensa | Trikut, Table Mountain | The faintest constellation of all, named after the mountain above Cape Town.
+Microscopium | Sukshmadarshi, the microscope | A small, dim patch of sky below Capricornus.
+Monoceros | Shringashva, the unicorn | Faint, but the Milky Way runs through it. It lies between Orion’s two dogs.
+Musca | Makshika, the fly | A small, bright group just below the Southern Cross.
+Norma | Rekhatani, the set square | A small, faint group beside the scorpion’s tail, in a rich part of the Milky Way.
+Octans | Ashtak, the octant | It holds the south pole of the sky, so it stays out of sight from India.
+Ophiuchus | Bhujangadhari, the snake holder | The Sun passes through here each December, though it isn’t counted in the zodiac.
+Pavo | Mayur, the peacock | One bright star, also named Peacock, and a faint fan of others.
+Pegasus | Uchchaishravas, the flying horse | Look for a big, almost empty square. India sees two lunar mansions in its sides, Purva and Uttara Bhadrapada.
+Perseus | Yayati, the hero | Algol dims for a few hours every three days, when a fainter star passes in front.
+Phoenix | Jatayu, the phoenix | In India it carries the name of Jatayu, the great bird of the Ramayana.
+Pictor | Chitraphalak, the painter’s easel | Beta Pictoris has a disc of dust round it, where planets have formed.
+Pisces | Meena, the fishes | A long, faint V. The Sun stands here at the March equinox today.
+Piscis Austrinus | Dakshin Matsya, the southern fish | Fomalhaut shines almost alone here. It has rings of dust around it.
+Puppis | Nauka, the ship’s stern | Part of a giant old constellation, the ship Argo, that was later cut into three.
+Pyxis | Digdarshak, the mariner’s compass | A short, faint line of three stars beside the old ship.
+Reticulum | Jaal, the net | A small diamond in the far south, named after the lines in a telescope’s eyepiece.
+Sagitta | Shara, the arrow | Tiny, but it really does look like an arrow. It flies between the swan and the eagle.
+Sagittarius | Dhanu, the archer | Look for a teapot. The centre of our galaxy lies just beyond its spout.
+Sculptor | The sculptor’s studio | Faint, because here we look straight out of the Milky Way, away from its crowd of stars.
+Scutum | Phalak, the shield | It honours a Polish king who won a great battle in 1683. One of the Milky Way’s brightest clouds is here.
+Serpens | Bhujanga, the snake | The only constellation in two pieces. The snake holder stands between its head and its tail.
+Sextans | Shadansh, the sextant | Named after the instrument once used to measure star positions.
+Taurus | Vrishabha, the bull | Orange Aldebaran, called Rohini in India, is the eye. The Pleiades ride on his back.
+Telescopium | Durdarshi, the telescope | A faint southern group with no bright stars.
+Triangulum | Trikona, the triangle | Three stars, and just what it says. The Triangulum Galaxy lies close by.
+Triangulum Australe | Dakshin Trikona, the southern triangle | A bright, even triangle near Alpha Centauri.
+Tucana | Karandav, the toucan | It holds the Small Magellanic Cloud, a little galaxy near our own.
+Ursa Minor | Laghu Riksha, the little bear | Polaris, called Dhruva in India, stands nearly still while the whole sky turns around it.
+Vela | The ship’s sails | Two of its stars make a false cross with two in Carina. Many people take it for the real one.
+Virgo | Kanya, the maiden | Blue Spica is called Chitra in India. Behind these stars lies a crowd of more than a thousand galaxies.
+Volans | The flying fish | A small, faint shape beside the ship’s keel, close to the south pole of the sky.
+Vulpecula | Jambuk, the little fox | Very faint. The first pulsar was found here in 1967.

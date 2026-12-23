@@ -3,33 +3,33 @@ export const DUST = 11_000;
 
 /** Position, then red, green, blue and size as 0 to 1. A size over 0.35 is a soft patch of gas. */
 export interface Cloud { at: Float32Array; look: Float32Array }
-type Color = readonly [number, number, number];
-type Spot = [x: number, y: number, z: number, color: Color, size: number];
+export type Color = readonly [number, number, number];
+export type Spot = [x: number, y: number, z: number, color: Color, size: number];
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 /** Repeatable, so a shape looks the same every time. */
 function randomFrom(seed: number) {
   let s = seed;
   return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 }
-type Random = ReturnType<typeof randomFrom>;
-const bell = (r: Random) => (r() + r() + r() + r() - 2) / 1.15;
-const mix = (a: Color, b: Color, t: number): Color => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const dim = (c: Color, k: number): Color => [c[0] * k, c[1] * k, c[2] * k];
-function onSphere(r: Random): [number, number, number] {
+export type Random = ReturnType<typeof randomFrom>;
+export const bell = (r: Random) => (r() + r() + r() + r() - 2) / 1.15;
+export const mix = (a: Color, b: Color, t: number): Color => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const dim = (c: Color, k: number): Color => [c[0] * k, c[1] * k, c[2] * k];
+export function onSphere(r: Random): [number, number, number] {
   const z = r() * 2 - 1;
   const a = r() * TAU;
   const s = Math.sqrt(1 - z * z);
   return [s * Math.cos(a), z, s * Math.sin(a)];
 }
 
-const BLUE: Color = [0.62, 0.76, 1];
-const WHITE: Color = [1, 0.97, 0.92];
-const GOLD: Color = [1, 0.8, 0.52];
-const ROSE: Color = [1, 0.42, 0.55];
-const TEAL: Color = [0.35, 0.85, 0.82];
+export const BLUE: Color = [0.62, 0.76, 1];
+export const WHITE: Color = [1, 0.97, 0.92];
+export const GOLD: Color = [1, 0.8, 0.52];
+export const ROSE: Color = [1, 0.42, 0.55];
+export const TEAL: Color = [0.35, 0.85, 0.82];
 
-function build(seed: number, spot: (i: number, r: Random) => Spot): Cloud {
+export function build(seed: number, spot: (i: number, r: Random) => Spot): Cloud {
   const r = randomFrom(seed);
   const at = new Float32Array(DUST * 3);
   const look = new Float32Array(DUST * 4);
@@ -42,7 +42,7 @@ function build(seed: number, spot: (i: number, r: Random) => Spot): Cloud {
 }
 
 /** Faint stars scattered all round, shared by every shape. */
-const backdrop = (r: Random): Spot => {
+export const backdrop = (r: Random): Spot => {
   const [x, y, z] = onSphere(r);
   const far = 3.4 + r() * 3;
   return [x * far, y * far, z * far, dim(mix(BLUE, WHITE, r()), 0.25 + r() * 0.5), 0.1 + r() * 0.1];
@@ -55,13 +55,14 @@ export const planet = (color: Color, radius: number) => build(11, (i, r) => {
   return [x * radius * 0.995, y * radius * 0.995, z * radius * 0.995, dim(color, 0.3 + r() * 0.7), 0.1 + r() * 0.08];
 });
 
-export const globular = () => build(23, (i, r) => {
+/** `core` is how wide its crowded middle is. */
+export const globular = (core = 0.13, seed = 23) => build(seed, (i, r) => {
   if (i % 14 === 0) return backdrop(r);
   if (i % 60 === 1) { const [x, y, z] = onSphere(r); return [x * 0.25, y * 0.25, z * 0.25, GOLD, 0.6 + r() * 0.4]; }
   const [x, y, z] = onSphere(r);
   const u = r();
   // Packed towards the middle, thinning out for a long way.
-  const d = 0.13 * Math.sqrt(u ** (-0.92) - 1) * (0.8 + r() * 0.4);
+  const d = core * Math.sqrt(u ** (-0.92) - 1) * (0.8 + r() * 0.4);
   if (d > 1.6) return backdrop(r);
   const color = r() < 0.12 ? [1, 0.62, 0.38] as const : r() < 0.2 ? BLUE : mix(WHITE, GOLD, r());
   return [x * d, y * d, z * d, dim(color, 0.45 + r() * 0.55), 0.09 + r() ** 6 * 0.2];
