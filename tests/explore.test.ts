@@ -91,6 +91,13 @@ describe('when to see it', () => {
     expect(whenToSee(findByName('Octans')!, evening, mumbai)).toBe('Never rises where you are');
     expect(whenToSee(findByName('Ursa Minor')!, evening, { lat: -35, lon: 149 })).toBe('Never rises where you are');
   });
+
+  it('says a planet past its best is up for as long as it still is', () => {
+    const at = (time: string) => whenToSee(findByName('Saturn')!, new Date(`2027-01-${time}:00+05:30`), mumbai);
+    expect(at('05T20:30')).toBe('Up now, in the southwest');
+    expect(at('06T00:45')).toBe('Up earlier tonight');
+  });
+
   it('gives the best months when it is in the daytime sky', () => {
     expect(whenToSee(findByName('Scorpius')!, evening, mumbai)).toMatch(/^Not up tonight\. Best \w+ to \w+\.$/);
     expect(bestMonths(findByName('Orion')!.ra)).toBe('December to March');
