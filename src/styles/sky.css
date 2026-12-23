@@ -86,12 +86,13 @@
 
 .sheet-layers { max-height: min(66dvh, 560px); }
 .view-sheet h3 { padding: 20px 0 2px; }
-.view-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 50px; border-bottom: 1px solid var(--glass-edge); font-weight: 500; }
+.view-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 50px; text-align: left; border-bottom: 1px solid var(--glass-edge); font-weight: 500; }
 .view-sheet li:last-child .view-row { border-bottom: 0; }
-.view-row .icon { width: 22px; height: 22px; }
-.view-row[aria-checked] .icon { stroke-width: 2.2; }
+.view-row span { flex: 1; }
+.view-row .icon:last-child { width: 22px; height: 22px; }
+.view-row[aria-checked] .icon:last-child { stroke-width: 2.2; }
 .view-row[aria-checked='false'] { color: var(--haze); font-weight: 400; }
-.view-row[aria-checked='false'] .icon { visibility: hidden; }
+.view-row[aria-checked='false'] .icon:last-child { visibility: hidden; }
 
 .time-sheet { display: grid; gap: 12px; }
 .ruler { position: relative; height: 62px; border-radius: 14px; overflow: hidden; cursor: ew-resize; touch-action: none; }

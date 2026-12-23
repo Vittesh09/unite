@@ -21,9 +21,10 @@ import { openObjectDetail } from './object-detail';
 import { keepNight } from './moments';
 import { openLog, openTelescope } from './pro-tools';
 
-const LAYERS: [keyof Layers, string][] = [
-  ['lines', 'Constellation lines'], ['figures', 'Constellation figures'], ['hindi', 'Hindi names'], ['milkyway', 'Milky Way'], ['dsos', 'Galaxies'],
-  ['satellites', 'Satellites'], ['atmosphere', 'Daylight'], ['ground', 'Ground'], ['grid', 'Grid'],
+const LAYERS: [keyof Layers, string, IconName][] = [
+  ['lines', 'Constellation lines', 'lines'], ['figures', 'Constellation figures', 'figures'], ['hindi', 'Hindi names', 'hindi'],
+  ['milkyway', 'Milky Way', 'milkyway'], ['dsos', 'Galaxies', 'galaxy'], ['satellites', 'Satellites', 'satellites'],
+  ['atmosphere', 'Daylight', 'sun'], ['ground', 'Ground', 'ground'], ['grid', 'Grid', 'grid'],
 ];
 const WIDE_FOV = 75;
 const FIND_FOV: Record<SkyObject['kind'], number> = { body: 50, star: 50, constellation: 80, 'deep-sky': 30, satellite: 65, point: 65 };
@@ -488,8 +489,8 @@ export function skyScreen(onExit: () => void) {
   }
 
   /** A line that is ticked when it is on. */
-  function choice(label: string, isOn: () => boolean, set: (on: boolean) => void | Promise<void>) {
-    const button = h('button', { type: 'button', role: 'switch', class: 'view-row', onclick: async () => { await set(!isOn()); paint(); } }, h('span', {}, label), icon('check'));
+  function choice(name: IconName, label: string, isOn: () => boolean, set: (on: boolean) => void | Promise<void>) {
+    const button = h('button', { type: 'button', role: 'switch', class: 'view-row', onclick: async () => { await set(!isOn()); paint(); } }, icon(name), h('span', {}, label), icon('check'));
     const paint = () => button.setAttribute('aria-checked', String(isOn()));
     paint();
     return h('li', {}, button);
@@ -508,18 +509,18 @@ export function skyScreen(onExit: () => void) {
   }
 
   function layersSheet(): [string, HTMLElement] {
-    const link = (label: string, open: () => void) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, h('span', {}, label), icon('next')));
+    const link = (name: IconName, label: string, open: () => void) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, icon(name), h('span', {}, label), icon('next')));
     return ['View', h('div', { class: 'view-sheet' },
       h('ul', {},
-        choice('Camera', () => !!view?.cameraOn, setCamera),
-        choice('Red light', () => getState().nightMode, (on) => update({ nightMode: on }))),
+        choice('camera', 'Camera', () => !!view?.cameraOn, setCamera),
+        choice('torch', 'Red light', () => getState().nightMode, (on) => update({ nightMode: on }))),
       h('h3', {}, 'In the sky'),
-      h('ul', {}, LAYERS.map(([key, label]) => choice(label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))),
+      h('ul', {}, LAYERS.map(([key, label, name]) => choice(name, label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))),
       h('h3', {}, 'Your nights'),
       h('ul', {},
-        link('Keep this night', () => keepNight(skyTime())),
-        link('Sightings', openLog),
-        link('Telescope', () => withPro('Plan a night with your telescope', openTelescope))))];
+        link('star', 'Keep this night', () => keepNight(skyTime())),
+        link('night', 'Sightings', openLog),
+        link('scope', 'Telescope', () => withPro('Plan a night with your telescope', openTelescope))))];
   }
 
   function timeSheet(): [string, HTMLElement] {
