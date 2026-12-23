@@ -1,6 +1,6 @@
 /** App state. Everything except the viewing time is kept between launches. */
 import type { LatLon } from '../astro/ephemeris';
-import { placeName } from './cities';
+import { placeName } from './towns';
 import type { Priority } from '../astro/sky-events';
 import type { Moment } from '../pro/moments';
 import type { Frame } from '../pro/orders';

@@ -10,7 +10,7 @@ import { bestViewing } from './astro/night';
 import type { SkyEvent } from './astro/sky-events';
 import { goBack, pushBack } from './lib/back';
 import { readClock } from './lib/clock';
-import { followDevice } from './lib/location';
+import { followDevice, nameDevice } from './lib/location';
 import { h, icon, type IconName } from './lib/dom';
 import { setExploreOpener, setSkyOpener, setWelcomeOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
@@ -39,6 +39,7 @@ let current: Tab = 'tonight';
 let home: Exclude<Tab, 'sky'> = 'tonight';
 let releaseTab = () => {};
 
+void nameDevice();
 const sky = skyScreen(() => show(home));
 const eventActions = { openSkyEvent, openSkyAt: (time: Date) => openSky({ time }) };
 const tonight = tonightScreen({

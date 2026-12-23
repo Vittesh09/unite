@@ -1,8 +1,9 @@
 /** Where the sky is for: where the phone is now, or a city. A small tray, so setting it never means going through Settings. */
 import { Capacitor } from '@capacitor/core';
-import { searchCities, type City } from '../lib/cities';
+import { cities } from '../lib/cities';
 import { h, icon } from '../lib/dom';
 import { locateDevice, locationAllowed, useCity, whyNotFound } from '../lib/location';
+import { loadTowns, searchTowns, type Town } from '../lib/towns';
 import { openPhoneSettings } from '../lib/phone-settings';
 import { getState, placeLabel } from '../lib/store';
 import { toast } from '../ui/toast';
@@ -57,20 +58,21 @@ export function openPlace(first = false) {
   const list = h('ul', { class: 'finder place-cities', hidden: true });
   const none = h('div', { class: 'place-none', role: 'status' });
   const box = h('input', { type: 'search', 'aria-label': 'Search cities', placeholder: 'Search cities', autocomplete: 'off', enterkeyhint: 'search', onfocus: () => fill(), oninput: () => fill() });
-  const row = (city: City) => {
-    const mine = place.source === 'manual' && place.name === city.name;
-    return h('li', {}, h('button', { type: 'button', 'aria-current': mine ? 'true' : null, onclick: () => { useCity(city); done(`Using ${city.name}`); } }, h('strong', {}, city.name), mine ? icon('check') : null));
+  const row = (city: Pick<Town, 'name' | 'lat' | 'lon'> & Partial<Town>) => {
+    const mine = place.source === 'manual' && place.name === city.name && Math.abs(place.lat - city.lat) < 0.5;
+    return h('li', {}, h('button', { type: 'button', 'aria-current': mine ? 'true' : null, onclick: () => { useCity(city); done(`Using ${city.name}`); } }, h('span', {}, h('strong', {}, city.name), city.shared ? h('small', {}, city.region) : null), mine ? icon('check') : null));
   };
   // The tray stays small until someone wants a city. Then the list is there above the keyboard.
   function fill() {
     list.hidden = false;
-    const found = searchCities(box.value);
+    const found = box.value.trim() ? searchTowns(box.value) : cities;
     list.replaceChildren(...found.map(row));
     none.replaceChildren(...(found.length ? [] : [h('p', { class: 'quiet' }, 'Not in the list'),
       h('button', { type: 'button', class: 'button button-line', onclick: () => { close(); openSettings(); } }, 'Enter coordinates')]));
   }
 
   paint();
+  void loadTowns().then(() => { if (open && box.value) fill(); });
   // The first time, a city is one tap away beside the button, and the search box comes with it.
   const city = h('button', { type: 'button', class: 'button button-line button-wide', onclick: () => { city.hidden = true; box.hidden = false; box.focus(); } }, 'Choose a city');
   city.hidden = !first;
