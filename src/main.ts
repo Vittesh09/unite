@@ -18,6 +18,7 @@ import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
 import { momentsScreen } from './screens/moments';
 import { openPlans } from './screens/plans';
+import { openPlace } from './screens/place';
 import { setWelcoming, welcome } from './screens/welcome';
 import { skyScreen, type SkyOptions } from './screens/sky';
 import { tonightScreen } from './screens/tonight';
@@ -107,7 +108,8 @@ function openSky(options: SkyOptions) {
 }
 
 function startWelcome() {
-  void welcome().then((toSky) => { if (toSky) openSky({}); });
+  // The sky needs a place, so that is the first thing asked for afterwards.
+  void welcome().then((whole) => { if (whole && getState().place.source === 'default') openPlace(true); });
 }
 setWelcomeOpener(() => { closePanels(); show('tonight'); startWelcome(); });
 

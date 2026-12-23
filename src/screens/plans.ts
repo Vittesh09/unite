@@ -9,7 +9,7 @@ import { toast } from '../ui/toast';
 import { openTray } from '../ui/tray';
 
 /** Three to take in at a glance. The rest is met where it is used. */
-const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'All of Explore'], ['moon', 'Best nights']];
+const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'All of Explore'], ['bell', 'More reminders']];
 
 /** `then` is what the person was trying to open. It carries on once they have Pro. */
 export function openPlans(reason?: string, then?: () => void) {

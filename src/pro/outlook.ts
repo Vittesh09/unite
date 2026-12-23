@@ -12,14 +12,40 @@ export function outlook(night: NightScore, clouds: Clouds | null): Outlook {
   return { ...night, cloud, total: Math.round(night.score * (cloud == null ? 1 : 1 - cloud)) };
 }
 
-/** The one thing to know about a night for stars, in a word or two. */
-export function nightWords({ cloud, from, to, darkHours, getsDark, early }: Outlook, now: Date, time: (at: Date) => string): string {
+export type Rating = 'Great' | 'Good' | 'Fair' | 'Poor';
+/** How many of the four stars beside each word are filled in. */
+export const STARS: Record<Rating, number> = { Great: 4, Good: 3, Fair: 2, Poor: 1 };
+
+/** Nothing is left of tonight's dark hours, or there never were any to speak of. */
+const moonlit = ({ from, to, darkHours, lit }: Outlook, now: Date) => !from || !to || to <= now || (darkHours < 1 && lit > 0.25);
+
+/**
+ * How good a night is, from its hours of real darkness with the Moon down, less what clouds hide. Four such hours make
+ * it great and two and a half good. A night that only gets dark after midnight is never better than good, since few stay up for it.
+ */
+export function rateNight(night: Outlook, now: Date): Rating {
+  if (!night.getsDark || moonlit(night, now)) return 'Poor';
+  const late = +night.from! > night.date.getTime() + 12 * HOUR_MS;
+  if (night.total >= 8 && !late) return 'Great';
+  return night.total >= 5 ? 'Good' : night.total >= 3 ? 'Fair' : 'Poor';
+}
+
+/** Why, in a few words. */
+export function nightWords(night: Outlook, now: Date, time: (at: Date) => string): string {
+  const { cloud, from, to, lit, getsDark, early, allNight } = night;
+  if (!getsDark) return 'Never fully dark';
   if (cloud != null && cloud > 0.7) return 'Cloudy';
-  if (!getsDark) return 'Never dark';
-  // The Moon is up for all but a scrap of it.
-  if (!from || !to || darkHours < 1 || to <= now) return 'Bright Moon';
-  if (early) return `Dark until ${time(to)}`;
-  return from <= now ? 'Dark now' : `Dark from ${time(from)}`;
+  if (moonlit(night, now)) return lit > 0.7 ? 'Bright Moon all night' : 'Moon up while it’s dark';
+  if (cloud != null && cloud > 0.35) return 'Some cloud';
+  if (allNight) return 'No Moon all night';
+  return early ? `No Moon until ${time(to!)}` : from! <= now ? 'No Moon now' : `No Moon after ${time(from!)}`;
+}
+
+/** The first of the best nights, or null when every one of them is poor. */
+export function bestNight(nights: Outlook[], now: Date): number | null {
+  const worth = nights.map((n) => { const stars = STARS[rateNight(n, now)]; return stars > 1 ? stars * 100 + n.total : 0; });
+  const most = Math.max(0, ...worth);
+  return most ? worth.indexOf(most) : null;
 }
 
 export const NIGHTS = 14;

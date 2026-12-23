@@ -37,7 +37,7 @@
   --on-red: #ffc2b8;
   --red-light: #ff7466;
 }
-.night :is(img, .art, .moon-globe, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
+.night :is(img, .art, .tour-poster, .tour-phone, .moon-globe, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

@@ -4,6 +4,20 @@ import type { LatLon } from '../astro/ephemeris';
 export interface City extends LatLon { name: string; zone: string }
 export const cities: City[] = (list as [string, number, number, string?][]).map(([name, lat, lon, zone]) => ({ name, lat, lon, zone: zone ?? 'Asia/Kolkata' }));
 
+export function distanceKm(a: LatLon, b: LatLon) {
+  const r = Math.PI / 180;
+  const s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(s));
+}
+
+/** Well-known dark places, nearest first. */
+
+/** What to call a spot, worked out on the phone: the city it is in, or the one it is near. Null when none is close. */
+export function placeName(spot: LatLon): string | null {
+  const [city, km] = cities.map((c) => [c, distanceKm(spot, c)] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
+  return km <= 25 ? city.name : km <= 100 ? `Near ${city.name}` : null;
+}
+
 /** The moment a clock in `zone` shows this date and time. */
 export function timeIn(zone: string, date: string, time: string): Date {
   const wanted = Date.parse(`${date}T${time}:00Z`);

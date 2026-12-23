@@ -1,5 +1,6 @@
 /** App state. Everything except the viewing time is kept between launches. */
 import type { LatLon } from '../astro/ephemeris';
+import { placeName } from './cities';
 import type { Priority } from '../astro/sky-events';
 import type { Moment } from '../pro/moments';
 import type { Frame } from '../pro/orders';
@@ -103,5 +104,5 @@ export function subscribe(listener: (state: State, changed: Set<keyof State>) =>
 
 export const placeLabel = (place: Place) =>
   place.name ? place.name : place.source === 'default' ? 'Mumbai'
-    : place.source === 'device' ? 'My location'
-      : `${Math.abs(place.lat).toFixed(1)}°${place.lat < 0 ? 'S' : 'N'} ${Math.abs(place.lon).toFixed(1)}°${place.lon < 0 ? 'W' : 'E'}`;
+    : (place.source === 'device' ? placeName(place) : null)
+      ?? `${Math.abs(place.lat).toFixed(1)}°${place.lat < 0 ? 'S' : 'N'} ${Math.abs(place.lon).toFixed(1)}°${place.lon < 0 ? 'W' : 'E'}`;

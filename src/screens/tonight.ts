@@ -10,7 +10,8 @@ import { hasPro, withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
-import { nightWords, outlooks, type Outlook } from '../pro/outlook';
+import { bestNight, nightWords, outlook, outlooks, rateNight, STARS, type Outlook, type Rating } from '../pro/outlook';
+import { scoreNight } from '../pro/planner';
 import { drawPoster } from '../pro/poster';
 import { findPasses } from '../space/orbits';
 import { ISS, onOrbits, orbit, satelliteById } from '../space/satellites';
@@ -31,6 +32,9 @@ const longDay = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
 const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
+const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+/** One to four stars filled in, so a night can be judged at a glance and without colour. */
+const starMark = (rating: Rating) => h('span', { class: 'star-mark', 'aria-hidden': 'true' }, Array.from({ length: 4 }, (_, i) => h('i', { class: i < STARS[rating] ? 'is-lit' : '' })));
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 export interface TonightActions {
@@ -53,6 +57,7 @@ export function tonightScreen(actions: TonightActions) {
   const phases = rail('Jump to a phase', [], 'phases');
   const up = h('section');
   const best = rail('Best nights for stars', [], 'best-nights');
+  const bestLine = h('p', { class: 'best-line' });
   const coming = h('section');
   const darker = h('section');
   const facts = h('dl', { class: 'facts' });
@@ -62,7 +67,7 @@ export function tonightScreen(actions: TonightActions) {
     h('span', {}, h('strong', {}, 'Bring back a night'), h('span', {}, 'The sky when you met, married or were born')));
   const el = h('main', { class: 'screen tonight', 'aria-label': 'Tonight' }, top, stage,
     h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where),
-    h('section', {}, poster), up, h('section', {}, sectionHead('Best nights for stars'), best), coming, quotesFooter());
+    h('section', {}, poster), up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), coming, quotesFooter());
 
   /** When, how dark and where: everything about a night and the ones around it. */
   const openPlan = () => openPanel('Best nights',
@@ -101,10 +106,8 @@ export function tonightScreen(actions: TonightActions) {
 
   /** One answer to "should I go out?", in two words and a time. The numbers behind it are in the plan. */
   function renderAnswer() {
-    const night = week[days] as Outlook | undefined;
-    // Tonight's score is free, and looking further ahead is part of Pro.
-    const scored = night && (days === 0 || hasPro());
-    const cloudy = scored && night.cloud != null && night.cloud > 0.7;
+    const night = (week[days] as Outlook | undefined) ?? outlook(scoreNight(now, days, getState().place), clouds);
+    const cloudy = night.cloud != null && night.cloud > 0.7;
     const said = tonightLine(now, days, getState().place, formatTime);
     // Right now has its weekday. The evening ahead is Tonight, and any other night has its date.
     const day = said.live || (!days && !said.time) ? longDay.format(now) : days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : 'Tonight';
@@ -118,7 +121,7 @@ export function tonightScreen(actions: TonightActions) {
       cell('Moon', `${name}, ${Math.min(name === 'Full Moon' ? 100 : 99, Math.round(lit * 100))}% lit`),
       cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'),
       cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'),
-      cell('Star score', scored ? `${night.total} of 10` : 'Pro'),
+      cell('For stars', rateNight(night, now)),
       cell('Moonrise', rise ? formatTime(rise) : 'None'),
       cell('Moonset', set ? formatTime(set) : 'None'),
       cell('Nakshatra', moonNakshatra(new Date(now.getTime() + days * DAY_MS)).nakshatra.name, () => withPro('See the Moon’s path the Indian way', openNakshatras)));
@@ -134,11 +137,9 @@ export function tonightScreen(actions: TonightActions) {
       const at = new Date(now.getTime() + i * DAY_MS);
       const mini = h('canvas', { 'aria-hidden': 'true' });
       void drawMoon(mini, 30, moonInfo(at).angle, place.lat < 0).catch(() => {});
-      const open = i === 0 || hasPro();
       return h('button', {
-        type: 'button', class: 'pick', 'aria-label': `${label(i)}${open ? `, ${n.total} out of 10` : ', part of Pro'}`,
-        onclick: () => (i ? withPro('See which night is best', () => moon.goTo(i)) : moon.goTo(0)),
-      }, h('span', {}, i ? weekday.format(at) : 'Today'), mini, h('b', { class: open && n.total >= 7 ? 'is-good' : '' }, open ? n.total : 'Pro'));
+        type: 'button', class: 'pick', 'aria-label': `${label(i)}, ${rateNight(n, now).toLowerCase()} for stars`, onclick: () => moon.goTo(i),
+      }, h('span', {}, i ? weekday.format(at) : 'Today'), mini, starMark(rateNight(n, now)));
     }));
   }
 
@@ -153,13 +154,14 @@ export function tonightScreen(actions: TonightActions) {
     nights.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
+  /** Each night says how good it is, then when, then why. */
   function renderBest() {
+    const top = bestNight(week, now);
+    bestLine.textContent = top == null ? 'No dark night in the next two weeks' : `Best: ${top ? fullDay.format(new Date(now.getTime() + top * DAY_MS)) : 'tonight'}`;
     best.replaceChildren(...week.map((n, i) => {
-      const at = new Date(now.getTime() + i * DAY_MS);
-      const mini = h('canvas', { 'aria-hidden': 'true' });
-      void drawMoon(mini, 56, moonInfo(at).angle, getState().place.lat < 0).catch(() => {});
-      return railItem(mini, i ? shortDay.format(at) : 'Tonight', i === 0 || hasPro() ? nightWords(n, now, formatTime) : 'Pro',
-        () => (i ? withPro('See which night is best', () => openNight(i)) : openNight(0)));
+      const rating = rateNight(n, now);
+      return h('button', { type: 'button', class: `night-item ${i === top ? 'is-best' : ''}`, onclick: () => openNight(i) },
+        starMark(rating), h('strong', {}, rating), h('b', {}, i ? shortDay.format(new Date(now.getTime() + i * DAY_MS)) : 'Tonight'), h('span', {}, nightWords(n, now, formatTime)));
     }));
   }
 
@@ -244,7 +246,7 @@ export function tonightScreen(actions: TonightActions) {
     now = new Date();
     days = 0;
     top.replaceChildren(
-      h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: openPlace }, icon('place'), placeLabel(place),
+      h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: () => openPlace() }, icon('place'), placeLabel(place),
         place.source === 'default' ? h('span', { class: 'button button-line place-hint' }, 'Set yours') : null),
       iconButton('settings', 'Settings', () => openSettings()));
     moon.reset(now, place.lat < 0);

@@ -1,40 +1,20 @@
-/** The first visit: the real Moon, your own sky, how Astro Walk works, and what is coming up. */
-import { DAY_MS } from '../astro/ephemeris';
-import { planNight } from '../astro/night';
-import { upcomingSkyEvents } from '../astro/sky-events';
+/** The first visit: what Unite is, the nights you can keep, and the two ways to explore. */
 import { pushBack } from '../lib/back';
-import { cities } from '../lib/cities';
 import { h, type Child } from '../lib/dom';
-import { formatDay, formatTime } from '../lib/format';
-import { locateDevice } from '../lib/location';
-import { getState, placeLabel, update } from '../lib/store';
-import { canAlert } from '../pro/alerts';
+import { update } from '../lib/store';
 import { drawPoster } from '../pro/poster';
 import { constellations } from '../sky/catalogue';
-import { setAlerts } from '../ui/bells';
-import { toast } from '../ui/toast';
-import { eventArt } from './events';
+import { asPoster } from '../pro/moments';
+import { example } from './moments';
 
 /** Hides everything on Tonight except the Moon, so the first step can use the real one. */
 export const setWelcoming = (on: boolean) => document.documentElement.classList.toggle('welcoming', on);
 
-/** The whole sky over a place tonight, cropped from the poster. */
-function skyDisc() {
-  const canvas = h('canvas', { 'aria-hidden': 'true' });
-  let ticket = 0;
-  const show = async () => {
-    const mine = ++ticket;
-    const { place } = getState();
-    const plan = planNight(new Date(), 0, place);
-    const next = h('canvas');
-    await drawPoster(next, 900, {
-      date: plan.dark?.start ?? plan.sunset ?? new Date(), place, placeName: '', zone: 'UTC', title: '', style: 'Midnight', names: false,
-    });
-    if (mine !== ticket) return;
-    canvas.width = canvas.height = 900;
-    canvas.getContext('2d')!.drawImage(next, 0, 0);
-  };
-  return { el: h('div', { class: 'tour-disc' }, canvas), show: () => void show().catch(() => {}) };
+/** A finished poster, as it would be kept. */
+function posterPicture() {
+  const canvas = h('canvas', { class: 'tour-poster', 'aria-hidden': 'true' });
+  void drawPoster(canvas, 900, asPoster(example('met'))).catch(() => {});
+  return canvas;
 }
 
 /** A phone passing over the stars. Whatever is behind it gets its lines and name. */
@@ -73,8 +53,11 @@ function phoneDemo() {
     // Drifts in from the side, rests on Orion, then drifts on.
     const sway = still ? 0 : Math.sin(t * 0.75) ** 3;
     const [tall, wide] = [high * 0.86, high * 0.43];
+    // Far enough to leave Orion, never out of the picture.
+    const reach = Math.max(12, (w - wide) / 2 - 8);
+    const size = Math.min(15, high / 17);
     ctx.save();
-    ctx.translate(w / 2 + sway * w * 0.46, high / 2 + Math.sin(t * 0.6) * 4);
+    ctx.translate(w / 2 + sway * reach, high / 2 + Math.sin(t * 0.6) * 4);
     ctx.rotate(sway * 0.16);
     const body = new Path2D();
     body.roundRect(-wide / 2, -tall / 2, wide, tall, wide * 0.15);
@@ -84,16 +67,16 @@ function phoneDemo() {
     ctx.fill(body);
     // Back to the sky's own position, so the stars stay put while the phone moves.
     ctx.rotate(-sway * 0.16);
-    ctx.translate(-(w / 2 + sway * w * 0.46), -(high / 2 + Math.sin(t * 0.6) * 4));
+    ctx.translate(-(w / 2 + sway * reach), -(high / 2 + Math.sin(t * 0.6) * 4));
     ctx.strokeStyle = 'rgb(150 175 240 / 0.85)';
     ctx.lineWidth = 1.3;
     lines.forEach((line) => { ctx.beginPath(); line.forEach(([a, b]) => ctx.lineTo(x(a), y(b))); ctx.stroke(); });
     sky(true);
     ctx.fillStyle = '#ece6d8';
-    ctx.font = '500 13px "Anek Latin Variable", sans-serif';
-    names.forEach(([name, ra, dec]) => { const [a, b] = at(ra, dec); dot(a, b, 3.4); ctx.fillText(name, x(a) + 8, y(b) - 7); });
+    ctx.font = `500 ${size * 0.87}px "Anek Latin Variable", sans-serif`;
+    names.forEach(([name, ra, dec]) => { const [a, b] = at(ra, dec); dot(a, b, 3.4); ctx.textAlign = name === 'Rigel' ? 'right' : 'left'; ctx.fillText(name, x(a) + (name === 'Rigel' ? -8 : 8), y(b) - 7); });
     ctx.fillStyle = '#a9bdf5';
-    ctx.font = '600 15px "Anek Latin Variable", sans-serif';
+    ctx.font = `600 ${size}px "Anek Latin Variable", sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText('Orion', x(0), y(15.2));
     ctx.textAlign = 'left';
@@ -122,26 +105,26 @@ function progress(step: number, steps: number) {
   }));
 }
 
-/** Resolves when the person is done, with true if they want to go to Astro Walk. */
+/** Resolves when the person is done, with true if they went through to the end. */
 export function welcome(): Promise<boolean> {
   return new Promise((resolve) => {
     let step = 0;
     let release = () => {};
-    const disc = skyDisc();
     const phone = phoneDemo();
+    const poster = posterPicture();
     const stage = h('div', { class: 'tour-stage' });
     const copy = h('div', { class: 'tour-copy' });
     const el = h('section', { class: 'tour', role: 'dialog', 'aria-label': 'Welcome to Unite' }, stage, copy,
       h('button', { type: 'button', class: 'link tour-skip', onclick: () => finish(false) }, 'Skip'));
 
-    const finish = (toSky: boolean) => {
+    const finish = (whole: boolean) => {
       release();
       phone.stop();
       update({ welcomed: true });
       setWelcoming(false);
       el.classList.add('is-done');
       window.setTimeout(() => el.remove(), 350);
-      resolve(toSky);
+      resolve(whole);
     };
     const go = (next: number) => {
       release();
@@ -150,74 +133,27 @@ export function welcome(): Promise<boolean> {
       release = step ? pushBack(() => go(step - 1)) : () => {};
       render();
     };
-    const primary = (label: string, onclick: (event: Event) => void) => h('button', { type: 'button', class: 'button button-primary button-wide', onclick }, label);
-    const second = (label: string, onclick: () => void) => h('button', { type: 'button', class: 'button button-wide tour-second', onclick }, label);
+    const way = (picture: Child, name: string, text: string) => h('li', {}, h('div', { class: 'tour-picture' }, picture), h('div', {}, h('h2', {}, name), h('p', {}, text)));
+    const ways = h('ul', { class: 'tour-ways' },
+      way(phone.el, 'Astro Walk', 'Point your phone at the sky. It names what’s there.'),
+      way(h('img', { src: 'images/saturn.webp', alt: '' }), 'Explore', 'Planets, deep sky, constellations, and NASA and ISRO missions.'));
 
-    const placeFacts = () => {
-      const plan = planNight(new Date(), 0, getState().place);
-      const cell = (term: string, value: string) => h('div', {}, h('dt', {}, term), h('dd', {}, value));
-      return h('dl', { class: 'trio' }, cell('Place', placeLabel(getState().place)),
-        cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'), cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'));
-    };
-
-    const steps: (() => { stage: Child; title: string; text: string; body?: Child; actions: Child[] })[] = [
-      () => ({ stage: null, title: 'The Moon tonight', text: 'Swipe it to see the nights ahead.', actions: [primary('Next', () => go(1))] }),
-      () => {
-        const known = getState().place.source !== 'default';
-        disc.show();
-        const city = h('select', { 'aria-label': 'Choose a city', onchange: () => {
-          const found = cities.find((c) => c.name === city.value);
-          if (found) { update({ place: { lat: found.lat, lon: found.lon, name: found.name, source: 'manual' } }); render(); }
-        } }, h('option', { value: '' }, known ? 'Choose another city' : 'Choose a city'), cities.map((c) => h('option', {}, c.name)));
-        const locate = async (event: Event) => {
-          const button = event.currentTarget as HTMLButtonElement;
-          button.disabled = true;
-          button.textContent = 'Finding you…';
-          const found = await locateDevice();
-          if (step !== 1 || !el.isConnected) return;
-          if (!found) toast('Couldn’t find you. Choose the nearest city instead.');
-          render();
-        };
-        return {
-          stage: disc.el, title: known ? 'Your sky tonight' : 'Where are you?',
-          text: known ? 'Every star here is above you once it’s dark.' : 'The sky is different everywhere. Your place stays on this phone.',
-          body: [known ? placeFacts() : null, city],
-          actions: known ? [primary('Next', () => go(2))] : [primary('Use my location', (event) => void locate(event)), second('Not now', () => go(2))],
-        };
-      },
-      () => {
-        phone.start();
-        return { stage: phone.el, title: 'Point and find', text: 'Hold your phone up in Astro Walk. It names what’s in front of you.', actions: [primary('Next', () => go(3))] };
-      },
-      () => {
-        const now = new Date();
-        const events = upcomingSkyEvents(now, getState().place).filter((e) => e.target && e.date.getTime() > now.getTime() - DAY_MS / 2).slice(0, 4);
-        const on = getState().alerts.events;
-        const remind = async () => {
-          // Passes only make sense once the place is known.
-          if (await setAlerts({ events: true, stations: getState().place.source !== 'default' })) toast('We’ll tell you before the big ones'); else toast('You can turn notifications on later in Settings');
-          render();
-        };
-        return {
-          stage: h('ul', { class: 'tour-events' }, events.map((event) => h('li', {}, h('span', { class: 'event-art' }, eventArt(event)),
-            h('span', {}, h('strong', {}, event.title), h('span', {}, formatDay(event.date)))))),
-          title: 'What’s coming up', text: 'Showers, eclipses and close meetings, worked out for your place.',
-          actions: [primary('Open Astro Walk', () => finish(true)), second('See tonight', () => finish(false)),
-            canAlert() && !on ? h('button', { type: 'button', class: 'link tour-remind', onclick: () => void remind() }, 'Tell me before the big ones') : null],
-        };
-      },
+    const steps: { stage: Node | null; title: string; text?: string; action: string }[] = [
+      // The Moon behind this one is the real one on Tonight.
+      { stage: null, title: 'Welcome to Unite', text: 'See what’s in the sky above you, find it with your phone, and keep the nights that matter.', action: 'Next' },
+      { stage: poster, title: 'Keep your nights', text: 'Bring back the sky from when you met, married or were born.', action: 'Next' },
+      { stage: ways, title: 'Explore the sky', action: 'Start' },
     ];
 
     function render() {
-      const { stage: picture, title, text, body, actions } = steps[step]();
-      if (step !== 2) phone.stop();
+      const { stage: picture, title, text, action } = steps[step];
+      const last = step === steps.length - 1;
+      if (last) phone.start(); else phone.stop();
       el.dataset.step = String(step);
       const heading = h('h1', { tabindex: '-1' }, title);
-      // The same picture stays put while only the words change.
-      if (picture !== stage.firstChild) stage.replaceChildren(...(picture ? [picture as Node] : []));
-      copy.replaceChildren(progress(step, steps.length), heading, h('p', {}, text));
-      if (body) copy.append(h('div', { class: 'tour-body' }, body));
-      copy.append(h('div', { class: 'tour-actions' }, actions));
+      stage.replaceChildren(...(picture ? [picture] : []));
+      copy.replaceChildren(progress(step, steps.length), heading, ...(text ? [h('p', {}, text)] : []),
+        h('button', { type: 'button', class: 'button button-primary button-wide', onclick: () => (last ? finish(true) : go(step + 1)) }, action));
       heading.focus({ preventScroll: true });
     }
     setWelcoming(true);
