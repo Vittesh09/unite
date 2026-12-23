@@ -63,7 +63,8 @@ button.rail-item:active, .spot:active, .pick:active { background: var(--raised);
 .top .icon-button { background: rgb(0 0 0 / 0.55); }
 .place { display: flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 500; }
 .place .icon { width: 20px; height: 20px; }
-.place-hint { color: var(--red-light); }
+.place-hint { display: grid; place-items: center; min-height: 48px; margin-left: 8px; font-size: 1rem; }
+.top:has(.place-hint) { margin-bottom: 14px; }
 
 /* The Moon is the page: a globe that fills the width and is swiped through the month. */
 .moon-stage { position: relative; display: grid; justify-items: center; margin-top: -6px; }

@@ -3,6 +3,7 @@ import { bodyDirection, bodyEquatorial, bodyMagnitude, horizonFrame, moonInfo, t
 import { dot, type Vec3 } from '../render/gl';
 import { constellations, starColor } from '../sky/catalogue';
 import { birthStar } from './nakshatra';
+import { moonThatDay } from './whole-day';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -19,7 +20,7 @@ export const STYLES = {
 } as const;
 export type StyleName = keyof typeof STYLES;
 
-export interface Poster { date: Date; place: LatLon; placeName: string; zone: string; title: string; style: StyleName; names: boolean; /** A birth, which also gets the sound for a name. */ born?: boolean; /** Leaves the clock time off. */ noTime?: boolean; /** The rising sign. Left out when the time or place isn’t known. */ lagna?: { name: string; english: string } }
+export interface Poster { date: Date; place: LatLon; placeName: string; zone: string; title: string; style: StyleName; names: boolean; /** A birth, which also gets the sound for a name. */ born?: boolean; /** The calendar day, when the time isn’t known. Then the words say only what held all that day. */ dayOnly?: string; /** The rising sign. Left out when the time or place isn’t known. */ lagna?: { name: string; english: string } }
 
 export const direction = (ra: number, dec: number): Vec3 => [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)];
 const PLANETS: [BodyName, string][] = [['Venus', '#fff3cf'], ['Jupiter', '#ffe0b4'], ['Saturn', '#f2d58e'], ['Mars', '#ff9a6b'], ['Mercury', '#d8d2c8']];
@@ -185,11 +186,9 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
   ctx.scale(widen, 1);
   ctx.fillText(title, 0, 0);
   ctx.restore();
-  const { date, place, zone, placeName } = poster;
-  const day = new Intl.DateTimeFormat('en-IN', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(poster.noTime ? {} : { hour: 'numeric', minute: '2-digit' }) }).format(date);
+  const { place, placeName } = poster;
+  const day = posterDay(poster);
   const side = (value: number, plus: string, minus: string) => `${Math.abs(value).toFixed(2)}° ${value < 0 ? minus : plus}`;
-  const { nakshatra, quarter, sound } = birthStar(date);
-  const { name: phase, lit } = moonInfo(date);
   const when = poster.born ? `Born ${day}, ${placeName}` : `${placeName}, ${day}`;
   ctx.font = `400 2.8px ${FONT}`;
   // A long place name makes the line a little smaller, so it stays inside the paper.
@@ -197,10 +196,24 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
   ctx.fillText(when, 50, 113.2);
   ctx.fillStyle = style.quiet;
   ctx.font = `400 2.3px ${FONT}`;
-  ctx.fillText(poster.noTime ? `${phase}, ${Math.round(lit * 100)}% lit` : poster.born ? `${nakshatra.name}, ${nakshatra.hindi}, ${QUARTERS[quarter]} quarter. Name sound ${sound.join(', ')}`
-    : `${phase}, ${Math.round(lit * 100)}% lit. The Moon in ${nakshatra.name}, ${nakshatra.hindi}`, 50, 118);
+  ctx.fillText(moonWords(poster), 50, 118);
   if (poster.lagna) ctx.fillText(`Lagna ${poster.lagna.name}, ${poster.lagna.english}`, 50, 122.2);
   ctx.fillText(`${side(place.lat, 'N', 'S')}, ${side(place.lon, 'E', 'W')}`, 50, poster.lagna ? 126.4 : 122.2);
+}
+
+/** The day, with its time only when that is known. */
+export const posterDay = ({ date, zone, dayOnly }: Poster) => new Intl.DateTimeFormat('en-IN', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(dayOnly ? {} : { hour: 'numeric', minute: '2-digit' }) }).format(date);
+
+/** The line about the Moon, or for a birth its star. */
+export function moonWords({ date, zone, born, dayOnly }: Poster) {
+  if (dayOnly) {
+    const { phase, nakshatras: [star, other] } = moonThatDay(dayOnly, zone);
+    return other ? phase : `${phase}. The Moon in ${star.name}, ${star.hindi}`;
+  }
+  const { nakshatra, quarter, sound } = birthStar(date);
+  const { name, lit } = moonInfo(date);
+  return born ? `${nakshatra.name}, ${nakshatra.hindi}, ${QUARTERS[quarter]} quarter. Name sound ${sound.join(', ')}`
+    : `${name}, ${Math.round(lit * 100)}% lit. The Moon in ${nakshatra.name}, ${nakshatra.hindi}`;
 }
 
 /** Daylight hides the stars, so the poster says when it shows what was really there but unseen. */

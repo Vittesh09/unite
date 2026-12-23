@@ -227,7 +227,7 @@ export function tonightScreen(actions: TonightActions) {
     days = 0;
     top.replaceChildren(
       h('button', { type: 'button', class: 'place', onclick: () => openSettings() }, icon('place'), placeLabel(place),
-        place.source === 'default' ? h('span', { class: 'place-hint' }, 'Set yours') : null),
+        place.source === 'default' ? h('span', { class: 'button button-line place-hint' }, 'Set yours') : null),
       iconButton('settings', 'Settings', () => openSettings()));
     moon.reset(now, place.lat < 0);
     week = outlooks(now, place, clouds, 1);

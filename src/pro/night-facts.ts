@@ -1,9 +1,9 @@
 /** What the Indian calendar says about a Moment, in the words the app and the website both show. */
-import { DAY_MS, moonInfo } from '../astro/ephemeris';
-import { timeIn } from '../lib/cities';
+import { moonInfo } from '../astro/ephemeris';
 import { lagna, vaar, type Named } from './lagna';
 import { knowsTime, momentTime, type Moment } from './moments';
 import { birthStar } from './nakshatra';
+import { moonThatDay } from './whole-day';
 
 const QUARTERS = ['First', 'Second', 'Third', 'Fourth'];
 const both = ({ name, hindi }: { name: string; hindi: string }) => `${name}, ${hindi}`;
@@ -33,10 +33,8 @@ export function nightFacts(m: Moment): NightFacts {
   const title = birth ? 'Birth star' : 'By the Indian calendar';
 
   if (!known) {
-    const start = timeIn(m.zone, m.date, '00:00').getTime();
-    const [first, last] = [birthStar(new Date(start)), birthStar(new Date(start + DAY_MS - 60_000))].map((b) => b.nakshatra);
-    facts.push(['Nakshatra', first === last ? both(first) : `${first.name} or ${last.name}`]);
-    moon();
+    const { phase, nakshatras } = moonThatDay(m.date, m.zone);
+    facts.push(['Nakshatra', nakshatras.length > 1 ? nakshatras.map((n) => n.name).join(', ').replace(/, (?=[^,]*$)/, ' or ') : both(nakshatras[0])], ['Moon', phase]);
     notes.push(birth ? 'Add the birth time to see the lagna, or rising sign, and the sound for a name.' : 'Add the time to see the lagna, or rising sign.');
     return { title, facts, notes };
   }
