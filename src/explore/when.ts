@@ -1,7 +1,7 @@
 /** When something in the far sky can be seen, for one place. */
 import { bestViewing, noonBefore } from '../astro/night';
 import { bodyDirection, horizonFrame, isBodyName, sunAltitude, type Equatorial, type LatLon } from '../astro/ephemeris';
-import { formatTime } from '../lib/format';
+import { compassPoint, formatTime } from '../lib/format';
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;
@@ -56,7 +56,11 @@ export function whenToSee(object: Equatorial & { name: string }, now: Date, plac
     const time = bestViewing(now, place, (at) => bodyDirection(name, at, place));
     const { alt } = bodyDirection(name, time, place);
     if (alt < 5 || sunAltitude(time, place) > -5) return 'Not up in the dark tonight';
-    return time.getTime() < now.getTime() - 60 * 60_000 ? 'Up earlier tonight' : `Up tonight, highest at ${formatTime(time)}`;
+    if (time.getTime() >= now.getTime() - 60 * 60_000) return `Up tonight, highest at ${formatTime(time)}`;
+    // Past its best is not the same as gone: it can stand well up for hours after.
+    const here = bodyDirection(name, now, place);
+    if (here.alt < 5 || sunAltitude(now, place) > -5) return 'Up earlier tonight';
+    return here.alt > 75 ? 'Up now, overhead' : `Up now, in the ${compassPoint(here.az)}`;
   }
   const most = highestEver(object.dec, place.lat);
   if (most <= 1) return 'Never rises where you are';
