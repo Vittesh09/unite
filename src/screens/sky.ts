@@ -17,14 +17,15 @@ import { FREE_STOPS, hush, noteFor, planWalk, say } from '../sky/walk';
 import { hasPro, showPlans, withPro } from '../pro/access';
 import { objectArt } from '../ui/object-art';
 import { timeRuler } from '../ui/time-ruler';
+import { slideIn, slideOut } from '../ui/slide';
 import { toast } from '../ui/toast';
 import { openObjectDetail } from './object-detail';
 import { keepNight } from './moments';
 import { openLog, openTelescope } from './pro-tools';
 
 const LAYERS: [keyof Layers, string, IconName][] = [
-  ['lines', 'Constellation lines', 'lines'], ['figures', 'Constellation figures', 'figures'], ['hindi', 'Hindi names', 'hindi'],
-  ['milkyway', 'Milky Way', 'milkyway'], ['dsos', 'Galaxies', 'galaxy'], ['satellites', 'Satellites', 'satellites'],
+  ['lines', 'Lines', 'lines'], ['figures', 'Figures', 'figures'], ['milkyway', 'Milky Way', 'milkyway'],
+  ['dsos', 'Galaxies', 'galaxy'], ['satellites', 'Satellites', 'satellites'], ['hindi', 'Hindi', 'hindi'],
   ['atmosphere', 'Daylight', 'sun'], ['ground', 'Ground', 'ground'], ['grid', 'Grid', 'grid'],
 ];
 const WIDE_FOV = 75;
@@ -64,10 +65,22 @@ export function skyScreen(onExit: () => void) {
     h('header', { class: 'sky-top' }, iconButton('back', 'Leave Astro Walk', onExit), timeButton, iconButton('search', 'Find', () => openSheet('search'))),
     h('div', { class: 'sky-bottom' }, followButton, tonightButton, card, toolbar, sheet), welcome);
 
+  /** Up from below, and down again. What is on its way out can't be tapped, and leaves its room to what comes next. */
+  const raise = (el: HTMLElement) => { el.classList.remove('is-leaving'); el.inert = false; el.hidden = false; slideIn(el); };
+  const lower = (el: HTMLElement) => {
+    if (el.hidden || el.inert) return;
+    el.inert = true;
+    el.classList.add('is-leaving');
+    slideOut(el, undefined, () => { el.hidden = true; el.classList.remove('is-leaving'); });
+  };
+
   let view: SkyView | null = null;
   let selected: SkyObject | null = null;
   let aimed: SkyObject | null = null;
   let releaseCard = () => {};
+  let cardOpen = false;
+  let sheetOpen = false;
+  let welcomeOpen = false;
   let releaseSheet = () => {};
   let askedForLocation = false;
   /** Between entering and leaving. The page itself stays a moment longer, to fade. */
@@ -132,7 +145,7 @@ export function skyScreen(onExit: () => void) {
     const { left, bottom, width } = timeButton.getBoundingClientRect();
     view.keepClear = { x: left, y: 0, w: width, h: bottom };
     if (timeButton.getAttribute('aria-label') !== name) timeButton.setAttribute('aria-label', name);
-    if (selected && !card.hidden) paintCardFacts(selected);
+    if (selected && cardOpen) paintCardFacts(selected);
     paintControls();
     if (!pointing.active || selected) return;
     const next = view.pick({ x: view.camera.width / 2, y: view.camera.height / 2 }, 46);
@@ -151,7 +164,7 @@ export function skyScreen(onExit: () => void) {
 
   /** Shows only what makes sense right now, so there is never more than one thing asking to be tapped. */
   function paintControls() {
-    const busy = !card.hidden || !sheet.hidden || !welcome.hidden;
+    const busy = cardOpen || sheetOpen || welcomeOpen;
     toolbar.hidden = busy;
     // One suggestion at a time: a sky with stars in it comes first.
     tonightButton.hidden = busy || !!playFrame || !getState().layers.atmosphere || sunAltitude(skyTime(), getState().place) < -5;
@@ -198,7 +211,7 @@ export function skyScreen(onExit: () => void) {
 
   /** Leads to the chosen object, one movement at a time. */
   function paintGuide(direction: Direction) {
-    if (!selected || !card.offsetParent) { guide.hidden = true; return; }
+    if (!selected || !cardOpen) { guide.hidden = true; return; }
     const target = directionOf(selected, skyTime(), getState().place);
     if (target.alt < 0) { guide.hidden = true; return; }
     const step = nextStep(direction, target, !guide.hidden && guide.classList.contains('is-found'));
@@ -217,7 +230,8 @@ export function skyScreen(onExit: () => void) {
   function showWelcome() {
     const done = (start: boolean) => {
       update({ walkSeen: true });
-      welcome.hidden = true;
+      welcomeOpen = false;
+      lower(welcome);
       paintControls();
       if (start) void follow();
     };
@@ -227,7 +241,8 @@ export function skyScreen(onExit: () => void) {
       h('p', {}, 'To find something, tap the search icon at the top. An arrow leads you to it.'),
       h('button', { type: 'button', class: 'button button-primary', onclick: () => done(true) }, 'Start'),
       h('button', { type: 'button', class: 'link', onclick: () => done(false) }, 'Look around by hand'));
-    welcome.hidden = false;
+    welcomeOpen = true;
+    raise(welcome);
     paintControls();
   }
   reticle.addEventListener('click', () => { if (aimed) select(aimed, true); });
@@ -389,8 +404,9 @@ export function skyScreen(onExit: () => void) {
       else if (sky.camera.fov > 25) sky.flyTo(object, sky.camera.fov);
     }
     showSelected(object);
-    if (card.hidden) {
-      card.hidden = false;
+    if (!cardOpen) {
+      cardOpen = true;
+      raise(card);
       releaseCard = pushBack(clearSelection);
     }
     paintControls();
@@ -417,7 +433,8 @@ export function skyScreen(onExit: () => void) {
     releaseCard = () => {};
     if (selected && view && view.camera.fov < 8) view.zoomTo(50);
     selected = null;
-    card.hidden = true;
+    cardOpen = false;
+    lower(card);
     guide.hidden = true;
     reticle.hidden = !pointing.active;
     view?.select(null);
@@ -432,19 +449,21 @@ export function skyScreen(onExit: () => void) {
     onTime = null;
     stopPlaying = null;
     setPlaying(false);
-    sheet.hidden = true;
+    sheetOpen = false;
+    lower(sheet);
     paintControls();
   }
 
   function openSheet(kind: 'search' | 'layers' | 'time') {
     closeSheet();
     if (kind !== 'time') clearSelection();
-    else { card.hidden = true; releaseCard(); releaseCard = () => {}; }
+    else { cardOpen = false; lower(card); releaseCard(); releaseCard = () => {}; }
     const [title, body] = { search: searchSheet, layers: layersSheet, time: timeSheet }[kind]();
     sheet.setAttribute('aria-label', title);
     sheet.className = `sheet glass sheet-${kind}`;
     sheet.replaceChildren(h('header', { class: 'sheet-head' }, h('h2', {}, title), iconButton('close', 'Close', closeSheet)), body);
-    sheet.hidden = false;
+    sheetOpen = true;
+    raise(sheet);
     paintControls();
     releaseSheet = pushBack(closeSheet);
     // The list comes first. The keyboard waits until someone wants to type.
@@ -499,6 +518,15 @@ export function skyScreen(onExit: () => void) {
     return h('li', {}, button);
   }
 
+  /** A round picture that fills in and gets a tick when it is on. */
+  function layer([key, label, name]: (typeof LAYERS)[number]) {
+    const button = h('button', { type: 'button', role: 'switch', class: 'view-layer', onclick: () => { update({ layers: { ...getState().layers, [key]: !getState().layers[key] } }); paint(); } },
+      h('span', { class: 'view-disc' }, icon(name), h('i', {}, icon('check'))), h('span', {}, label));
+    const paint = () => button.setAttribute('aria-checked', String(getState().layers[key]));
+    paint();
+    return h('li', {}, button);
+  }
+
   async function setCamera(on: boolean) {
     const sky = engine();
     if (!on) { sky.closeCamera(); return; }
@@ -518,7 +546,7 @@ export function skyScreen(onExit: () => void) {
         choice('camera', 'Camera', () => !!view?.cameraOn, setCamera),
         choice('torch', 'Red light', () => getState().nightMode, (on) => update({ nightMode: on }))),
       h('h3', {}, 'In the sky'),
-      h('ul', {}, LAYERS.map(([key, label, name]) => choice(name, label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))),
+      h('ul', { class: 'view-layers' }, LAYERS.map(layer)),
       h('h3', {}, 'Your nights'),
       h('ul', {},
         link('star', 'Keep this night', () => keepNight(skyTime())),
@@ -609,7 +637,8 @@ export function skyScreen(onExit: () => void) {
     leave() {
       here = false;
       setPointing(false);
-      welcome.hidden = true;
+      welcomeOpen = false;
+      lower(welcome);
       closeSheet();
       clearSelection();
       window.clearInterval(hudTimer);

@@ -23,6 +23,8 @@
 
 .sky-bottom { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: 0 12px calc(var(--bottom) + 10px); }
 .sky-bottom:has(> .toolbar:not([hidden])) { padding-top: 80px; background: linear-gradient(transparent, rgb(0 0 0 / 0.14) 22px, rgb(0 0 0 / 0.42) 50px, rgb(0 0 0 / 0.66) calc(100% - var(--bottom) - 74px)); }
+/* On its way down it lies over what comes next. */
+.sky-bottom > .is-leaving { position: absolute; z-index: 1; inset: auto 12px calc(var(--bottom) + 10px); width: auto; margin: 0 auto; }
 .sky-bottom > * { width: 100%; max-width: 480px; pointer-events: auto; }
 .sky-bottom > .sky-prompt { display: flex; align-items: center; gap: 8px; width: auto; margin-bottom: 6px; background: var(--red); color: var(--on-red); }
 .toolbar { display: flex; justify-content: center; gap: 56px; width: auto; }
@@ -86,6 +88,18 @@
 
 .sheet-layers { max-height: min(66dvh, 560px); }
 .view-sheet h3 { padding: 20px 0 2px; }
+.view-layers { display: flex; margin: 8px -18px 0; padding: 0 9px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 9px; scrollbar-width: none; }
+.view-layers::-webkit-scrollbar { display: none; }
+/* Four and a half to a row, so the next one always shows. */
+.view-layers li { flex: none; min-width: calc((100% + 9px) / 4.6); scroll-snap-align: start; }
+.view-layer { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 4px; border-radius: 16px; color: var(--haze); font-size: 0.9375rem; line-height: 1.25; white-space: nowrap; }
+.view-disc { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
+.view-disc > .icon { width: 34px; height: 34px; stroke-width: 1.5; }
+.view-disc i { display: none; position: absolute; right: -3px; bottom: -3px; place-items: center; width: 22px; height: 22px; border: 2px solid var(--moonlight); border-radius: 50%; background: #10131d; color: var(--moonlight); }
+.view-disc i .icon { width: 13px; height: 13px; stroke-width: 3; }
+.view-layer[aria-checked='true'] { color: var(--ink); font-weight: 600; }
+.view-layer[aria-checked='true'] .view-disc { background: var(--moonlight); color: #10131d; }
+.view-layer[aria-checked='true'] i { display: grid; }
 .view-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 50px; text-align: left; border-bottom: 1px solid var(--glass-edge); font-weight: 500; }
 .view-sheet li:last-child .view-row { border-bottom: 0; }
 .view-row span { flex: 1; }
