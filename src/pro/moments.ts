@@ -2,6 +2,7 @@
 import type { LatLon } from '../astro/ephemeris';
 import { timeIn } from '../lib/cities';
 import { getState, update } from '../lib/store';
+import { lagna } from './lagna';
 import type { Poster, StyleName } from './poster';
 
 export type Kind = 'met' | 'wedding' | 'baby' | 'other';
@@ -29,8 +30,10 @@ export const KINDS: Record<Kind, KindInfo> = {
 };
 
 export const momentTime = (m: Moment) => timeIn(m.zone, m.date, m.time);
+/** The rising sign, when someone gave both a time and a place for it. */
+const risingOf = (m: Moment) => (knowsTime(m) && !m.noPlace ? lagna(momentTime(m), m.place)?.sign : undefined);
 export const asPoster = (m: Moment): Poster => ({
-  date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby', noTime: m.noTime,
+  date: momentTime(m), place: m.place, placeName: m.placeName, zone: m.zone, style: m.style, names: m.names, born: m.kind === 'baby', noTime: m.noTime, lagna: risingOf(m),
   title: m.title.trim() || (m.kind === 'baby' ? 'Hello, little one' : ''),
 });
 
@@ -46,7 +49,7 @@ export const momentDay = (m: Moment, weekday: 'long' | 'short' = 'short') =>
 
 const unsure = (m: Moment) => !m.noTime && !m.timeSet;
 /** Half a degree of give, so a night bought at home is still yours after walking down the road. */
-const sameNight = (a: Moment, b: Moment) => a.kind === b.kind && a.date === b.date && a.time === b.time && (!a.noTime === !b.noTime || unsure(a) || unsure(b)) && a.zone === b.zone
+const sameNight = (a: Moment, b: Moment) => a.kind === b.kind && a.date === b.date && a.time === b.time && (!a.noTime === !b.noTime || unsure(a) || unsure(b)) && a.zone === b.zone && !a.noPlace === !b.noPlace
   && Math.abs(a.place.lat - b.place.lat) < 0.5 && Math.abs(a.place.lon - b.place.lon) < 0.5;
 
 /** The bought Moment for this night, if there is one. */
