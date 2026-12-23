@@ -1,20 +1,25 @@
 /** Follows the phone's motion sensors, smoothed, while switched on. */
 import type { Direction } from '../astro/ephemeris';
-import { blendDirection, North, orientationToDirection, type Orientation } from './pointing-math';
+import { North, orientationToDirection, Steady, SteadyNorth, type Orientation } from './pointing-math';
 
-const SMOOTH_SECONDS = 0.09;
 const NO_SENSOR_MS = 1500;
+/** A steady reading older than this no longer goes with the compass. */
+const GYRO_MS = 60;
 
 export type PointingFailure = 'unsupported' | 'denied';
 type PermissionAPI = { requestPermission?: () => Promise<'granted' | 'denied'> };
 
 export class Pointing {
   private target: Direction | null = null;
-  private view: Direction | null = null;
+  private steady = new Steady();
   private frame = 0;
   private lastTime = 0;
   private absolute = false;
   private north = new North();
+  /** The latest reading from the gyroscope alone, and when it came. */
+  private gyro: { direction: Direction; at: number } | null = null;
+  private steadyNorth = new SteadyNorth();
+  private compassAt = 0;
   active = false;
 
   constructor(private onAim: (direction: Direction) => void, private onFail: (reason: PointingFailure) => void) {}
@@ -30,7 +35,9 @@ export class Pointing {
       return this.onFail('denied');
     }
     this.active = true;
-    this.target = this.view = null;
+    this.target = this.gyro = null;
+    this.steady = new Steady();
+    this.steadyNorth = new SteadyNorth();
     this.absolute = false;
     this.north = new North();
     window.addEventListener('deviceorientationabsolute', this.onOrientation as EventListener);
@@ -54,10 +61,22 @@ export class Pointing {
 
   private onOrientation = (event: DeviceOrientationEvent) => {
     const compass = (event as Orientation).webkitCompassHeading != null;
+    const now = performance.now();
     this.absolute ||= event.absolute || compass;
-    // Relative readings drift, so ignore them once a north-referenced one has arrived.
-    if (this.absolute && !event.absolute && !compass) return;
-    this.target = orientationToDirection(this.north.correct(event as Orientation)) ?? this.target;
+    const direction = orientationToDirection(compass ? this.north.correct(event as Orientation) : event);
+    if (!direction) return;
+    if (compass || !this.absolute) { this.target = direction; return; }
+    if (!event.absolute) {
+      // Not from north, but steady, so every movement comes from this one.
+      this.gyro = { direction, at: now };
+      this.target = this.steadyNorth.correct(direction) ?? this.target;
+      return;
+    }
+    const seconds = Math.min(0.25, (now - this.compassAt) / 1000);
+    this.compassAt = now;
+    if (this.gyro && now - this.gyro.at < GYRO_MS) this.steadyNorth.learn(this.gyro.direction, direction, seconds);
+    // Phones without a gyroscope send only the compass.
+    else this.target = direction;
   };
 
   private step = (now: number) => {
@@ -65,10 +84,7 @@ export class Pointing {
     const seconds = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
     if (this.target) {
-      this.view = this.view
-        ? blendDirection(this.view, this.target, 1 - Math.exp(-seconds / SMOOTH_SECONDS))
-        : this.target;
-      this.onAim(this.view);
+      this.onAim(this.steady.next(this.target, seconds));
     }
     this.frame = requestAnimationFrame(this.step);
   };

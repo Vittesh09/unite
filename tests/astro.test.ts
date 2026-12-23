@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bodyDirection, bodyEquatorial, bodyPassage, fixedDirection, horizonFrame, moonInfo, nextPhases, phaseName } from '../src/astro/ephemeris';
 import { headlineFor, planNight } from '../src/astro/night';
 import { upcomingSkyEvents } from '../src/astro/sky-events';
-import { blendDirection, orientationToDirection } from '../src/sky/pointing-math';
+import { orientationToDirection } from '../src/sky/pointing-math';
 
 const mumbai = { lat: 19.076, lon: 72.8777 };
 const tromso = { lat: 69.65, lon: 18.96 };
@@ -128,8 +128,5 @@ describe('phone pointing', () => {
   it('prefers the iOS compass and rejects missing sensors', () => {
     expect(orientationToDirection({ alpha: 10, beta: 90, gamma: 0, webkitCompassHeading: 120 })!.az).toBeCloseTo(120);
     expect(orientationToDirection({ alpha: null, beta: null, gamma: null })).toBeNull();
-  });
-  it('turns the short way past north', () => {
-    expect(blendDirection({ az: 350, alt: 0 }, { az: 10, alt: 10 }, 0.5)).toEqual({ az: 0, alt: 5 });
   });
 });
