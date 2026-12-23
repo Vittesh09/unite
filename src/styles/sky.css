@@ -103,7 +103,7 @@
 @media (max-width: 350px) { .object-actions { flex-wrap: wrap; } }
 
 .sky-video { display: block; object-fit: cover; }
-.chip-walk .icon { fill: var(--red); stroke: var(--red-light); }
+.chip-walk .icon { color: var(--red-light); }
 .walk-steps { display: flex; gap: 4px; margin-bottom: 8px; }
 .walk-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
 .walk-steps .is-done { background: var(--red-light); }

@@ -34,9 +34,11 @@ const ICONS = {
   place: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
   events: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 11h16"/>',
-  sky: '<path d="M12 3l1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-1.8z"/>',
+  /** Astro Walk, everywhere it is named: a phone tilted up to a star. */
+  sky: '<rect x="4.6" y="9.2" width="8.4" height="13.2" rx="2" transform="rotate(24 8.8 15.8)"/><path d="M17 1.5Q17.67 5.53 21.7 6.2Q17.67 6.87 17 10.9Q16.33 6.87 12.3 6.2Q16.33 5.53 17 1.5Z" fill="currentColor" stroke="none"/><circle cx="9.3" cy="4.2" r=".9" fill="currentColor" stroke="none"/><circle cx="20.6" cy="14.2" r=".9" fill="currentColor" stroke="none"/>',
   time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  replay: '<circle cx="12" cy="12" r="10.5"/><path d="M10 7.8v8.4l6.6-4.2z" fill="currentColor"/>',
   pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
   zoomIn: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8.5v5M8.5 11h5"/>',
   zoomOut: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8.5 11h5"/>',

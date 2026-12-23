@@ -1,5 +1,6 @@
 package com.unite.astronomy;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
@@ -17,8 +18,23 @@ public class AppSettingsPlugin extends Plugin {
     @PluginMethod
     public void open(PluginCall call) {
         Uri app = Uri.fromParts("package", getContext().getPackageName(), null);
-        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
-        call.resolve();
+        show(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app), call);
+    }
+
+    /** The switch for location on the whole phone. */
+    @PluginMethod
+    public void location(PluginCall call) {
+        show(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), call);
+    }
+
+    /** A few phones have no such page, which must not close the app. */
+    private void show(Intent page, PluginCall call) {
+        try {
+            getActivity().startActivity(page);
+            call.resolve();
+        } catch (ActivityNotFoundException missing) {
+            call.reject("No settings page");
+        }
     }
 
     /** The 12 or 24-hour clock chosen in the phone's settings, which a web page can't see. */

@@ -24,7 +24,7 @@
 .tab-bar [aria-current] { background: rgb(255 255 255 / 0.17); }
 .tab-bar [aria-current] .icon { fill: currentColor; }
 .dock-walk { display: grid; place-items: center; flex: none; width: var(--tab-height); min-height: var(--tab-height); border-radius: 50%; }
-.dock-walk .icon { width: 27px; height: 27px; fill: currentColor; stroke-width: 1; }
+.dock-walk .icon { width: 29px; height: 29px; stroke-width: 1.6; }
 .dock button:active { background: rgb(255 255 255 / 0.24); }
 .dock :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .tab-bar :focus-visible { outline-offset: -2px; }
@@ -199,6 +199,14 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .tray-head h2 { font-size: 1.625rem; font-weight: 300; font-stretch: 118%; outline: none; }
 .tray-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .tray-body > .link { justify-self: center; margin: -6px 0 -14px; padding: 0 16px; }
+.place-ask { display: grid; gap: 10px; margin-top: 8px; }
+.place-here { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.place-here.is-busy .icon { animation: finding 1s ease-in-out infinite alternate; }
+@keyframes finding { to { opacity: 0.25; } }
+.place-said:empty, .place-none:empty { display: none; }
+.place-using { display: flex; align-items: center; gap: 10px; }
+.place-none { display: grid; justify-items: start; gap: 12px; }
+.place-cities { min-height: 62dvh; }
 .tray-body .lead { font-size: 1.125rem; color: var(--haze); }
 .tray-body .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .tray-body .plan-card { position: relative; grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 4px; min-height: 116px; padding: 12px 8px; text-align: center; }
@@ -247,7 +255,6 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .event > .icon { width: 20px; color: var(--haze); }
 
 /* Tonight, below the Moon */
-.answer { display: grid; justify-items: start; }
 .tonight .trio { text-align: center; }
 .trio-link { margin: -10px 0; padding: 10px 4px; line-height: 1.25; font-weight: 600; text-decoration: underline; text-decoration-color: var(--haze); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .pick { display: grid; justify-items: center; gap: 8px; width: 58px; padding: 10px 0; border-radius: 29px; line-height: 1.1; }
@@ -257,6 +264,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .pick .is-good { color: var(--red-light); font-weight: 700; }
 .pick[aria-pressed='true'] { background: var(--raised-2); }
 .pick[aria-pressed='true'] span { color: var(--moonlight); }
+.best-nights .rail-item { width: 104px; }
+.best-nights .rail-art { width: 56px; height: 56px; }
 .phases .rail-item { width: 88px; }
 .phases .rail-art { width: 52px; height: 52px; }
 .phases canvas { width: 52px; height: 52px; }
@@ -349,8 +358,6 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .screen section h2 { font-size: 1.5rem; font-weight: 300; font-stretch: 118%; }
 .screen section > h2, .screen .section-head { margin-bottom: 20px; }
 .moon-time { width: min(90vw, 39dvh, 420px); }
-.answer .button { margin-top: 18px; }
-.answer .link { margin-top: 4px; }
 .plan-night { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .plan-night h2 { margin-bottom: 12px; }
 .plan-night .facts dd { font-weight: 600; }
@@ -362,13 +369,11 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .explore-more .quiet { margin-top: 12px; }
 .plan-night .section-head { margin-bottom: 8px; }
 .plan-night .section-head h2 { margin: 0; }
-/* On a short screen the Moon gives up some room, so both buttons stay above the tabs. */
+/* On a short screen the Moon gives up some room, so the words stay above the tabs. */
 @media (max-height: 700px) {
   .moon-time { width: min(90vw, 38dvh); }
   .hero-line { --said: clamp(1.625rem, 8vw, 2rem); margin-top: 0; }
   .hero-where { margin-top: 2px; }
-  .answer .button { margin-top: 14px; }
-  .answer .link { margin-top: 0; }
 }
 
 /* Moments: the picture first, then what to do with it, with room between */
@@ -389,6 +394,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .moment-ask { position: relative; display: block; }
 .moment-ask > :is(input, select) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
 .moment-look { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
+.replay { display: flex; align-items: center; gap: 10px; justify-self: start; min-height: 48px; padding-right: 12px; font-size: 1.125rem; font-weight: 500; }
+.replay .icon { width: 32px; height: 32px; stroke-width: 1.3; }
 .moment-look .swatches { flex-wrap: wrap; }
 .moment-look .poster-stage { width: 100%; }
 .moment-look .link { min-height: 44px; margin-top: -6px; }
@@ -443,8 +450,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .moments > .button { margin-top: 24px; }
 .moments > section { margin-top: 72px; }
 .moments .facts { margin-top: 12px; }
-@media (prefers-reduced-motion: reduce) { .sample { transition: none; } }
-.tonight > .answer + section { margin-top: 52px; }
+@media (prefers-reduced-motion: reduce) { .sample { transition: none; } .place-here.is-busy .icon { animation: none; opacity: 0.5; } }
+.tonight > .hero-line + section { margin-top: 52px; }
 
 /* Notifications */
 .alerts-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; padding-top: 8px; }

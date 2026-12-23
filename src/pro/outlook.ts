@@ -12,6 +12,16 @@ export function outlook(night: NightScore, clouds: Clouds | null): Outlook {
   return { ...night, cloud, total: Math.round(night.score * (cloud == null ? 1 : 1 - cloud)) };
 }
 
+/** The one thing to know about a night for stars, in a word or two. */
+export function nightWords({ cloud, from, to, darkHours, getsDark, early }: Outlook, now: Date, time: (at: Date) => string): string {
+  if (cloud != null && cloud > 0.7) return 'Cloudy';
+  if (!getsDark) return 'Never dark';
+  // The Moon is up for all but a scrap of it.
+  if (!from || !to || darkHours < 1 || to <= now) return 'Bright Moon';
+  if (early) return `Dark until ${time(to)}`;
+  return from <= now ? 'Dark now' : `Dark from ${time(from)}`;
+}
+
 export const NIGHTS = 14;
 export const outlooks = (now: Date, place: LatLon, clouds: Clouds | null, count = NIGHTS) =>
   Array.from({ length: count }, (_, i) => outlook(scoreNight(now, i, place), clouds));

@@ -53,7 +53,7 @@ setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name)
 const tabBar = h('div', { class: 'tab-bar clear-glass' }, TABS.map(([tab, label, name]) =>
   h('button', { type: 'button', 'data-tab': tab, onclick: () => show(tab) }, icon(name), h('span', {}, label))));
 const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, tabBar,
-  h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({}) }, icon('sky')));
+  h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'tonight' ? tonight.skyTime() : undefined }) }, icon('sky')));
 // With very large text the words may not fit side by side. The icons then stand alone, and screen readers still say the names.
 const fitTabs = () => {
   tabBar.classList.remove('is-tight');
@@ -70,7 +70,7 @@ function show(tab: Tab, options?: SkyOptions) {
   releaseTab = tab === 'tonight' ? () => {} : pushBack(() => show(tab === 'sky' ? home : 'tonight'));
   current = tab;
   if (tab !== 'sky') home = tab;
-  tonight.hidden = tab !== 'tonight';
+  tonight.el.hidden = tab !== 'tonight';
   moments.el.hidden = tab !== 'moments';
   explore.el.hidden = tab !== 'explore';
   dock.hidden = tab === 'sky';
@@ -128,7 +128,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') goBack(); });
-document.body.append(tonight, moments.el, explore.el, sky.el, dock);
+document.body.append(tonight.el, moments.el, explore.el, sky.el, dock);
 show('tonight');
 // Nothing heavy runs during the opening, so it stays smooth.
 const firstVisit = !getState().welcomed;

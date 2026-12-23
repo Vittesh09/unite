@@ -17,3 +17,11 @@ export function timeIn(zone: string, date: string, time: string): Date {
   for (let i = 0; i < 2; i += 1) at += wanted - shown(at);
   return new Date(at);
 }
+
+/** Names many people still use. */
+const ALSO: Record<string, string> = { Bengaluru: 'Bangalore', Chennai: 'Madras', Delhi: 'New Delhi', Goa: 'Panaji', Kochi: 'Cochin', Kolkata: 'Calcutta', Mumbai: 'Bombay', Thiruvananthapuram: 'Trivandrum', Varanasi: 'Banaras Kashi', Visakhapatnam: 'Vizag', Coimbatore: 'Kovai' };
+export function searchCities(query: string): City[] {
+  const wanted = query.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  // The start of any word in the name counts, so York finds New York.
+  return cities.filter((c) => ` ${c.name} ${ALSO[c.name] ?? ''}`.toLowerCase().includes(` ${wanted}`));
+}

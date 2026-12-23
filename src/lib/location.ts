@@ -1,4 +1,5 @@
 import { Geolocation } from '@capacitor/geolocation';
+import type { City } from './cities';
 import { getState, update } from './store';
 
 /** Two decimals is about 1 km, so no exact position is ever stored. */
@@ -10,15 +11,28 @@ async function find() {
   return { lat: round(coords.latitude), lon: round(coords.longitude) };
 }
 
-/** Asks the phone where it is. */
-export async function locateDevice(): Promise<boolean> {
+/** Asks the phone where it is. `wanted` is checked once it answers, in case the person has moved on. */
+export async function locateDevice(wanted = () => true): Promise<boolean> {
   try {
-    update({ place: { ...(await find()), source: 'device' } });
+    const here = await find();
+    if (wanted()) update({ place: { ...here, source: 'device' } });
     return true;
   } catch {
     return false;
   }
 }
+
+/** What stopped it: Unite isn't allowed, location is off for the whole phone, or it just didn't work this time. */
+export async function whyNotFound(): Promise<'app' | 'phone' | 'unknown'> {
+  try {
+    const { location, coarseLocation } = await Geolocation.checkPermissions();
+    return location === 'denied' && coarseLocation === 'denied' ? 'app' : 'unknown';
+  } catch {
+    return 'phone';
+  }
+}
+
+export const useCity = ({ lat, lon, name }: City) => update({ place: { lat, lon, name, source: 'manual' } });
 
 export async function locationAllowed(): Promise<boolean> {
   try {
