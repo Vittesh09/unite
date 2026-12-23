@@ -15,6 +15,7 @@ export function openPlace() {
   const ready = using ? 'Refresh my location' : 'Use my current location';
   let open = true;
   let finding = false;
+  let failed = false;
   let blocked: 'app' | 'phone' | null = null;
 
   const said = h('p', { class: 'quiet place-said', role: 'status' });
@@ -22,7 +23,7 @@ export function openPlace() {
   const here = h('button', { type: 'button', class: `button button-wide place-here ${using ? 'button-line' : 'button-primary'}`, onclick: () => (blocked ? openPhoneSettings(blocked) : void find()) }, icon('place'), words);
   const inUse = h('p', { class: 'place-using', hidden: !using }, icon('check'), 'Using your current location');
   const paint = () => {
-    inUse.hidden = !using || !!blocked;
+    inUse.hidden = !using || failed;
     words.textContent = finding ? 'Finding you…' : blocked ? 'Turn on location' : ready;
     here.classList.toggle('is-busy', finding);
     here.setAttribute('aria-disabled', String(finding));
@@ -32,6 +33,7 @@ export function openPlace() {
     if (finding) return;
     finding = true;
     blocked = null;
+    failed = false;
     said.textContent = '';
     paint();
     // Someone who closes the tray or picks a city while waiting has changed their mind.
@@ -40,9 +42,10 @@ export function openPlace() {
     if (found) { done('Using your location'); return; }
     const why = await whyNotFound();
     finding = false;
+    failed = true;
     // Only a phone has settings that Unite can open.
     blocked = why === 'unknown' || !Capacitor.isNativePlatform() ? null : why;
-    said.textContent = why === 'unknown' ? 'Couldn’t find you. Try again, or pick a city.' : blocked ? '' : 'Location is off. Pick a city.';
+    said.textContent = blocked ? '' : using ? 'Couldn’t find you. Still using your last location.' : why === 'unknown' ? 'Couldn’t find you. Try again, or pick a city.' : 'Location is off. Pick a city.';
     paint();
   }
 

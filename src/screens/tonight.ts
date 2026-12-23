@@ -203,7 +203,7 @@ export function tonightScreen(actions: TonightActions) {
     const events = upcomingSkyEvents(now, getState().place).filter((e) => !e.id.startsWith('quarter-') && !e.id.startsWith('solar-')).slice(0, 5);
     coming.replaceChildren(sectionHead('Coming up', 'All events', actions.showEvents),
       rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, `${dayMonth.format(e.date)}, ${e.short.toLowerCase()}`, () => actions.openEvent(e), 'is-wide')), eclipseItem()]),
-      ...(anyAlerts() ? [] : [h('button', { type: 'button', class: 'link coming-alerts', onclick: openAlerts }, 'Tell me before they happen')]));
+      ...(anyAlerts() ? [] : [h('button', { type: 'button', class: 'button button-line coming-alerts', onclick: openAlerts }, icon('bell'), 'Tell me before they happen')]));
   }
 
   function renderDarker() {
