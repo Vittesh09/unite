@@ -76,7 +76,7 @@ export class SkyView {
   /** Brightness of each constellation, easing towards the one nearest the centre. */
   private focus = new Float32Array(90).fill(0.2);
 
-  private running = false;
+  private running = 0;
   private dirty = true;
   private lastFrame = 0;
   private lastPaint = 0;
@@ -335,18 +335,19 @@ export class SkyView {
 
   start() {
     if (this.running) return;
-    this.running = true;
     this.glide = { az: 0, alt: 0 };
     this.dirty = true;
     this.lastFrame = performance.now();
-    requestAnimationFrame(this.frame);
+    this.running = requestAnimationFrame(this.frame);
   }
 
-  stop() { this.running = false; }
+  stop() {
+    cancelAnimationFrame(this.running);
+    this.running = 0;
+  }
 
   private frame = (now: number) => {
-    if (!this.running) return;
-    requestAnimationFrame(this.frame);
+    this.running = requestAnimationFrame(this.frame);
     const seconds = Math.min(0.05, Math.max(0, now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.move(now, seconds);

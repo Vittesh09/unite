@@ -148,10 +148,22 @@ export function exploreScreen() {
   }
 
   paint();
+  function engine() {
+    if (!cosmos) { cosmos = new Cosmos(); stage.append(cosmos.el); }
+    return cosmos;
+  }
+  let here = false;
   return {
     el,
+    /** Builds the view ahead of time, so the first visit is as quick as the next. */
+    prepare() { if (!cosmos) engine().show(place); },
+    /** Holds the picture while the page slides in. */
+    still(on: boolean) {
+      if (on) cosmos?.stop(); else if (here && !onMissions) cosmos?.start();
+    },
     enter(name?: string) {
-      if (!cosmos) { cosmos = new Cosmos(); stage.append(cosmos.el); }
+      here = true;
+      const cosmos = engine();
       // The names in the sky are all different. Andromeda here is the galaxy, and there the constellation.
       const wanted = PLACES.find((p) => p.sky === name) ?? more.find((p) => p.sky === name);
       if (wanted) show(wanted);
@@ -163,7 +175,7 @@ export function exploreScreen() {
       cosmos.start();
       paintTabs();
     },
-    leave() { cosmos?.stop(); },
+    leave() { here = false; cosmos?.stop(); },
   };
 }
 /** Every planet, constellation and deep-sky object has a view. Stars and satellites don’t. */

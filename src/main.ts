@@ -27,6 +27,7 @@ import { checkPro, setPlansOpener } from './pro/access';
 import { onAlertTap, planAlerts } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
+import { pager } from './ui/pages';
 
 type Tab = 'tonight' | 'moments' | 'explore' | 'sky';
 /** Astro Walk fills the screen, so it has a round button of its own beside these. */
@@ -50,7 +51,7 @@ setSkyOpener(openSky);
 setPlansOpener(openPlans);
 setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name); });
 
-const tabBar = h('div', { class: 'tab-bar clear-glass' }, TABS.map(([tab, label, name]) =>
+const tabBar = h('div', { class: 'tab-bar clear-glass' }, h('i', { class: 'tab-mark' }), TABS.map(([tab, label, name]) =>
   h('button', { type: 'button', 'data-tab': tab, onclick: () => show(tab) }, icon(name), h('span', {}, label))));
 const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, tabBar,
   h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'tonight' ? tonight.skyTime() : undefined }) }, icon('sky')));
@@ -62,6 +63,9 @@ const fitTabs = () => {
 new ResizeObserver(fitTabs).observe(dock);
 void document.fonts?.ready.then(fitTabs);
 
+const pages = { tonight: tonight.el, moments: moments.el, explore: explore.el, sky: sky.el };
+const { bring, go } = pager([tonight.el, moments.el, explore.el], sky.el);
+
 function show(tab: Tab, options?: SkyOptions) {
   if (current === 'sky' && tab !== 'sky') sky.leave();
   if (current === 'explore') explore.leave();
@@ -70,10 +74,13 @@ function show(tab: Tab, options?: SkyOptions) {
   releaseTab = tab === 'tonight' ? () => {} : pushBack(() => show(tab === 'sky' ? home : 'tonight'));
   current = tab;
   if (tab !== 'sky') home = tab;
-  tonight.el.hidden = tab !== 'tonight';
-  moments.el.hidden = tab !== 'moments';
-  explore.el.hidden = tab !== 'explore';
-  dock.hidden = tab === 'sky';
+  bring(pages[tab]);
+  // Astro Walk covers the bar, which waits beneath it.
+  dock.inert = tab === 'sky';
+  if (tab !== 'sky') {
+    dock.hidden = false;
+    tabBar.style.setProperty('--at', String(TABS.findIndex(([t]) => t === tab)));
+  }
   tabBar.querySelectorAll('button').forEach((b) => {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -81,6 +88,10 @@ function show(tab: Tab, options?: SkyOptions) {
   if (tab === 'sky') sky.enter(options);
   if (tab === 'moments') moments.enter();
   if (tab === 'explore') explore.enter();
+  void go(pages[tab], {
+    still: (on) => { if (tab === 'explore') explore.still(on); },
+    done: () => { dock.hidden = tab === 'sky'; },
+  });
 }
 
 function closePanels() { document.querySelectorAll('.panel, .tray-layer:not(.is-leaving)').forEach(() => goBack()); }
@@ -137,6 +148,8 @@ void playIntro(firstVisit).then(() => {
   if (firstVisit) startWelcome();
   // Once Tonight has settled, get the sky ready behind it.
   window.setTimeout(() => sky.prepare(), 1500);
+  window.setTimeout(() => moments.prepare(), 3500);
+  window.setTimeout(() => explore.prepare(), 5000);
   // Fresh orbits and reminders can wait until the person has something to look at.
   window.setTimeout(() => { void followDevice(); void refreshOrbits(); void planAlerts(); void checkPro(); }, 6000);
 });

@@ -65,6 +65,8 @@ export function skyScreen(onExit: () => void) {
   let releaseCard = () => {};
   let releaseSheet = () => {};
   let askedForLocation = false;
+  /** Between entering and leaving. The page itself stays a moment longer, to fade. */
+  let here = false;
   /** False once the device turns out to have no motion sensors. */
   let canFollow = typeof DeviceOrientationEvent !== 'undefined' && navigator.maxTouchPoints > 0;
   /** Set while the phone is followed without being asked, when failing quietly is kinder. */
@@ -191,7 +193,7 @@ export function skyScreen(onExit: () => void) {
     quiet = silently;
     await pointing.start();
     if (!pointing.active) return;
-    if (el.hidden) { pointing.stop(); return; }
+    if (!here) { pointing.stop(); return; }
     setPointing(true);
     if (view && view.camera.fov < 40) view.zoomTo(WIDE_FOV);
     if (selected) showSelected(selected);
@@ -545,7 +547,7 @@ export function skyScreen(onExit: () => void) {
   }
 
   subscribe((state, changed) => {
-    if (!view) return;
+    if (!view || !here) return;
     if (changed.has('layers')) view.setLayers(state.layers);
     if (changed.has('time') || changed.has('place')) refreshScene();
   });
@@ -555,7 +557,7 @@ export function skyScreen(onExit: () => void) {
     /** Builds the sky ahead of time, so opening it later is instant. */
     prepare() { engine(); },
     enter({ time, target, finder = null }: SkyOptions = {}) {
-      el.hidden = false;
+      here = true;
       const { place, walkSeen } = getState();
       // Opened by day with nothing in mind, show the night to come: an empty blue sky helps nobody.
       const early = time === undefined && !target && sunAltitude(new Date(), place) > -6;
@@ -589,7 +591,7 @@ export function skyScreen(onExit: () => void) {
       }
     },
     leave() {
-      el.hidden = true;
+      here = false;
       setPointing(false);
       welcome.hidden = true;
       closeSheet();
