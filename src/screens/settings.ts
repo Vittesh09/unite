@@ -100,7 +100,8 @@ export function openSettings(at?: 'clouds') {
     h('p', { class: 'quiet' }, 'The sky works offline. News, launches and clouds need a connection.'),
     h('details', {}, h('summary', {}, 'Credits and notices'),
       h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
-      h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs. Weather: Open-Meteo, CC BY 4.0. Names of towns: GeoNames, CC BY 4.0, shortened.'),
+      h('p', {}, 'Vikram on the Moon, seen by the Pragyan rover: ISRO, Chandrayaan-3 gallery, isro.gov.in, cropped. Perseverance and Ingenuity on Mars: NASA/JPL-Caltech/MSSS, PIA24542, cropped. Neither agency has endorsed Unite.'),
+      h('p', {}, 'Satellite orbits: CelesTrak. Launches and headlines: The Space Devs, with each story credited to its publisher. Weather: Open-Meteo, CC BY 4.0. Names of towns: GeoNames, CC BY 4.0, shortened.'),
       h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type), SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
       h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
       h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0).')));

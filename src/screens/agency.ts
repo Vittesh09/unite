@@ -1,10 +1,12 @@
 /** Launches and headlines, laid out the same way for every space agency. */
-import { h, icon, type Child } from '../lib/dom';
+import { h, type Child } from '../lib/dom';
+import { leaves, outLink } from '../lib/browser';
 import { formatDay, formatTime, relativeDay } from '../lib/format';
 import type { Live } from '../lib/live';
 import { launchDate, launchResult, type Article, type Launch } from '../space/news';
 import { whileShown } from '../ui/list';
 import { openPanel } from '../ui/panel';
+import { openNews, type Filter } from './news-reader';
 
 type Load<T> = () => Promise<Live<T[]> | null>;
 
@@ -61,28 +63,27 @@ async function openPast(load: Load<Launch>) {
     : [h('p', {}, 'Couldn’t load past launches. Check your connection, then open this page again.')]));
 }
 
-const article = (a: Article) => h('li', {}, h('a', { class: 'event', href: a.url, target: '_blank', rel: 'noopener noreferrer' },
+const article = (a: Article) => h('li', {}, outLink(a.url, { class: 'event' },
   a.image ? h('img', { class: 'news-thumb', src: a.image, alt: '', loading: 'lazy', onerror: (e: Event) => (e.target as HTMLElement).remove() }) : null,
-  h('span', { class: 'event-text' }, h('strong', {}, a.title), h('span', {}, `${a.site}, ${formatDay(new Date(a.date))}`)), a.image ? null : icon('next')));
+  h('span', { class: 'event-text' }, h('strong', {}, a.title), h('span', {}, `${a.site}, ${formatDay(new Date(a.date))}`)), leaves()));
 
-const leadStory = (a: Article) => h('a', { class: 'lead-story', href: a.url, target: '_blank', rel: 'noopener noreferrer' },
-  h('img', { src: a.image!, alt: '', onerror: (e: Event) => (e.target as HTMLElement).remove() }), h('strong', {}, a.title), h('span', { class: 'quiet' }, `${a.site}, ${formatDay(new Date(a.date))}`));
-
-export function newsSection(title: string, load: Load<Article>, site: string, siteName: string) {
+/** A few headlines, and the way into the reader. `site` is the agency's own. */
+export function newsSection(title: string, load: Load<Article>, filter: Filter, site?: string, siteName?: string) {
   const body = h('div', { class: 'live' });
   async function fill() {
     body.replaceChildren(h('p', { class: 'quiet' }, 'Loading news…'));
     const live = await load();
     if (!live) { body.replaceChildren(unavailable('news', () => void fill())); return; }
-    const lead = live.data.find((a) => a.image);
-    const rest = live.data.filter((a) => a !== lead);
     body.replaceChildren(
-      ...(lead ? [leadStory(lead)] : []), h('ul', { class: 'event-list' }, rest.slice(0, 5).map(article)),
+      live.data.length ? h('ul', { class: 'event-list' }, live.data.slice(0, 4).map(article)) : h('p', {}, 'No stories yet.'),
       h('div', { class: 'button-row' },
-        h('button', { type: 'button', class: 'button button-line', onclick: () => openPanel(title, h('ul', { class: 'event-list' }, live.data.map(article)), h('p', { class: 'quiet' }, 'Headlines from Spaceflight News API. Stories open on the publisher’s site.')) }, 'More news'),
-        h('a', { class: 'button button-line', href: site, target: '_blank', rel: 'noopener noreferrer' }, siteName)),
-      updated(live));
+        h('button', { type: 'button', class: 'button button-primary', onclick: () => openNews(filter) }, 'Swipe through the news'),
+        site ? outLink(site, { class: 'button button-line' }, siteName, leaves()) : null),
+      ...(live.fresh ? [] : [updated(live)]));
   }
   void fill();
   return h('section', {}, h('h2', {}, title), body);
 }
+
+/** A mission's own photo, with who took it. */
+export const agencyPhoto = (src: string, alt: string, credit: string) => h('figure', { class: 'agency-photo' }, h('img', { src, alt }), h('figcaption', {}, `Photo: ${credit}`));
