@@ -1,28 +1,32 @@
 /** Explore's page for what people have sent up: ISRO first, then NASA. */
 import india from '../data/missions.json';
 import nasa from '../data/nasa.json';
-import { h, icon } from '../lib/dom';
+import { h, icon, type IconName } from '../lib/dom';
 import { launchDate, loadNasaUpcoming, loadUpcoming, type Launch } from '../space/news';
-import { dotGlobe } from '../ui/dot-globe';
 import { alertSwitch } from '../ui/bells';
 import { rail, railItem } from '../ui/rail';
+import { openCompanies, openSpacex } from './companies';
 import { openIsro, openMission } from './isro';
 import { openNasa, openNasaMission } from './nasa';
+import { openNews } from './news-reader';
 
 /** The world a mission is about, or a small sign for those that stay near Earth. */
 const world = (name?: string, crewed = false) => (name ? h('img', { src: `images/${name.toLowerCase()}.webp`, alt: '' })
   : h('span', { class: 'rail-glyph' }, icon(crewed ? 'rocket' : 'satellites')));
 
 export function missionsPage() {
-  const portal = (name: string, globe: HTMLElement, open: () => void) => h('button', { type: 'button', class: 'portal', onclick: open }, globe, h('strong', {}, name));
+  const portal = (name: string, art: HTMLElement, open: () => void) => h('button', { type: 'button', class: 'portal', onclick: open }, art, h('strong', {}, name));
+  const photo = (src: string) => h('img', { src: `images/${src}.webp`, alt: '' });
+  // Companies keep their pictures and logos to themselves, so these are drawn.
+  const drawn = (name: IconName) => h('span', { class: 'portal-drawn' }, icon(name));
   const launches = h('section', { hidden: true });
   const reminders = h('div');
   const el = h('div', { class: 'missions', hidden: true },
     h('h1', { class: 'sr-only' }, 'Missions'),
-    h('div', { class: 'portals' },
-      // The pin is where Chandrayaan-3 landed.
-      portal('ISRO', dotGlobe({ src: 'images/moon-map.webp', wholeMap: true, colour: '#ece6d8', pin: { lat: -69.4, lon: 32.3 } }), openIsro),
-      portal('NASA', dotGlobe({ src: 'images/mars.webp', wholeMap: false, colour: '#ff9d73' }), openNasa)),
+    rail('Agencies and companies', [
+      portal('ISRO', photo('vikram'), openIsro), portal('NASA', photo('perseverance'), openNasa),
+      portal('SpaceX', drawn('rocket'), openSpacex), portal('India’s space companies', drawn('satellites'), openCompanies)], 'portals'),
+    h('button', { type: 'button', class: 'news-entry', onclick: () => openNews() }, icon('book'), h('strong', {}, 'News'), icon('next')),
     launches,
     h('section', {}, h('h2', {}, 'Missions'), rail('Missions', [
       ...india.missions.map((m) => railItem(world(m.target, m.name === 'Gaganyaan'), m.name, m.state, () => openMission(m), 'is-wide')),

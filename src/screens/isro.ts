@@ -10,7 +10,7 @@ import { fact, lineButton, whileShown } from '../ui/list';
 import { spinningMoon } from '../ui/moon-spin';
 import { rail, railItem } from '../ui/rail';
 import { openPanel } from '../ui/panel';
-import { launchSection, newsSection } from './agency';
+import { agencyPhoto, launchSection, newsSection } from './agency';
 import { openSatellite } from './satellite';
 
 type Mission = (typeof data.missions)[number];
@@ -80,11 +80,12 @@ export function openIsro() {
   }
 
   openPanel('ISRO',
+    agencyPhoto('images/vikram.webp', 'The Vikram lander standing on the Moon', 'ISRO'),
     launchSection('Next from ISRO', loadUpcoming, loadPrevious),
     h('section', {}, h('h2', {}, 'Over you now'), above),
     h('section', {}, h('h2', {}, 'Missions'), rail('ISRO missions', data.missions.map((m) => railItem(null, m.name, m.state, () => openMission(m), 'is-wide')))),
     h('section', {}, h('h2', {}, 'Rockets, drawn to one scale'), rockets()),
-    newsSection('News', loadNews, 'https://www.isro.gov.in/', 'ISRO’s website'),
+    newsSection('News', loadNews, 'india', 'https://www.isro.gov.in/', 'ISRO’s website'),
     h('section', {}, h('h2', {}, 'How it got here'), rail('ISRO’s history', data.milestones.map(([year, line]) => h('div', { class: 'spot' }, h('b', {}, year), h('span', {}, line))))),
     h('p', { class: 'quiet' }, 'Unite is an independent app and isn’t connected with ISRO.'));
   whileShown(above, 15_000, fillAbove);
