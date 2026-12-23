@@ -296,7 +296,7 @@ function openMoment(moment: Moment) {
   async function pay(button: HTMLButtonElement) {
     const item = KEEPSAKES.find((k) => k.id === chosen)!;
     button.disabled = true;
-    const result = await buy(item.id);
+    const result = await buy(item.id, m);
     button.disabled = false;
     if (result !== 'paid') { toast(whyNot(result)); return; }
     got(item.parts);
@@ -368,9 +368,13 @@ function openMoment(moment: Moment) {
       h('section', {}, h('h2', {}, 'Change it'),
         h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
         h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
+  // A payment that finished late has been added to the kept copy.
+  const arrived = () => { m = boughtFor(m) ?? m; renderDeal(); void paint(); };
+  window.addEventListener('given', arrived);
   const stopWatching = onScreenshot(() => { if (!has('print')) toast('Screenshots are off for previews. Buy it once to download it.'); });
   close.onclose = () => {
     stopWatching();
+    window.removeEventListener('given', arrived);
     guardScreen(false);
     if (typing && words.value !== m.title && m.parts.length) keep({ ...m, title: words.value });
   };

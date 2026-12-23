@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { h } from '../lib/dom';
+import { keepAwake } from '../lib/phone-settings';
 import { asPoster, type Moment } from '../pro/moments';
 import { drawPoster, FONT, PRINT, STYLES } from '../pro/poster';
 import { makeRewind, REWIND_LENGTH } from './rewind';
@@ -68,6 +69,7 @@ export async function filmMoment(moment: Moment, show: (canvas: HTMLCanvasElemen
     film.draw(3);
     film.draw(0);
     show(film.canvas);
+    keepAwake(true);
     const recorder = new MediaRecorder(film.canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: BITRATE });
     const pieces: Blob[] = [];
     recorder.ondataavailable = (e) => { if (e.data.size) pieces.push(e.data); };
@@ -94,6 +96,6 @@ export async function filmMoment(moment: Moment, show: (canvas: HTMLCanvasElemen
     await ended;
     if (!whole && !stop.aborted) throw new Error('Interrupted');
     return whole ? new Blob(pieces, { type: type.split(';')[0] }) : null;
-  } finally { film.free(); }
+  } finally { keepAwake(false); film.free(); }
 }
 export const shareVideo = (video: Blob) => share(video, video.type === 'video/mp4' ? 'unite-moment.mp4' : 'unite-moment.webm');
