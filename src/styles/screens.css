@@ -331,7 +331,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .tour-events li { display: flex; align-items: center; gap: 18px; min-height: 64px; }
 .tour-events li > span:last-child { display: grid; }
 .tour-events li > span:last-child > span { color: var(--haze); }
-.poster-terms { text-align: center; text-wrap: balance; }
+.poster-terms { text-wrap: pretty; }
 .poster-stage canvas { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 @media (max-height: 700px) { .tour-stage { padding: 40px 0 8px; } .tour-events li { min-height: 52px; } .tour-events li:nth-child(4) { display: none; } }
 
@@ -399,14 +399,14 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .moment-look .swatches { flex-wrap: wrap; }
 .moment-look .poster-stage { width: 100%; }
 .moment-look .link { min-height: 44px; margin-top: -6px; }
-.moment-note { max-width: 34ch; text-align: center; text-wrap: balance; }
+.moment-note { justify-self: start; text-wrap: pretty; }
 .moment-note:empty { display: none; }
 .moment-deal { display: grid; gap: 44px; }
 .moment-deal .event { transition: opacity 0.2s; }
 .moment-deal .event:disabled { opacity: 0.4; }
 .moment-buy .plans { margin: 0; }
 .moment-buy .button-primary { margin-top: 8px; }
-.moment-gift { display: grid; gap: 12px; margin-bottom: 18px; text-align: center; }
+.moment-gift { display: grid; gap: 12px; margin-bottom: 18px; }
 .moment-gift p { max-width: none; }
 
 .rewind, .film, .practice-ad { position: fixed; z-index: 60; inset: 0; background: #000; }
@@ -469,7 +469,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .alert-list li { display: grid; }
 .alert-list strong { font-weight: 600; }
 .alert-list span { color: var(--haze); }
-.coming-alerts { display: block; min-height: 44px; margin: 14px auto 0; }
+.coming-alerts { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 0 18px; text-align: left; }
 
 /* Numbered, one short line each */
 .framed-pay .steps { display: grid; gap: 6px; justify-self: center; margin: 4px 0 0; padding-left: 1.4em; text-align: left; }
