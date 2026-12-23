@@ -74,7 +74,8 @@ describe('what a Moment says', () => {
   it('asks for the time rather than guess', () => {
     const unknown = { ...m, time: UNKNOWN_TIME, noTime: true };
     expect(labels(unknown)).toEqual(['Day', 'Nakshatra', 'Moon']);
-    expect(nightFacts(unknown).notes.join()).toContain('Add the birth time');
+    // The page has an Add time button for this, so no sentence asks for it.
+    expect(nightFacts(unknown).notes).toEqual([]);
     expect(nightFrom(posterCode(unknown))).toMatchObject({ noTime: true });
     expect(nightFrom(posterCode(m))).not.toHaveProperty('noTime');
   });
