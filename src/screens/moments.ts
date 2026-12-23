@@ -1,4 +1,5 @@
 /** Moments: bring back the sky of one night, watch it return, and keep it as a poster, a video and a wallpaper. */
+import { Capacitor } from '@capacitor/core';
 import { h, icon } from '../lib/dom';
 import { cities } from '../lib/cities';
 import { pushBack } from '../lib/back';
@@ -7,7 +8,7 @@ import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { guardScreen, onScreenshot } from '../lib/screen-guard';
 import { buy, hasGift, KEEPSAKES, storePrices, STORE, whyNot } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, boughtFor, keep, KINDS, momentDay, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
+import { asPoster, boughtFor, keep, KINDS, knowsTime, momentDay, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
 import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
@@ -199,35 +200,49 @@ function openMoment(moment: Moment) {
   const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
   const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names });
 
-  const when = h('section', { class: 'moment-when' });
+  const day = h('p', { class: 'moment-day' }, momentDay(m, 'long'));
+  const where = h('p', { class: 'quiet' });
+  const lagnaRow = h('dd');
+  const lagnaNote = h('p', { class: 'quiet' });
+  const said = h('p', { class: 'sr-only', role: 'status' });
+  const when = h('section', { class: 'moment-when' }, day, where, h('dl', { class: 'moment-lagna' }, h('dt', {}, 'Lagna (rising sign)'), lagnaRow), lagnaNote, said);
   const paintWhen = () => {
     const rising = lagnaOf(m);
-    const clock = m.noTime ? '' : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: m.zone }).format(momentTime(m));
-    when.replaceChildren(...([
-      h('p', { class: 'moment-day' }, momentDay(m, 'long')),
-      h('p', { class: 'quiet' }, [clock, m.noPlace ? '' : m.placeName].filter(Boolean).join(', ')),
-      'needs' in rising ? h('button', { type: 'button', class: 'button button-line', onclick: () => ask(rising.needs) }, rising.needs === 'time' && !m.noTime ? 'Check the time to see the lagna' : `Add the ${rising.needs} to see the lagna`)
-        : h('dl', { class: 'moment-lagna' }, h('dt', {}, 'Lagna (rising sign)'), h('dd', {}, rising.value)),
-      'note' in rising && rising.note ? h('p', { class: 'quiet' }, rising.note) : null,
-    ] as (HTMLElement | null)[]).filter((x): x is HTMLElement => !!x));
+    const clock = knowsTime(m) ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: m.zone }).format(momentTime(m)) : '';
+    where.textContent = [clock, m.noPlace ? '' : m.placeName].filter(Boolean).join(', ');
+    lagnaRow.replaceChildren('needs' in rising ? asker(rising.needs) : rising.value);
+    lagnaNote.textContent = 'note' in rising ? rising.note : '';
   };
-  /** Swaps the button for the one thing that is missing. */
-  function ask(what: 'time' | 'place') {
-    const input = what === 'time' ? h('input', { id: 'moment-missing', type: 'time', required: true, value: m.noTime ? '' : m.time })
-      : h('select', { id: 'moment-missing' }, cities.map((c) => h('option', {}, c.name)));
-    when.lastElementChild!.replaceWith(h('form', { class: 'moment-ask', onsubmit: (event: Event) => {
-      event.preventDefault();
-      const city = what === 'place' && cities.find((c) => c.name === input.value);
-      if (what === 'time' ? !input.value : !city) return;
-      change(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined } : { time: input.value, timeSet: true, noTime: undefined });
+  /**
+   * Stands where the lagna will be. The phone's own picker lies over the button, unseen, so a tap opens it straight away.
+   * An iPhone reports every turn of its wheel, so the lagna is only filled in for good once the picker closes.
+   */
+  function asker(what: 'time' | 'place') {
+    const label = what === 'time' ? 'Add time' : 'Add place';
+    const field = what === 'time' ? h('input', { type: 'time', tabindex: '-1', 'aria-label': label, value: m.noTime ? '' : m.time })
+      : h('select', { tabindex: '-1', 'aria-label': label }, h('option', { value: '', disabled: true, selected: true }, 'Choose a place'), cities.map((c) => h('option', {}, c.name)));
+    const open = () => { field.focus(); try { field.showPicker(); } catch { /* Focus alone opens it on older phones. */ } };
+    let changed = false;
+    let done = false;
+    const save = () => {
+      if (done || !field.value) return;
+      done = true;
+      const city = what === 'place' && cities.find((c) => c.name === field.value);
+      change(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined } : { time: field.value, timeSet: true, noTime: undefined });
       paintWhen();
       const next = nightSection(m);
       night.replaceWith(next);
       night = next;
-      when.querySelector<HTMLElement>('button')?.focus();
-    } }, h('div', { class: 'field' }, h('label', { for: 'moment-missing' }, what === 'time' ? 'Exact time' : 'Place'), input), h('button', { type: 'submit', class: 'button button-primary' }, 'Save')));
-    input.focus();
-    }
+      const rising = lagnaOf(m);
+      said.textContent = 'needs' in rising ? 'Saved' : `Lagna, ${rising.value}`;
+      lagnaRow.querySelector<HTMLElement>('button')?.focus();
+    };
+    const wheel = Capacitor.getPlatform() === 'ios' && what === 'time';
+    field.addEventListener('click', open);
+    field.addEventListener('change', () => { changed = true; if (!wheel) save(); });
+    field.addEventListener('blur', () => { if (changed || (wheel && field.value)) save(); });
+    return h('span', { class: 'moment-ask' }, h('button', { type: 'button', class: 'button button-line', onclick: open }, label), field);
+  }
   let night = nightSection(m);
 
   const change = (patch: Partial<Moment>) => {

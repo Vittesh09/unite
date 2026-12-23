@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { timeIn } from '../src/lib/cities';
 import { lagna, RASHIS, rising, vaar } from '../src/pro/lagna';
-import { boughtFor, momentDay, momentTime, UNKNOWN_TIME, type Moment } from '../src/pro/moments';
+import { asPoster, boughtFor, momentDay, momentTime, UNKNOWN_TIME, type Moment } from '../src/pro/moments';
 import { lagnaOf, nightFacts } from '../src/pro/night-facts';
-import { posterCode, nightFrom } from '../src/pro/order-code';
+import { nightFrom, posterCode, readCode } from '../src/pro/order-code';
 
 const delhi = { lat: 28.6356, lon: 77.2244 };
 const london = { lat: 51.5083, lon: -0.1256 };
@@ -126,3 +126,20 @@ describe('a Moment only has a lagna when someone gave its time and place', () =>
   });
 });
 const labels = (x: Moment) => nightFacts(x).facts.map(([label]) => label);
+
+describe('lagna on a poster', () => {
+  const night: Moment = { id: 'p', kind: 'baby', title: '', date: '2025-07-19', time: '04:30', place: { lat: 19.076, lon: 72.8777 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false, parts: [] };
+  it('is there with a time and place, and left out without', () => {
+    expect(asPoster(night).lagna?.name).toBe('Mithuna');
+    expect(asPoster({ ...night, noTime: true }).lagna).toBeUndefined();
+    expect(asPoster({ ...night, noPlace: true }).lagna).toBeUndefined();
+    expect(asPoster({ ...night, time: '21:00' }).lagna).toBeUndefined();
+    expect(asPoster({ ...night, time: '21:00', timeSet: true }).lagna).toBeTruthy();
+  });
+  it('survives the trip to the printer', () => {
+    for (const change of [{}, { noTime: true }, { noPlace: true }, { time: '21:00' }, { time: '21:00', timeSet: true }]) {
+      const m = { ...night, ...change };
+      expect(asPoster(readCode(posterCode(m))!).lagna).toEqual(asPoster(m).lagna);
+    }
+  });
+});

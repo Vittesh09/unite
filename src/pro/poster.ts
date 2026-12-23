@@ -19,7 +19,7 @@ export const STYLES = {
 } as const;
 export type StyleName = keyof typeof STYLES;
 
-export interface Poster { date: Date; place: LatLon; placeName: string; zone: string; title: string; style: StyleName; names: boolean; /** A birth, which also gets the sound for a name. */ born?: boolean; /** Leaves the clock time off. */ noTime?: boolean }
+export interface Poster { date: Date; place: LatLon; placeName: string; zone: string; title: string; style: StyleName; names: boolean; /** A birth, which also gets the sound for a name. */ born?: boolean; /** Leaves the clock time off. */ noTime?: boolean; /** The rising sign. Left out when the time or place isn’t known. */ lagna?: { name: string; english: string } }
 
 export const direction = (ra: number, dec: number): Vec3 => [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)];
 const PLANETS: [BodyName, string][] = [['Venus', '#fff3cf'], ['Jupiter', '#ffe0b4'], ['Saturn', '#f2d58e'], ['Mars', '#ff9a6b'], ['Mercury', '#d8d2c8']];
@@ -199,7 +199,8 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
   ctx.font = `400 2.3px ${FONT}`;
   ctx.fillText(poster.noTime ? `${phase}, ${Math.round(lit * 100)}% lit` : poster.born ? `${nakshatra.name}, ${nakshatra.hindi}, ${QUARTERS[quarter]} quarter. Name sound ${sound.join(', ')}`
     : `${phase}, ${Math.round(lit * 100)}% lit. The Moon in ${nakshatra.name}, ${nakshatra.hindi}`, 50, 118);
-  ctx.fillText(`${side(place.lat, 'N', 'S')}, ${side(place.lon, 'E', 'W')}`, 50, 122.2);
+  if (poster.lagna) ctx.fillText(`Lagna ${poster.lagna.name}, ${poster.lagna.english}`, 50, 122.2);
+  ctx.fillText(`${side(place.lat, 'N', 'S')}, ${side(place.lon, 'E', 'W')}`, 50, poster.lagna ? 126.4 : 122.2);
 }
 
 /** Daylight hides the stars, so the poster says when it shows what was really there but unseen. */
