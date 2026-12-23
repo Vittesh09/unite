@@ -4,12 +4,13 @@ import { searchCities, type City } from '../lib/cities';
 import { h, icon } from '../lib/dom';
 import { locateDevice, locationAllowed, useCity, whyNotFound } from '../lib/location';
 import { openPhoneSettings } from '../lib/phone-settings';
-import { getState } from '../lib/store';
+import { getState, placeLabel } from '../lib/store';
 import { toast } from '../ui/toast';
 import { openTray } from '../ui/tray';
 import { openSettings } from './settings';
 
-export function openPlace() {
+/** `first` is right after the welcome, when nothing has been chosen yet. */
+export function openPlace(first = false) {
   const { place } = getState();
   const using = place.source === 'device';
   const ready = using ? 'Refresh my location' : 'Use my current location';
@@ -21,9 +22,9 @@ export function openPlace() {
   const said = h('p', { class: 'quiet place-said', role: 'status' });
   const words = h('span');
   const here = h('button', { type: 'button', class: `button button-wide place-here ${using ? 'button-line' : 'button-primary'}`, onclick: () => (blocked ? openPhoneSettings(blocked) : void find()) }, icon('place'), words);
-  const inUse = h('p', { class: 'place-using', hidden: !using }, icon('check'), 'Using your current location');
+  const inUse = h('p', { class: 'place-using' }, icon('check'), placeLabel(place));
   const paint = () => {
-    inUse.hidden = !using || failed;
+    inUse.hidden = place.source === 'default' || failed;
     words.textContent = finding ? 'Finding you…' : blocked ? 'Turn on location' : ready;
     here.classList.toggle('is-busy', finding);
     here.setAttribute('aria-disabled', String(finding));
@@ -39,7 +40,7 @@ export function openPlace() {
     // Someone who closes the tray or picks a city while waiting has changed their mind.
     const found = await locateDevice(() => open);
     if (!open) return;
-    if (found) { done('Using your location'); return; }
+    if (found) { done(`Using ${placeLabel(getState().place)}`); return; }
     const why = await whyNotFound();
     finding = false;
     failed = true;
@@ -70,8 +71,12 @@ export function openPlace() {
   }
 
   paint();
-  const close = openTray('Your location',
-    inUse, h('div', { class: 'place-ask' }, here, said), box, none, list);
+  // The first time, a city is one tap away beside the button, and the search box comes with it.
+  const city = h('button', { type: 'button', class: 'button button-line button-wide', onclick: () => { city.hidden = true; box.hidden = false; box.focus(); } }, 'Choose a city');
+  city.hidden = !first;
+  box.hidden = first;
+  const close = openTray(first ? 'Where are you?' : 'Your location',
+    first ? h('p', { class: 'quiet' }, 'The sky is different everywhere.') : null, inUse, h('div', { class: 'place-ask' }, here, city, said), box, none, list);
   close.onclose = () => { open = false; document.removeEventListener('visibilitychange', returned); };
 
   function done(message: string) {

@@ -70,7 +70,7 @@ export function openAlerts() {
   function paint() {
     const { place } = getState();
     where.replaceChildren(h('h2', {}, 'Where'),
-      h('p', {}, place.source === 'default' ? 'Not set yet' : place.source === 'device' ? 'Your location' : placeLabel(place)),
+      h('p', {}, place.source === 'default' ? 'Not set yet' : placeLabel(place)),
       place.source === 'device' ? h('p', { class: 'quiet' }, 'After a trip, open Unite once to update it.') : '',
       ...(place.source === 'device' ? [] : [h('button', { type: 'button', class: 'button button-line', onclick: () => askPlace(() => {}) }, 'Use my location')]));
     const coming = anyAlerts() ? plannedAlerts(new Date()).slice(0, 5) : [];

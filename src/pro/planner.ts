@@ -4,7 +4,7 @@ import { darkInterval, longestMoonless, noonBefore } from '../astro/night';
 import { fixedDirection, HOUR_MS, moonInfo, observerAt, type Direction, type LatLon } from '../astro/ephemeris';
 import { deepSky, type SkyObject } from '../sky/catalogue';
 
-export interface NightScore { date: Date; score: number; darkHours: number; /** The Sun gets low enough for a dark sky at all. */ getsDark: boolean; lit: number; from: Date | null; to: Date | null; /** Dark first, until the Moon rises. */ early: boolean }
+export interface NightScore { date: Date; score: number; darkHours: number; /** The Sun gets low enough for a dark sky at all. */ getsDark: boolean; lit: number; from: Date | null; to: Date | null; /** Dark first, until the Moon rises. */ early: boolean; /** The Moon stays out of the way from dusk to dawn. */ allNight: boolean }
 
 /** 0 to 10 from darkness and moonlight. Clouds are not known, so callers must say so. */
 export function scoreNight(now: Date, offset: number, place: LatLon): NightScore {
@@ -13,7 +13,7 @@ export function scoreNight(now: Date, offset: number, place: LatLon): NightScore
   const sunset = SearchRiseSet(Body.Sun, observer, -1, noon, 1)?.date;
   const sunrise = sunset && SearchRiseSet(Body.Sun, observer, +1, sunset, 1)?.date;
   const dark = sunset && sunrise ? darkInterval(sunset, sunrise, place) : null;
-  if (!dark) return { date: noon, score: 0, darkHours: 0, getsDark: false, lit: 0, from: null, to: null, early: false };
+  if (!dark) return { date: noon, score: 0, darkHours: 0, getsDark: false, lit: 0, from: null, to: null, early: false, allNight: false };
   const { lit } = moonInfo(new Date((dark.start.getTime() + dark.end.getTime()) / 2));
   const free = longestMoonless(dark, place);
   const hours = (i: { start: Date; end: Date } | null) => (i ? (i.end.getTime() - i.start.getTime()) / HOUR_MS : 0);
@@ -21,7 +21,7 @@ export function scoreNight(now: Date, offset: number, place: LatLon): NightScore
   // A thin Moon spoils little; a full one hides all but the bright stars. Five clear dark hours is a full night out.
   const share = Math.min(1, darkHours / Math.min(5, hours(dark)));
   const score = Math.round(10 * (share + (1 - share) * (1 - lit) ** 2));
-  return { date: noon, score, darkHours, getsDark: true, lit, from: free?.start ?? null, to: free?.end ?? null, early: !!free && +free.start === +dark.start && free.end < dark.end };
+  return { date: noon, score, darkHours, getsDark: true, lit, from: free?.start ?? null, to: free?.end ?? null, early: !!free && +free.start === +dark.start && free.end < dark.end, allNight: !!free && +free.start === +dark.start && +free.end === +dark.end };
 }
 
 export interface Telescope { aperture: number; focal: number; eyepiece: number; apparent: number }

@@ -1,34 +1,73 @@
 import { describe, expect, it } from 'vitest';
-import { nightWords, outlook, outlooks } from '../src/pro/outlook';
+import { type Outlook, bestNight, nightWords, outlook, outlooks, rateNight } from '../src/pro/outlook';
 import { scoreNight } from '../src/pro/planner';
 
 const mumbai = { lat: 19.076, lon: 72.878 };
 const clock = (at: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).format(at);
 const noon = (day: string) => new Date(`${day}T06:30:00Z`);
 
-describe('the word or two for each coming night', () => {
-  it('says when it is dark, or that the Moon is in the way', () => {
+const HOUR = 3_600_000;
+/** A night that is dark from 19:00 to 05:00, with the Moon out of the way for part of it. */
+const made = (hours: number, start = 7, more: Partial<Outlook> = {}): Outlook => {
+  const date = noon('2026-12-10');
+  const from = new Date(+date + start * HOUR);
+  const share = Math.min(1, hours / 5);
+  const lit = more.lit ?? 0.9;
+  const score = Math.round(10 * (share + (1 - share) * (1 - lit) ** 2));
+  return { date, score, total: Math.round(score * (1 - (more.cloud ?? 0))), darkHours: hours, getsDark: true, lit, from: hours ? from : null, to: hours ? new Date(+from + hours * HOUR) : null, early: start === 7 && hours < 10, allNight: hours === 10, cloud: null, ...more };
+};
+const midday = noon('2026-12-10');
+
+describe('how good a night is', () => {
+  it('goes by the hours of real darkness with the Moon down', () => {
+    expect([0, 1, 1.5, 2.5, 4, 10].map((hours) => rateNight(made(hours), midday))).toEqual(['Poor', 'Poor', 'Fair', 'Good', 'Great', 'Great']);
+  });
+  it('lets a thin Moon spoil little', () => expect(rateNight(made(2, 7, { lit: 0.05 }), midday)).toBe('Great'));
+  it('is never better than good when it only gets dark after midnight', () => {
+    expect(rateNight(made(5, 13), midday)).toBe('Good');
+    expect(rateNight(made(5, 11), midday)).toBe('Great');
+  });
+  it('counts clouds once they are known', () => {
+    expect([0.1, 0.4, 0.6, 0.9].map((cloud) => rateNight(made(10, 7, { cloud }), midday))).toEqual(['Great', 'Good', 'Fair', 'Poor']);
+  });
+  it('is poor once tonight’s dark hours are gone, and where it never gets dark', () => {
+    expect(rateNight(made(3), new Date(+midday + 11 * HOUR))).toBe('Poor');
+    const june = noon('2026-06-21');
+    const light = outlook(scoreNight(june, 0, { lat: 65, lon: 25 }), null);
+    expect([rateNight(light, june), nightWords(light, june, clock)]).toEqual(['Poor', 'Never fully dark']);
+  });
+  it('follows the real Moon from full to new', () => {
+    const full = noon('2026-12-23');
+    const nights = outlooks(full, mumbai, null);
+    const ratings = nights.map((n) => rateNight(n, full));
+    expect(ratings[0]).toBe('Poor');
+    expect(ratings.indexOf('Fair')).toBeLessThan(ratings.indexOf('Good'));
+    expect(ratings.indexOf('Good')).toBeLessThan(ratings.indexOf('Great'));
+    expect(ratings[13]).toBe('Great');
+    expect(rateNight(nights[bestNight(nights, full)!], full)).toBe('Great');
+  });
+});
+
+describe('why, in a few words', () => {
+  it('says when the Moon is out of the way', () => {
     const full = noon('2026-12-23');
     const words = outlooks(full, mumbai, null).map((n) => nightWords(n, full, clock));
-    expect(words).toHaveLength(14);
-    expect(words[0]).toBe('Bright Moon');
-    // It rises later each night after it is full, which leaves the evening dark until then.
-    expect(words[3]).toMatch(/^Dark until 2[01]:/);
-    expect(words[6]).toMatch(/^Dark until (2|0)/);
-    expect(words[13]).toMatch(/^Dark from 19:/);
+    expect(words[0]).toBe('Bright Moon all night');
+    expect(words[3]).toMatch(/^No Moon until 2[01]:/);
+    expect(nightWords(made(5, 13), midday, clock)).toBe('No Moon after 01:00');
+    expect(nightWords(made(10), midday, clock)).toBe('No Moon all night');
+    expect(nightWords(made(5, 9), new Date(+midday + 10 * HOUR), clock)).toBe('No Moon now');
   });
-  it('waits for a young Moon to set', () => {
-    const now = noon('2026-12-14');
-    const night = outlook(scoreNight(now, 0, mumbai), null);
-    expect(nightWords(night, now, clock)).toBe(`Dark from ${clock(night.from!)}`);
-    expect(+clock(night.from!).slice(0, 2)).toBeGreaterThanOrEqual(20);
+  it('says when clouds are the reason', () => {
+    expect(nightWords(made(10, 7, { cloud: 0.9 }), midday, clock)).toBe('Cloudy');
+    expect(nightWords(made(10, 7, { cloud: 0.5 }), midday, clock)).toBe('Some cloud');
   });
-  it('knows when it is dark already, cloudy, or never dark', () => {
-    const now = noon('2026-12-09');
-    const night = outlook(scoreNight(now, 0, mumbai), null);
-    expect(nightWords(night, new Date(night.from!.getTime() + 60_000), clock)).toBe('Dark now');
-    expect(nightWords({ ...night, cloud: 0.9 }, now, clock)).toBe('Cloudy');
-    const june = noon('2026-06-21');
-    expect(nightWords(outlook(scoreNight(june, 0, { lat: 65, lon: 25 }), null), june, clock)).toBe('Never dark');
+});
+
+describe('the best night', () => {
+  it('is the first of the best, and none when all are poor', () => {
+    expect(bestNight([made(1), made(10), made(10)], midday)).toBe(1);
+    expect(bestNight([made(5, 13), made(5)], midday)).toBe(1);
+    expect(bestNight([made(0), made(0.5)], midday)).toBeNull();
   });
 });

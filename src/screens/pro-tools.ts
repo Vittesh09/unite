@@ -6,6 +6,7 @@ import { bestViewing } from '../astro/night';
 import { h } from '../lib/dom';
 import { compassPoint, daysBetween, formatDay, formatTime, relativeDay } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
+import { distanceKm } from '../lib/cities';
 import { getState, placeLabel, update, type Sighting } from '../lib/store';
 import { moonNakshatra, NAKSHATRAS, type Nakshatra } from '../pro/nakshatra';
 import { optics, scoreNight, targetsFor } from '../pro/planner';
@@ -54,13 +55,6 @@ export const openStory = (s: Story) => openPanel(s.name,
   h('p', { class: 'story-hindi' }, s.hindi), h('p', { class: 'lead' }, s.story),
   h('button', { type: 'button', class: 'button button-line', onclick: () => showTonight(s.sky) }, `Find ${s.sky.replace(/ \(.*/, '')} in the sky`));
 
-function distanceKm(a: LatLon, b: LatLon) {
-  const r = Math.PI / 180;
-  const s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(s));
-}
-
-/** Well-known dark places, nearest first. */
 export const darkSpots = (from: LatLon) => darkPlaces.map((p) => ({ ...p, km: distanceKm(from, p) })).sort((a, b) => a.km - b.km);
 
 export function openDarkPlaces() {

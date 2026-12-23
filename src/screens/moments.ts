@@ -44,12 +44,12 @@ function blank(kind: Kind): Moment {
   const { words, style, sample } = KINDS[kind];
   return {
     id: `${Date.now()}`, kind, title: words, date: sample[0], time: sample[1], place: { lat: place.lat, lon: place.lon },
-    placeName: place.name || place.source === 'default' ? placeLabel(place) : 'From here', zone: Intl.DateTimeFormat().resolvedOptions().timeZone, style, names: false, parts: [],
+    placeName: placeLabel(place), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, style, names: false, parts: [],
   };
 }
 
 /** What each kind of night could look like, for the posters at the top of the page. */
-const example = (kind: Kind): Moment => { const m = blank(kind); return { ...m, timeSet: true, title: m.title || (kind === 'baby' ? '' : KINDS[kind].hint) }; };
+export const example = (kind: Kind): Moment => { const m = blank(kind); return { ...m, timeSet: true, title: m.title || (kind === 'baby' ? '' : KINDS[kind].hint) }; };
 
 /** The Moments tab: posters to swipe through, then your own, then what it costs to keep one. */
 export function momentsScreen() {
