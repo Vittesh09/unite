@@ -1,5 +1,6 @@
 import { nextSolarEclipse } from '../astro/solar-eclipse';
 import { bodyPassage, DAY_MS, moonInfo, nextPhases } from '../astro/ephemeris';
+import { tonightLine } from '../astro/tonight-line';
 import { noonBefore, planNight, type BodyTrack, type NightPlan } from '../astro/night';
 import { upcomingSkyEvents, type SkyEvent } from '../astro/sky-events';
 import { h, icon, iconButton } from '../lib/dom';
@@ -25,6 +26,8 @@ import { darkSpots, openDarkPlaces, openNakshatras, openPasses } from './pro-too
 import { openSettings } from './settings';
 
 const dayMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const longDay = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
@@ -37,11 +40,12 @@ export interface TonightActions {
 
 export function tonightScreen(actions: TonightActions) {
   const top = h('header', { class: 'top' });
-  const date = h('p', { class: 'hero-date' });
-  const phase = h('p', { class: 'hero-phase' });
-  const back = h('button', { type: 'button', class: 'link', hidden: true, onclick: () => moon.goTo(0) }, 'Back to tonight');
+  const date = h('span', {});
+  const back = h('button', { type: 'button', class: 'hero-back', hidden: true, onclick: () => moon.goTo(0) }, 'Tonight');
   const stage = h('div', { class: 'moon-stage' });
-  const answer = h('div', { class: 'answer', 'aria-live': 'polite' });
+  const line = h('h1', {});
+  const where = h('p', { class: 'hero-where' });
+  const answer = h('div', { class: 'answer' });
   // These rows stay in place while the night changes, so they keep where they were scrolled to.
   const nights = rail('Choose a night', [], 'nights');
   const nightsHead = h('div');
@@ -55,7 +59,7 @@ export function tonightScreen(actions: TonightActions) {
   const poster = h('button', { type: 'button', class: 'poster-entry', onclick: actions.showMoments }, h('span', { class: 'poster-stage' }, print),
     h('span', {}, h('strong', {}, 'Bring back a night'), h('span', {}, 'The sky when you met, married or were born')));
   const el = h('main', { class: 'screen tonight', 'aria-label': 'Tonight' }, top, stage,
-    h('div', { class: 'hero-line' }, date, phase, back), answer,
+    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where), answer,
     h('section', {}, poster), up, coming, quotesFooter());
 
   /** When, how dark and where: everything for choosing a night, one tap away from the page. */
@@ -76,10 +80,10 @@ export function tonightScreen(actions: TonightActions) {
   let later = 0;
   const moon = moonTime({
     onMove(at, offset) {
-      const { name, lit } = moonInfo(at);
-      date.textContent = label(Math.round(offset));
-      phase.textContent = `${name}, ${Math.round(lit * 100)}% lit`;
-      back.hidden = Math.round(offset) === 0;
+      const whole = Math.round(offset);
+      back.hidden = whole === 0;
+      // The day turns with the Moon. The sentence follows once it rests.
+      if (offset !== days) date.textContent = whole ? dayName.format(at) : 'Tonight';
     },
     onSettle(offset) {
       if (offset === days) return;
@@ -98,9 +102,14 @@ export function tonightScreen(actions: TonightActions) {
     // Tonight's score is free, and looking further ahead is part of Pro.
     const scored = night && (days === 0 || hasPro());
     const live = days === 0 && now > plan.start && now < plan.end;
+    const cloudy = scored && night.cloud != null && night.cloud > 0.7;
+    const said = tonightLine(now, days, getState().place, formatTime);
+    // Right now has its weekday. The evening ahead is Tonight, and any other night has its date.
+    const day = said.live || (!days && !said.time) ? longDay.format(now) : days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : 'Tonight';
+    date.textContent = said.time ? `${day}, ${formatTime(said.time)}` : day;
+    line.textContent = cloudy ? 'Clouds are in the way' : said.title;
+    where.textContent = cloudy ? '' : said.where;
     answer.replaceChildren(
-      h('h1', {}, scored && night.cloud != null && night.cloud > 0.7 ? 'Cloudy' : plan.headline),
-      h('p', { class: 'answer-when' }, plan.dark ? `Dark from ${formatTime(plan.dark.start)}` : 'Never fully dark'),
       h('button', {
         type: 'button', class: 'button button-primary button-wide',
         onclick: () => actions.openSky({ time: live ? null : plan.dark?.start ?? plan.sunset ?? plan.start }),
@@ -108,7 +117,9 @@ export function tonightScreen(actions: TonightActions) {
       h('button', { type: 'button', class: 'link', onclick: openPlan }, 'Plan your night'));
     const { rise, set } = moonPath;
     chosen.textContent = label(days);
+    const { name, lit } = plan.moon;
     facts.replaceChildren(
+      cell('Moon', `${name}, ${Math.round(lit * 100)}% lit`),
       cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'),
       cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'),
       cell('Star score', scored ? `${night.total} of 10` : 'Pro'),
@@ -234,6 +245,7 @@ export function tonightScreen(actions: TonightActions) {
     if (changed.has('alerts') || changed.has('bells')) renderComing();
     if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); }
   });
+  window.addEventListener('clock', reset);
   onOrbits(() => renderUp());
   // Keep up with the clock, unless the person is looking at another night.
   window.setInterval(() => {

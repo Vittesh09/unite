@@ -81,9 +81,14 @@ button.rail-item:active, .spot:active, .pick:active { background: var(--raised);
 .moon-needle { fill: var(--red-light); }
 .moon-stars { position: absolute; inset: -20%; width: 140%; height: 140%; pointer-events: none; }
 
-.hero-line { display: grid; justify-items: center; margin-top: 16px; text-align: center; }
-.hero-date { font-weight: 600; }
-.hero-phase { color: var(--haze); font-variant-numeric: lining-nums tabular-nums; }
+/* Words and buttons share the page's left edge. The Moon above is the only thing in the middle. */
+/* Always room for two lines, so nothing below moves as the nights go by. */
+.hero-line { --said: clamp(1.875rem, 9.4vw, 2.75rem); display: grid; align-content: start; justify-items: start; min-height: calc(36px + 2.16 * var(--said) + 6px + 1.65rem); margin-top: 12px; }
+.hero-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 32px; color: var(--haze); font-size: 1.125rem; font-variant-numeric: lining-nums tabular-nums; }
+.hero-back { position: relative; padding: 0 14px; border: 1px solid var(--line); border-radius: 17px; color: var(--moonlight); font-size: 1rem; font-weight: 500; line-height: 32px; }
+.hero-back::after { content: ''; position: absolute; inset: -8px -6px; }
+.hero-line h1 { margin-top: 4px; font-size: var(--said); font-weight: 200; line-height: 1.08; text-wrap: balance; }
+.hero-where { margin-top: 6px; color: var(--haze); font-size: 1.125rem; }
 .summary { margin-top: 10px; color: var(--haze); }
 
 
@@ -241,10 +246,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .event > .icon { width: 20px; color: var(--haze); }
 
 /* Tonight, below the Moon */
-.answer { display: grid; justify-items: center; margin-top: 10px; text-align: center; }
-.answer .button { margin-top: 20px; }
-.answer h1 { font-size: clamp(2.25rem, 11vw, 3.25rem); font-weight: 200; }
-.answer .trio { margin-top: 18px; }
+.answer { display: grid; justify-items: start; }
 .tonight .trio { text-align: center; }
 .trio-link { margin: -10px 0; padding: 10px 4px; line-height: 1.25; font-weight: 600; text-decoration: underline; text-decoration-color: var(--haze); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .pick { display: grid; justify-items: center; gap: 8px; width: 58px; padding: 10px 0; border-radius: 29px; line-height: 1.1; }
@@ -345,12 +347,9 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .tonight > section, .explore-body section, .missions section { margin-top: 88px; }
 .screen section h2 { font-size: 1.5rem; font-weight: 300; font-stretch: 118%; }
 .screen section > h2, .screen .section-head { margin-bottom: 20px; }
-.answer { margin-top: 10px; }
 .moon-time { width: min(90vw, 39dvh, 420px); }
-.answer h1 { font-size: clamp(2.5rem, 12.5vw, 3.5rem); }
-.answer-when { margin-top: 8px; color: var(--haze); font-size: 1.125rem; }
-.answer .button { margin-top: 22px; }
-.answer .link { margin-top: 4px; padding: 0 16px; }
+.answer .button { margin-top: 18px; }
+.answer .link { margin-top: 4px; }
 .plan-night { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .plan-night h2 { margin-bottom: 12px; }
 .plan-night .facts dd { font-weight: 600; }
@@ -365,9 +364,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 /* On a short screen the Moon gives up some room, so both buttons stay above the tabs. */
 @media (max-height: 700px) {
   .moon-time { width: min(90vw, 38dvh); }
-  .hero-line, .answer { margin-top: 8px; }
-  .answer h1 { font-size: 2.25rem; }
-  .answer-when { margin-top: 2px; }
+  .hero-line { --said: clamp(1.625rem, 8vw, 2rem); margin-top: 0; }
+  .hero-where { margin-top: 2px; }
   .answer .button { margin-top: 14px; }
   .answer .link { margin-top: 0; }
 }
@@ -444,7 +442,6 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .moments > .button { margin-top: 24px; }
 .moments > section { margin-top: 72px; }
 .moments .facts { margin-top: 12px; }
-@media (max-width: 359px) { .tab-bar button { min-width: 92px; padding: 0 8px; gap: 6px; font-size: 0.9375rem; } }
 @media (prefers-reduced-motion: reduce) { .sample { transition: none; } }
 .tonight > .answer + section { margin-top: 52px; }
 

@@ -51,6 +51,7 @@ class HostViewController: UIViewController {
 class AppViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScreenGuardPlugin())
+        bridge?.registerPluginInstance(AppSettingsPlugin())
     }
 }
 
@@ -72,5 +73,18 @@ class ScreenGuardPlugin: CAPPlugin, CAPBridgedPlugin {
             (self.bridge?.viewController?.parent as? HostViewController)?.guardScreen(on)
             call.resolve()
         }
+    }
+}
+
+/// The 12 or 24-hour clock chosen in the phone's settings, which a web page can't see.
+@objc(AppSettingsPlugin)
+class AppSettingsPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "AppSettingsPlugin"
+    let jsName = "AppSettings"
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "clock", returnType: CAPPluginReturnPromise)]
+
+    @objc func clock(_ call: CAPPluginCall) {
+        let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: Locale.current) ?? ""
+        call.resolve(["hours": pattern.contains("a") ? 12 : 24])
     }
 }
