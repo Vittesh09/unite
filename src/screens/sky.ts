@@ -14,7 +14,6 @@ import { Pointing } from '../sky/pointing';
 import { SkyView } from '../sky/sky-view';
 import { FREE_STOPS, hush, noteFor, planWalk, say } from '../sky/walk';
 import { hasPro, showPlans, withPro } from '../pro/access';
-import { rail } from '../ui/rail';
 import { objectArt } from '../ui/object-art';
 import { timeRuler } from '../ui/time-ruler';
 import { toast } from '../ui/toast';
@@ -23,8 +22,8 @@ import { keepNight } from './moments';
 import { openLog, openTelescope } from './pro-tools';
 
 const LAYERS: [keyof Layers, string][] = [
-  ['figures', 'Figures'], ['lines', 'Lines'], ['milkyway', 'Milky Way'], ['atmosphere', 'Daylight'], ['ground', 'Ground'],
-  ['dsos', 'Galaxies'], ['satellites', 'Satellites'], ['grid', 'Grid'], ['hindi', 'Hindi'],
+  ['lines', 'Constellation lines'], ['figures', 'Constellation figures'], ['hindi', 'Hindi names'], ['milkyway', 'Milky Way'], ['dsos', 'Galaxies'],
+  ['satellites', 'Satellites'], ['atmosphere', 'Daylight'], ['ground', 'Ground'], ['grid', 'Grid'],
 ];
 const WIDE_FOV = 75;
 const FIND_FOV: Record<SkyObject['kind'], number> = { body: 50, star: 50, constellation: 80, 'deep-sky': 30, satellite: 65, point: 65 };
@@ -36,28 +35,32 @@ export interface SkyOptions { time?: Date | null; target?: SkyObject | null; /**
 export function skyScreen(onExit: () => void) {
   const timeText = h('strong');
   const headingText = h('span');
-  const timeButton = h('button', { type: 'button', class: 'sky-time glass', 'aria-label': 'Change time', onclick: () => openSheet('time') }, timeText, headingText);
+  const backToNow = h('span', { class: 'sky-back', hidden: true }, 'Back to now');
+  /** Shows the time. A tap chooses another, or comes back to now from one. */
+  const timeButton = h('button', { type: 'button', class: 'sky-time', onclick: () => {
+    if (!getState().time) { openSheet('time'); return; }
+    stopPlaying?.();
+    update({ time: null });
+    refreshHud();
+  } }, timeText, headingText, backToNow);
   const reticle = h('button', { type: 'button', class: 'reticle', hidden: true });
   const card = h('section', { class: 'object-card glass', hidden: true, 'aria-live': 'polite' });
-  const sheet = h('section', { class: 'sheet glass', hidden: true });
+  const sheet = h('section', { class: 'sheet glass', hidden: true, role: 'dialog', tabindex: '-1' });
   const tonightButton = h('button', { type: 'button', class: 'button sky-prompt', hidden: true });
-  const nowButton = h('button', { type: 'button', class: 'sky-now glass', hidden: true, onclick: () => update({ time: null }) }, 'Now');
   const followButton = h('button', { type: 'button', class: 'button sky-prompt', hidden: true, onclick: () => void follow() }, icon('point'), 'Follow my phone');
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Worth finding' });
   const guideArrow = h('span', { class: 'guide-arrow' }, icon('up'));
   const guideText = h('strong');
   const guide = h('div', { class: 'guide', hidden: true, role: 'status' }, guideArrow, guideText);
   const welcome = h('section', { class: 'welcome glass', hidden: true, 'aria-label': 'How Astro Walk works' });
   const tool = (name: IconName, label: string, onclick: () => void) =>
     h('button', { type: 'button', class: 'tool', onclick }, icon(name), h('span', {}, label));
-  const toolbar = h('div', { class: 'toolbar glass', role: 'toolbar', 'aria-label': 'Sky tools' },
-    tool('search', 'Find', () => openSheet('search')),
+  const toolbar = h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Sky tools' },
     tool('time', 'Time', () => openSheet('time')), tool('layers', 'View', () => openSheet('layers')));
   const stage = h('div', { class: 'sky-stage' });
   const el = h('main', { class: 'sky', hidden: true, 'aria-label': 'Astro Walk' },
     stage, reticle, guide,
-    h('header', { class: 'sky-top' }, iconButton('back', 'Leave Astro Walk', onExit, 'glass'), timeButton, h('span', { class: 'sky-top-side' }, nowButton)),
-    h('div', { class: 'sky-bottom' }, followButton, tonightButton, card, chips, toolbar, sheet), welcome);
+    h('header', { class: 'sky-top' }, iconButton('back', 'Leave Astro Walk', onExit), timeButton, iconButton('search', 'Find', () => openSheet('search'))),
+    h('div', { class: 'sky-bottom' }, followButton, tonightButton, card, toolbar, sheet), welcome);
 
   let view: SkyView | null = null;
   let selected: SkyObject | null = null;
@@ -71,11 +74,11 @@ export function skyScreen(onExit: () => void) {
   let canFollow = typeof DeviceOrientationEvent !== 'undefined' && navigator.maxTouchPoints > 0;
   /** Set while the phone is followed without being asked, when failing quietly is kinder. */
   let quiet = false;
-  let chipsFor = '';
   let hudTimer = 0;
   let playFrame = 0;
   let walk: { stops: SkyObject[]; at: number } | null = null;
   let onTime: ((date: Date) => void) | null = null;
+  let stopPlaying: (() => void) | null = null;
 
   const pointing = new Pointing(
     (direction) => { view?.aim(direction); paintGuide(direction); },
@@ -118,19 +121,17 @@ export function skyScreen(onExit: () => void) {
     if (!view) return;
     const date = skyTime();
     const days = daysBetween(new Date(), date);
-    const { time, place } = getState();
-    const facing = `facing ${compassPoint(view.camera.az)}`;
-    headingText.textContent = `${!time ? 'Now' : !days ? 'Today' : days === 1 ? 'Tomorrow' : formatDay(date)}, ${facing}`;
-    nowButton.hidden = !time;
-    const key = `${Math.floor(date.getTime() / 120_000)} ${place.lat} ${place.lon}`;
-    if (key !== chipsFor && !playFrame) { chipsFor = key; paintChips(date); }
+    const { time } = getState();
+    const line = `${!time ? 'Now' : !days ? 'Today' : days === 1 ? 'Tomorrow' : formatDay(date)}, facing ${compassPoint(view.camera.az)}`;
     if (!time) refreshScene();
+    if (headingText.textContent !== line) headingText.textContent = line;
+    backToNow.hidden = !time;
+    const name = `${timeText.textContent}, ${line}. ${time ? 'Back to now' : 'Choose a time'}`;
+    const { left, bottom, width } = timeButton.getBoundingClientRect();
+    view.keepClear = { x: left, y: 0, w: width, h: bottom };
+    if (timeButton.getAttribute('aria-label') !== name) timeButton.setAttribute('aria-label', name);
     if (selected && !card.hidden) paintCardFacts(selected);
     paintControls();
-    tonightButton.hidden = !!playFrame || !card.hidden || !sheet.hidden || !welcome.hidden || !getState().layers.atmosphere
-      || sunAltitude(date, getState().place) < -5;
-    // One suggestion at a time: a sky with stars in it comes first.
-    if (!tonightButton.hidden) followButton.hidden = true;
     if (!pointing.active || selected) return;
     const next = view.pick({ x: view.camera.width / 2, y: view.camera.height / 2 }, 46);
     if (next?.name === aimed?.name) return;
@@ -149,19 +150,10 @@ export function skyScreen(onExit: () => void) {
   /** Shows only what makes sense right now, so there is never more than one thing asking to be tapped. */
   function paintControls() {
     const busy = !card.hidden || !sheet.hidden || !welcome.hidden;
-    chips.hidden = busy || !chips.childElementCount;
     toolbar.hidden = busy;
-    followButton.hidden = busy || !canFollow || pointing.active;
-  }
-
-  function paintChips(date: Date) {
-    const stops = planWalk(date, getState().place).length;
-    const start = stops > 2 ? h('button', { type: 'button', class: 'chip chip-walk glass', onclick: startWalk },
-      h('span', { class: 'art art-plain' }, icon('sky')), h('span', {}, h('strong', {}, 'Take the walk'), h('small', {}, `${stops} stops`))) : null;
-    chips.replaceChildren(...(start ? [start] : []), ...worthFinding(date, getState().place).map(({ object, az, alt }) =>
-      h('button', { type: 'button', class: 'chip glass', onclick: () => select(object, true) },
-        objectArt(object) ?? h('span', { class: 'art art-plain' }, icon(object.kind === 'constellation' ? 'lines' : object.norad ? 'satellites' : 'dsos')),
-        h('span', {}, h('strong', {}, object.name.replace(/ \(.*/, '').replace('International Space Station', 'Space Station')), h('small', {}, alt > 75 ? 'overhead' : compassPoint(az))))));
+    // One suggestion at a time: a sky with stars in it comes first.
+    tonightButton.hidden = busy || !!playFrame || !getState().layers.atmosphere || sunAltitude(skyTime(), getState().place) < -5;
+    followButton.hidden = busy || !tonightButton.hidden || !canFollow || pointing.active;
   }
 
   function setPlaying(on: boolean) {
@@ -228,7 +220,7 @@ export function skyScreen(onExit: () => void) {
     welcome.replaceChildren(
       h('h2', {}, 'Hold your phone up to the sky'),
       h('p', {}, 'The screen shows what’s in that direction, and moves as you do.'),
-      h('p', {}, 'Pick something at the bottom and an arrow leads you to it.'),
+      h('p', {}, 'To find something, tap the search icon at the top. An arrow leads you to it.'),
       h('button', { type: 'button', class: 'button button-primary', onclick: () => done(true) }, 'Start'),
       h('button', { type: 'button', class: 'link', onclick: () => done(false) }, 'Look around by hand'));
     welcome.hidden = false;
@@ -283,7 +275,7 @@ export function skyScreen(onExit: () => void) {
       : up && canFollow && !pointing.active && object.name !== 'Sun'
         ? h('button', { type: 'button', class: 'button button-primary', onclick: () => void follow() }, icon('point'), 'Guide me to it') : null;
     const zoom = close ? h('button', {
-      type: 'button', class: `button ${main ? 'is-small' : 'button-primary'}`, 'aria-label': zoomed ? 'Zoom out' : 'Zoom in',
+      type: 'button', class: main ? 'plain' : 'button button-primary',
       onclick: () => {
         zoomed = !zoomed;
         // A hand-held phone is too shaky for a close-up.
@@ -292,21 +284,28 @@ export function skyScreen(onExit: () => void) {
         view!.flyTo(object, zoomed ? close : FIND_FOV[object.kind]);
         paintActions(object, up);
       },
-    }, icon(zoomed ? 'zoomOut' : 'zoomIn'), main ? null : zoomed ? 'Zoom out' : 'Zoom in') : null;
-    actions.replaceChildren(...[main, zoom, h('button', { type: 'button', class: 'button', onclick: () => openObjectDetail(object) }, 'Details')].filter((b): b is HTMLButtonElement => !!b));
+    }, zoomed ? 'Zoom out' : 'Zoom in') : null;
+    const lead = main ?? zoom;
+    const more = h('button', { type: 'button', class: lead ? 'plain' : 'button button-primary', onclick: () => openObjectDetail(object) }, 'Details');
+    const quietly = [more, zoom].filter((b): b is HTMLButtonElement => !!b && b !== lead && (b !== more || !!lead));
+    actions.replaceChildren(lead ?? more, ...(quietly.length || object.name !== 'Sun' ? [h('div', { class: 'object-more' }, quietly, object.name === 'Sun' ? null : seenButton(object))] : []));
   }
 
   /** One tap adds it to the log, and another takes it out again. */
   function seenButton(object: SkyObject) {
     const today = () => getState().log.find((s) => s.object === object.name && !daysBetween(new Date(s.date), new Date()));
-    const button = h('button', { type: 'button', class: 'seen', onclick: () => {
+    const button = h('button', { type: 'button', class: 'plain', onclick: () => {
       const entry = today();
       const { log, place } = getState();
       update({ log: entry ? log.filter((s) => s !== entry) : [{ id: crypto.randomUUID(), date: new Date().toISOString(), object: object.name, place: placeLabel(place), notes: '' }, ...log] });
       paint();
       toast(entry ? 'Taken out of your sightings' : 'Added to your sightings');
-    } }, icon('check'), 'Seen');
-    const paint = () => button.setAttribute('aria-pressed', String(!!today()));
+    } });
+    const paint = () => {
+      const on = !!today();
+      button.replaceChildren(...(on ? [icon('check'), 'Seen'] : ['Seen it?']));
+      button.setAttribute('aria-pressed', String(on));
+    };
     paint();
     return button;
   }
@@ -366,8 +365,8 @@ export function skyScreen(onExit: () => void) {
         h('div', { class: 'object-text' }, h('h2', { class: 'walk-name' }, spoken(object))), aloud, iconButton('close', 'End the walk', clearSelection)),
       facts, h('p', { class: 'walk-note' }, noteFor(object)),
       h('div', { class: 'object-actions' },
-        canFollow && !pointing.active ? h('button', { type: 'button', class: 'button button-line', onclick: () => void follow() }, 'Use my phone') : null,
-        h('button', { type: 'button', class: 'button button-primary', onclick: nextStop }, last ? 'Finish' : 'Next stop')));
+        h('button', { type: 'button', class: 'button button-primary', onclick: nextStop }, last ? 'Finish' : 'Next stop'),
+        canFollow && !pointing.active ? h('div', { class: 'object-more' }, h('button', { type: 'button', class: 'plain', onclick: () => void follow() }, 'Use my phone')) : null));
     // By hand the sky has already travelled there, so there is no moment of finding to wait for.
     if (!pointing.active) say(`${spoken(object)}. ${noteFor(object) ?? ''}`);
   }
@@ -390,7 +389,6 @@ export function skyScreen(onExit: () => void) {
       card.hidden = false;
       releaseCard = pushBack(clearSelection);
     }
-    tonightButton.hidden = true;
     paintControls();
   }
 
@@ -404,7 +402,7 @@ export function skyScreen(onExit: () => void) {
     card.replaceChildren(
       h('div', { class: 'object-main' }, objectArt(object),
         h('div', { class: 'object-text' }, h('h2', {}, object.name), h('p', {}, describe(object))),
-        object.name === 'Sun' ? null : seenButton(object), iconButton('close', 'Close', clearSelection)),
+        iconButton('close', 'Close', clearSelection)),
       facts, warning, actions);
   }
 
@@ -428,6 +426,7 @@ export function skyScreen(onExit: () => void) {
     releaseSheet();
     releaseSheet = () => {};
     onTime = null;
+    stopPlaying = null;
     setPlaying(false);
     sheet.hidden = true;
     paintControls();
@@ -443,9 +442,9 @@ export function skyScreen(onExit: () => void) {
     sheet.replaceChildren(h('header', { class: 'sheet-head' }, h('h2', {}, title), iconButton('close', 'Close', closeSheet)), body);
     sheet.hidden = false;
     paintControls();
-    tonightButton.hidden = true;
     releaseSheet = pushBack(closeSheet);
-    sheet.querySelector<HTMLElement>('input[type=search]')?.focus();
+    // The list comes first. The keyboard waits until someone wants to type.
+    sheet.focus({ preventScroll: true });
   }
 
   function searchSheet(): [string, HTMLElement] {
@@ -453,19 +452,32 @@ export function skyScreen(onExit: () => void) {
     const { place } = getState();
     const where = (object: SkyObject) => {
       const { alt, az } = directionOf(object, skyTime(), place);
-      return alt > 0 ? `Up in the ${compassPoint(az)}` : 'Below horizon';
+      return alt > 75 ? 'overhead' : alt > 0 ? compassPoint(az) : 'below horizon';
     };
-    const show = (objects: SkyObject[], query: string) => results.replaceChildren(...(objects.length
-      ? objects.map((object) => h('li', {}, h('button', { type: 'button', onclick: () => select(object, true) },
-        objectArt(object) ?? h('span', { class: 'art art-plain' }, icon(object.kind === 'constellation' ? 'lines' : object.kind === 'satellite' ? 'satellites' : 'dsos')),
-        h('span', {}, object.name, h('small', {}, object.type)), h('small', { class: 'result-where' }, where(object)))))
-      : [h('li', { class: 'no-results' }, `Nothing called “${query}”. Try a planet, a bright star or a constellation.`)]));
+    const row = (object: SkyObject) => h('li', {}, h('button', { type: 'button', onclick: () => select(object, true) },
+      objectArt(object) ?? h('span', { class: 'art art-plain' }, icon(object.kind === 'constellation' ? 'lines' : object.kind === 'satellite' ? 'satellites' : 'dsos')),
+      h('span', {}, object.name.replace('International Space Station', 'Space Station'), object.type === object.name ? null : h('small', {}, object.type)), h('small', { class: 'result-where' }, where(object))));
+    /** Before anything is typed: the walk, and what is up. */
+    const suggest = () => {
+      const stops = planWalk(skyTime(), place).length;
+      const up = worthFinding(skyTime(), place, 12).map(({ object }) => object);
+      results.replaceChildren(...[
+        stops > 2 ? h('li', {}, h('button', { type: 'button', class: 'result-walk', onclick: () => { closeSheet(); startWalk(); } },
+          h('span', { class: 'art art-plain' }, icon('sky')), h('span', {}, 'Guided walk'), h('small', { class: 'result-where' }, `${stops} stops`))) : null,
+        h('li', { class: 'results-head' }, h('h3', {}, up.length ? 'Up now' : 'Sun, Moon and planets')),
+        ...(up.length ? up : bodies).map(row)].filter((li): li is HTMLLIElement => !!li));
+    };
+    const show = (query: string) => {
+      if (!query) { suggest(); return; }
+      const found = search(query);
+      results.replaceChildren(...(found.length ? found.map(row) : [h('li', { class: 'no-results' }, `Nothing called “${query}”. Try a planet, a bright star or a constellation.`)]));
+    };
     const input = h('input', {
-      type: 'search', placeholder: 'Planet, star, constellation or M42', 'aria-label': 'Search the sky',
+      type: 'search', placeholder: 'Planet, star or constellation', 'aria-label': 'Search the sky',
       autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search',
-      oninput: () => show(input.value.trim() ? search(input.value) : bodies, input.value.trim()),
+      oninput: () => show(input.value.trim()),
     });
-    show(bodies, '');
+    suggest();
     return ['Find', h('form', {
       onsubmit: (event: Event) => {
         event.preventDefault();
@@ -475,75 +487,75 @@ export function skyScreen(onExit: () => void) {
     }, input, results)];
   }
 
-  function cameraTile() {
-    const button = h('button', {
-      type: 'button', class: 'tile', 'aria-pressed': String(!!view?.cameraOn),
-      onclick: async () => {
-        const sky = engine();
-        if (sky.cameraOn) sky.closeCamera();
-        else {
-          try {
-            await sky.openCamera();
-            // Names only line up with the real sky at the real time.
-            update({ time: null });
-            closeSheet();
-            if (canFollow && !pointing.active) void follow(true);
-          } catch { toast('The camera isn’t available. Allow it for Unite in your phone’s settings.'); }
-        }
-        button.setAttribute('aria-pressed', String(sky.cameraOn));
-      },
-    }, icon('camera'), h('span', {}, 'Camera'));
-    return button;
+  /** A line that is ticked when it is on. */
+  function choice(label: string, isOn: () => boolean, set: (on: boolean) => void | Promise<void>) {
+    const button = h('button', { type: 'button', role: 'switch', class: 'view-row', onclick: async () => { await set(!isOn()); paint(); } }, h('span', {}, label), icon('check'));
+    const paint = () => button.setAttribute('aria-checked', String(isOn()));
+    paint();
+    return h('li', {}, button);
+  }
+
+  async function setCamera(on: boolean) {
+    const sky = engine();
+    if (!on) { sky.closeCamera(); return; }
+    try {
+      await sky.openCamera();
+      // Names only line up with the real sky at the real time.
+      update({ time: null });
+      closeSheet();
+      if (canFollow && !pointing.active) void follow(true);
+    } catch { toast('The camera isn’t available. Allow it for Unite in your phone’s settings.'); }
   }
 
   function layersSheet(): [string, HTMLElement] {
-    const tile = (name: IconName, label: string, isOn: () => boolean, set: (on: boolean) => void) => {
-      const button = h('button', {
-        type: 'button', class: 'tile', 'aria-pressed': String(isOn()),
-        onclick: () => { set(!isOn()); button.setAttribute('aria-pressed', String(isOn())); },
-      }, icon(name), h('span', {}, label));
-      return button;
-    };
-    const extra = (name: IconName, label: string, open: () => void) => h('button', { type: 'button', class: 'extra', onclick: open }, icon(name), label);
+    const link = (label: string, open: () => void) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, h('span', {}, label), icon('next')));
     return ['View', h('div', { class: 'view-sheet' },
-      rail('What to show', [cameraTile(), tile('night', 'Red light', () => getState().nightMode, (on) => update({ nightMode: on })),
-        LAYERS.map(([key, label]) => tile(key, label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))], 'tiles'),
-      rail('More', [
-        extra('star', 'Keep this night', () => keepNight(skyTime())),
-        extra('book', 'Sightings', openLog),
-        extra('scope', 'Telescope', () => withPro('Plan a night with your telescope', openTelescope)),
-      ], 'extras'))];
+      h('ul', {},
+        choice('Camera', () => !!view?.cameraOn, setCamera),
+        choice('Red light', () => getState().nightMode, (on) => update({ nightMode: on }))),
+      h('h3', {}, 'In the sky'),
+      h('ul', {}, LAYERS.map(([key, label]) => choice(label, () => getState().layers[key], (on) => update({ layers: { ...getState().layers, [key]: on } })))),
+      h('h3', {}, 'Your nights'),
+      h('ul', {},
+        link('Keep this night', () => keepNight(skyTime())),
+        link('Sightings', openLog),
+        link('Telescope', () => withPro('Plan a night with your telescope', openTelescope))))];
   }
 
   function timeSheet(): [string, HTMLElement] {
-    const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-    const picker = h('input', { type: 'datetime-local', 'aria-label': 'Date and time' });
-    const ruler = timeRuler(getState().place, (time) => { stopPlaying(); update({ time }); });
-    const play = iconButton('play', 'Play the night', () => {
-      setPlaying(!playFrame);
-      paintPlay();
-    }, 'play');
-    const paintPlay = () => {
-      play.replaceChildren(icon(playFrame ? 'pause' : 'play'));
-      play.setAttribute('aria-label', playFrame ? 'Pause' : 'Play the night');
+    const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString();
+    const clock = h('input', { type: 'time', 'aria-label': 'Time' });
+    const day = h('input', { type: 'date', 'aria-label': 'Date' });
+    const halt = () => { setPlaying(false); paintPlay(); };
+    stopPlaying = halt;
+    const ruler = timeRuler(getState().place, (time) => { halt(); update({ time }); });
+    const play = h('button', { type: 'button', class: 'plain play', onclick: () => { setPlaying(!playFrame); paintPlay(); } });
+    const paintPlay = () => play.replaceChildren(icon(playFrame ? 'pause' : 'play'), playFrame ? 'Pause' : 'Play');
+    paintPlay();
+    const step = (by: number, label: string) => h('button', { type: 'button', class: 'plain', 'aria-label': label, onclick: () => {
+      const time = new Date(skyTime());
+      time.setDate(time.getDate() + by);
+      update({ time });
+    } }, by < 0 ? icon('back') : null, 'Day', by > 0 ? icon('next') : null);
+    const pick = () => {
+      const date = new Date(`${day.value}T${clock.value}`);
+      if (Number.isNaN(date.getTime())) return;
+      halt();
+      update({ time: date });
     };
-    const stopPlaying = () => { setPlaying(false); paintPlay(); };
-    const day = (by: number) => h('button', {
-      type: 'button', class: 'button', onclick: () => { const time = new Date(skyTime()); time.setDate(time.getDate() + by); update({ time }); },
-    }, by < 0 ? 'Day before' : 'Day after');
-    picker.onchange = () => {
-      const date = new Date(picker.value);
-      if (!Number.isNaN(date.getTime())) { stopPlaying(); update({ time: date }); }
-    };
+    clock.onchange = pick;
+    day.onchange = pick;
     onTime = (date) => {
       ruler.set(date);
-      if (document.activeElement !== picker) picker.value = local(date);
+      const [on, at] = [local(date).slice(0, 10), local(date).slice(11, 16)];
+      if (document.activeElement !== clock) clock.value = at;
+      if (document.activeElement !== day) day.value = on;
     };
     onTime(skyTime());
     return ['Time', h('div', { class: 'time-sheet' },
+      h('div', { class: 'time-exact' }, clock, day),
       ruler.el,
-      h('div', { class: 'time-row' }, day(-1), play, day(1)),
-      h('div', { class: 'time-row' }, picker, h('button', { type: 'button', class: 'button', onclick: () => { stopPlaying(); update({ time: null }); } }, 'Now')))];
+      h('div', { class: 'time-row' }, step(-1, 'Day before'), play, step(1, 'Day after')))];
   }
 
   subscribe((state, changed) => {
@@ -566,7 +578,7 @@ export function skyScreen(onExit: () => void) {
         const night = plan.dark?.start ?? plan.sunset;
         if (night && night > new Date()) {
           update({ time: night });
-          toast('It’s still light, so this is tonight’s sky. Tap Now for the sky as it is.');
+          toast('It’s still light, so this is tonight’s sky.');
         }
       } else if (time !== undefined) update({ time });
       if (canFollow && !target) {

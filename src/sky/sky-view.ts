@@ -79,6 +79,8 @@ export class SkyView {
   private running = 0;
   private dirty = true;
   private lastFrame = 0;
+  /** Where the page has words of its own, so no name is written under them. */
+  keepClear = { x: 0, y: 0, w: 0, h: 0 };
   private lastPaint = 0;
   private flight: Flight | null = null;
   private glide = { az: 0, alt: 0 };
@@ -696,8 +698,8 @@ export class SkyView {
       ink.letterSpacing = label.letterSpacing ?? '0px';
       const w = ink.measureText(label.text).width;
       const box = { x: label.dx ? label.at.x + label.dx : label.at.x - w / 2, y: label.at.y - 10, w, h: 20 };
-      const clash = taken.some((t) => box.x < t.x + t.w + 6 && t.x < box.x + box.w + 6 && box.y < t.y + t.h + 1 && t.y < box.y + box.h + 1);
-      if (clash && !label.force) continue;
+      const over = (t: typeof box) => box.x < t.x + t.w + 6 && t.x < box.x + box.w + 6 && box.y < t.y + t.h + 1 && t.y < box.y + box.h + 1;
+      if (over(this.keepClear) || (!label.force && taken.some(over))) continue;
       taken.push(box);
       if (label.object) this.tapTargets.push({ ...box, object: label.object });
       ink.globalAlpha = label.alpha ?? 1;
