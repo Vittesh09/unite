@@ -1,4 +1,4 @@
-.sky { position: fixed; inset: 0; overflow: hidden; background: #000; }
+.sky { position: fixed; z-index: 30; inset: 0; overflow: hidden; background: #000; }
 .sky-stage, .sky-view, .sky-view > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky-canvas { display: block; touch-action: none; outline-offset: -3px; }
 .sky-labels { pointer-events: none; }

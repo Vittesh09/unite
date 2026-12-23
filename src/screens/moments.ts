@@ -23,11 +23,19 @@ const HERE = 'Where I am now';
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+/** Posters are drawn one at a time with a breath between, so a page full of them never holds up a tap. */
+let queue = Promise.resolve();
+const inTurn = (draw: () => Promise<unknown>) => {
+  const mine = queue.then(() => new Promise((resolve) => { setTimeout(resolve, 40); })).then(draw);
+  queue = mine.then(() => {}, () => {});
+  return mine;
+};
+
 /** The sky alone, as a small round picture. */
 function disc(moment: Moment) {
   const canvas = h('canvas', { class: 'moment-disc', 'aria-hidden': 'true', width: 168, height: 168 });
   const whole = h('canvas');
-  void drawPoster(whole, 210, { ...asPoster(moment), title: '' }).then(() => canvas.getContext('2d')!.drawImage(whole, 21, 21, 168, 168, 0, 0, 168, 168)).catch(() => {});
+  void inTurn(() => drawPoster(whole, 210, { ...asPoster(moment), title: '' })).then(() => canvas.getContext('2d')!.drawImage(whole, 21, 21, 168, 168, 0, 0, 168, 168)).catch(() => {});
   return canvas;
 }
 
@@ -85,16 +93,22 @@ export function momentsScreen() {
     if (changed.has('pro') || changed.has('giftUsed') || changed.has('reviewUntil')) paintCosts();
   });
 
+  /** Once Unite is quiet, or when someone gets here first. */
+  function prepare() {
+    if (drawn) return;
+    drawn = true;
+    paintCosts();
+    void Promise.all(posters.map(({ canvas }, i) => inTurn(() => drawPoster(canvas, 640, asPoster(example(kinds[i])))))).catch(() => { drawn = false; });
+    paintYours();
+  }
+  let priced = false;
   return {
-    el,
-    /** The posters wait until someone comes to see them. */
+    el, prepare,
     enter() {
-      if (drawn) return;
-      drawn = true;
-      paintYours();
-      paintCosts();
+      prepare();
+      if (priced) return;
+      priced = true;
       void storePrices().then((found) => { if (found.size) paintCosts(found); });
-      void (async () => { for (const [i, { canvas }] of posters.entries()) await drawPoster(canvas, 640, asPoster(example(kinds[i]))); })().catch(() => { drawn = false; });
     },
   };
 }

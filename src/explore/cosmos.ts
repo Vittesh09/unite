@@ -79,7 +79,7 @@ export class Cosmos {
   private touched = false;
   private cut = 0;
   private open = false;
-  private running = false;
+  private running = 0;
   private last = 0;
   private calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -149,11 +149,13 @@ export class Cosmos {
 
   start() {
     if (this.running) return;
-    this.running = true;
     this.last = performance.now();
-    requestAnimationFrame(this.frame);
+    this.running = requestAnimationFrame(this.frame);
   }
-  stop() { this.running = false; }
+  stop() {
+    cancelAnimationFrame(this.running);
+    this.running = 0;
+  }
 
   private turnBy(dx: number, dy: number) {
     this.touched = true;
@@ -188,8 +190,7 @@ export class Cosmos {
   }
 
   private frame = (now: number) => {
-    if (!this.running) return;
-    requestAnimationFrame(this.frame);
+    this.running = requestAnimationFrame(this.frame);
     const seconds = Math.min(0.05, Math.max(0, now - this.last) / 1000);
     const since = Math.min(0.3, (now - this.last) / 1000);
     this.last = now;
