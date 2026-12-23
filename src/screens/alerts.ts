@@ -19,7 +19,7 @@ const LEVELS: [Priority, string, string][] = [
 ];
 
 const settingsButton = () => (Capacitor.isNativePlatform()
-  ? h('button', { type: 'button', class: 'button button-line', onclick: openPhoneSettings }, 'Open phone settings') : null);
+  ? h('button', { type: 'button', class: 'button button-line', onclick: () => openPhoneSettings() }, 'Open phone settings') : null);
 
 /** A pass seen from one city can be below the horizon in the next, so this comes before the first notification. */
 function askPlace(then: () => void) {

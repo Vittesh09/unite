@@ -17,9 +17,10 @@ export function openTray(title: string, ...content: Child[]) {
     h('div', { class: 'tray-body' }, content));
   const layer = h('div', { class: 'tray-layer' }, shade, tray);
   let open = true;
-  const close = () => {
+  const close = Object.assign(() => {
     if (!open) return;
     open = false;
+    close.onclose?.();
     release();
     tray.style.transition = shade.style.transition = '';
     tray.style.transform = shade.style.opacity = '';
@@ -27,7 +28,7 @@ export function openTray(title: string, ...content: Child[]) {
     layer.classList.add('is-leaving');
     window.setTimeout(() => layer.remove(), LEAVE_MS);
     returnFocus?.focus?.({ preventScroll: true });
-  };
+  }, { onclose: undefined as (() => void) | undefined });
   const release = pushBack(close);
   shade.addEventListener('click', close);
   followFinger(tray, shade, close);

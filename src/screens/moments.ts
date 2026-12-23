@@ -351,7 +351,7 @@ function openMoment(moment: Moment) {
   const close = openPanel(KINDS[m.kind].name,
     h('div', { class: 'moment-page' }, when,
       h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note,
-        h('button', { type: 'button', class: 'link', onclick: () => void playRewind(m).then(() => guardScreen(!has('print'))) }, 'Watch it again')),
+        h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m).then(() => guardScreen(!has('print'))) }, icon('replay'), 'Replay')),
       deal,
       night,
       h('section', {}, h('h2', {}, 'Change it'),

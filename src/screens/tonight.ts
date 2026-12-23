@@ -10,7 +10,7 @@ import { hasPro, withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
-import { outlooks, type Outlook } from '../pro/outlook';
+import { nightWords, outlooks, type Outlook } from '../pro/outlook';
 import { drawPoster } from '../pro/poster';
 import { findPasses } from '../space/orbits';
 import { ISS, onOrbits, orbit, satelliteById } from '../space/satellites';
@@ -22,6 +22,7 @@ import { rail, railItem, sectionHead } from '../ui/rail';
 import { openAlerts } from './alerts';
 import { openEclipse } from './eclipse';
 import { eventArt } from './events';
+import { openPlace } from './place';
 import { darkSpots, openDarkPlaces, openNakshatras, openPasses } from './pro-tools';
 import { openSettings } from './settings';
 
@@ -29,6 +30,7 @@ const dayMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'sh
 const longDay = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
 const dayName = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 export interface TonightActions {
@@ -45,12 +47,12 @@ export function tonightScreen(actions: TonightActions) {
   const stage = h('div', { class: 'moon-stage' });
   const line = h('h1', {});
   const where = h('p', { class: 'hero-where' });
-  const answer = h('div', { class: 'answer' });
   // These rows stay in place while the night changes, so they keep where they were scrolled to.
   const nights = rail('Choose a night', [], 'nights');
   const nightsHead = h('div');
   const phases = rail('Jump to a phase', [], 'phases');
   const up = h('section');
+  const best = rail('Best nights for stars', [], 'best-nights');
   const coming = h('section');
   const darker = h('section');
   const facts = h('dl', { class: 'facts' });
@@ -59,11 +61,11 @@ export function tonightScreen(actions: TonightActions) {
   const poster = h('button', { type: 'button', class: 'poster-entry', onclick: actions.showMoments }, h('span', { class: 'poster-stage' }, print),
     h('span', {}, h('strong', {}, 'Bring back a night'), h('span', {}, 'The sky when you met, married or were born')));
   const el = h('main', { class: 'screen tonight', 'aria-label': 'Tonight' }, top, stage,
-    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where), answer,
-    h('section', {}, poster), up, coming, quotesFooter());
+    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where),
+    h('section', {}, poster), up, h('section', {}, sectionHead('Best nights for stars'), best), coming, quotesFooter());
 
-  /** When, how dark and where: everything for choosing a night, one tap away from the page. */
-  const openPlan = () => openPanel('Plan your night',
+  /** When, how dark and where: everything about a night and the ones around it. */
+  const openPlan = () => openPanel('Best nights',
     h('div', { class: 'plan-night' },
       h('section', {}, nightsHead, nights),
       h('section', {}, chosen, facts),
@@ -86,7 +88,8 @@ export function tonightScreen(actions: TonightActions) {
       if (offset !== days) date.textContent = whole ? dayName.format(at) : 'Tonight';
     },
     onSettle(offset) {
-      if (offset === days) return;
+      // Turning the Moon wrote over the day, so it is put back even when it comes to rest where it was.
+      if (offset === days) { renderAnswer(); return; }
       days = offset;
       renderNight();
     },
@@ -101,7 +104,6 @@ export function tonightScreen(actions: TonightActions) {
     const night = week[days] as Outlook | undefined;
     // Tonight's score is free, and looking further ahead is part of Pro.
     const scored = night && (days === 0 || hasPro());
-    const live = days === 0 && now > plan.start && now < plan.end;
     const cloudy = scored && night.cloud != null && night.cloud > 0.7;
     const said = tonightLine(now, days, getState().place, formatTime);
     // Right now has its weekday. The evening ahead is Tonight, and any other night has its date.
@@ -109,12 +111,6 @@ export function tonightScreen(actions: TonightActions) {
     date.textContent = said.time ? `${day}, ${formatTime(said.time)}` : day;
     line.textContent = cloudy ? 'Clouds are in the way' : said.title;
     where.textContent = cloudy ? '' : said.where;
-    answer.replaceChildren(
-      h('button', {
-        type: 'button', class: 'button button-primary button-wide',
-        onclick: () => actions.openSky({ time: live ? null : plan.dark?.start ?? plan.sunset ?? plan.start }),
-      }, 'Open Astro Walk'),
-      h('button', { type: 'button', class: 'link', onclick: openPlan }, 'Plan your night'));
     const { rise, set } = moonPath;
     chosen.textContent = label(days);
     const { name, lit } = plan.moon;
@@ -132,7 +128,8 @@ export function tonightScreen(actions: TonightActions) {
   function renderNights() {
     const { place, clouds: wanted } = getState();
     week = outlooks(now, place, clouds);
-    nightsHead.replaceChildren(sectionHead('Best nights for stars', wanted ? undefined : 'Add clouds', () => openSettings('clouds')));
+    nightsHead.replaceChildren(sectionHead('Two weeks ahead', wanted ? undefined : 'Add clouds', () => openSettings('clouds')));
+    renderBest();
     nights.replaceChildren(...week.map((n, i) => {
       const at = new Date(now.getTime() + i * DAY_MS);
       const mini = h('canvas', { 'aria-hidden': 'true' });
@@ -142,6 +139,27 @@ export function tonightScreen(actions: TonightActions) {
         type: 'button', class: 'pick', 'aria-label': `${label(i)}${open ? `, ${n.total} out of 10` : ', part of Pro'}`,
         onclick: () => (i ? withPro('See which night is best', () => moon.goTo(i)) : moon.goTo(0)),
       }, h('span', {}, i ? weekday.format(at) : 'Today'), mini, h('b', { class: open && n.total >= 7 ? 'is-good' : '' }, open ? n.total : 'Pro'));
+    }));
+  }
+
+  /** Opens the plan with one night already chosen. */
+  function openNight(night: number) {
+    if (night !== days) {
+      days = night;
+      renderNight();
+      moon.goTo(night);
+    }
+    openPlan();
+    nights.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function renderBest() {
+    best.replaceChildren(...week.map((n, i) => {
+      const at = new Date(now.getTime() + i * DAY_MS);
+      const mini = h('canvas', { 'aria-hidden': 'true' });
+      void drawMoon(mini, 56, moonInfo(at).angle, getState().place.lat < 0).catch(() => {});
+      return railItem(mini, i ? shortDay.format(at) : 'Tonight', i === 0 || hasPro() ? nightWords(n, now, formatTime) : 'Pro',
+        () => (i ? withPro('See which night is best', () => openNight(i)) : openNight(0)));
     }));
   }
 
@@ -226,7 +244,7 @@ export function tonightScreen(actions: TonightActions) {
     now = new Date();
     days = 0;
     top.replaceChildren(
-      h('button', { type: 'button', class: 'place', onclick: () => openSettings() }, icon('place'), placeLabel(place),
+      h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: openPlace }, icon('place'), placeLabel(place),
         place.source === 'default' ? h('span', { class: 'button button-line place-hint' }, 'Set yours') : null),
       iconButton('settings', 'Settings', () => openSettings()));
     moon.reset(now, place.lat < 0);
@@ -260,5 +278,7 @@ export function tonightScreen(actions: TonightActions) {
   reset();
   // Drawing a sky of stars can wait for the first quiet moment.
   window.setTimeout(fillPoster, 2500);
-  return el;
+  /** Astro Walk opens on the night being looked at. For tonight it works out the best time itself. */
+  const skyTime = () => (days ? plan.dark?.start ?? plan.sunset ?? plan.start : undefined);
+  return { el, skyTime };
 }

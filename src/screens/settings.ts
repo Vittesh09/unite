@@ -2,7 +2,7 @@ import catalogueLicence from '../data/d3-celestial-licence.txt?raw';
 import { h } from '../lib/dom';
 import { cities } from '../lib/cities';
 import { openWelcome } from '../lib/open-sky';
-import { locateDevice } from '../lib/location';
+import { locateDevice, useCity } from '../lib/location';
 import { formatDay } from '../lib/format';
 import { openAlerts } from './alerts';
 import { openReceipts } from './framed';
@@ -31,7 +31,7 @@ export function openSettings(at?: 'clouds') {
     onchange: () => {
       const found = cities.find((c) => c.name === city.value);
       if (!found) return;
-      update({ place: { lat: found.lat, lon: found.lon, name: found.name, source: 'manual' } });
+      useCity(found);
       close();
       toast(`Using ${found.name}`);
     },
