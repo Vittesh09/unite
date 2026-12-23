@@ -101,7 +101,7 @@ function show(tab: Tab, options?: SkyOptions) {
   });
 }
 
-function closePanels() { document.querySelectorAll('.panel, .tray-layer:not(.is-leaving)').forEach(() => goBack()); }
+function closePanels() { document.querySelectorAll(':is(.panel, .tray-layer):not(.is-leaving)').forEach(() => goBack()); }
 
 function openSky(options: SkyOptions) {
   closePanels();

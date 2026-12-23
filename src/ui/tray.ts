@@ -1,11 +1,11 @@
 /** A tray that slides up over whatever is open. Swiping it down, tapping above it, Escape or Android back closes it. */
 import { pushBack } from '../lib/back';
 import { h, iconButton, type Child } from '../lib/dom';
+import { slideIn, slideOut } from './slide';
 
 /** Let go past this much of its height, or this fast in pixels a millisecond, and it closes. */
 const FAR = 0.25;
 const FAST = 0.5;
-const LEAVE_MS = 260;
 
 export function openTray(title: string, ...content: Child[]) {
   const returnFocus = document.activeElement as HTMLElement | null;
@@ -22,20 +22,17 @@ export function openTray(title: string, ...content: Child[]) {
     open = false;
     close.onclose?.();
     release();
-    tray.style.transition = shade.style.transition = '';
-    tray.style.transform = shade.style.opacity = '';
-    layer.classList.remove('is-open');
     layer.classList.add('is-leaving');
-    window.setTimeout(() => layer.remove(), LEAVE_MS);
+    layer.inert = true;
+    slideOut(tray, shade, () => layer.remove());
     returnFocus?.focus?.({ preventScroll: true });
   }, { onclose: undefined as (() => void) | undefined });
   const release = pushBack(close);
   shade.addEventListener('click', close);
   followFinger(tray, shade, close);
   document.body.append(layer);
-  // Laid out once below the screen first, so it has somewhere to slide from.
-  tray.getBoundingClientRect();
-  layer.classList.add('is-open');
+  slideIn(tray, shade);
+  // Moving the focus makes the phone lay the page out again, so that comes before the first movement.
   heading.focus({ preventScroll: true });
   return close;
 }
@@ -67,7 +64,7 @@ function followFinger(tray: HTMLElement, shade: HTMLElement, close: () => void) 
       pulling = true;
       from.y = y;
       last = { y, time: event.timeStamp };
-      tray.style.transition = shade.style.transition = 'none';
+      tray.classList.remove('is-returning');
     }
     event.preventDefault();
     pull = Math.max(0, y - from.y);
@@ -84,7 +81,7 @@ function followFinger(tray: HTMLElement, shade: HTMLElement, close: () => void) 
     // A finger that stopped before lifting isn't a flick.
     const flicked = speed > FAST && event.timeStamp - last.time < 80;
     if (event.type === 'touchend' && (pull > tray.offsetHeight * FAR || flicked)) { close(); return; }
-    tray.style.transition = shade.style.transition = '';
+    tray.classList.add('is-returning');
     tray.style.transform = shade.style.opacity = '';
   };
   tray.addEventListener('touchend', letGo);
