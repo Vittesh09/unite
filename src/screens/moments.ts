@@ -216,14 +216,17 @@ function openMoment(moment: Moment) {
   };
   /**
    * Stands where the lagna will be. The phone's own picker lies over the button, unseen, so a tap opens it straight away.
-   * An iPhone reports every turn of its wheel, so the lagna is only filled in for good once the picker closes.
+   * An iPhone reports every turn of its wheel, so the lagna is only filled in once the picker closes.
+   * It also starts the wheel at the time now, which nobody chose: closing it untouched adds nothing.
    */
   function asker(what: 'time' | 'place') {
     const label = what === 'time' ? 'Add time' : 'Add place';
-    const field = what === 'time' ? h('input', { type: 'time', tabindex: '-1', 'aria-label': label, value: m.noTime ? '' : m.time })
-      : h('select', { tabindex: '-1', 'aria-label': label }, h('option', { value: '', disabled: true, selected: true }, 'Choose a place'), cities.map((c) => h('option', {}, c.name)));
-    const open = () => { field.focus(); try { field.showPicker(); } catch { /* Focus alone opens it on older phones. */ } };
+    const field = what === 'time' ? h('input', { type: 'time', tabindex: '-1', 'aria-hidden': 'true', 'aria-label': label })
+      : h('select', { tabindex: '-1', 'aria-hidden': 'true', 'aria-label': label }, h('option', { value: '', disabled: true, selected: true }, 'Choose a place'), cities.map((c) => h('option', {}, c.name)));
+    // Screen readers meet the button, and then the picker once it is open.
+    const open = () => { opened = new Date().toTimeString().slice(0, 5); field.removeAttribute('aria-hidden'); field.focus(); try { field.showPicker(); } catch { /* Focus alone opens it on older phones. */ } };
     let changed = false;
+    let opened = '';
     let done = false;
     const save = () => {
       if (done || !field.value) return;
@@ -241,7 +244,10 @@ function openMoment(moment: Moment) {
     const wheel = Capacitor.getPlatform() === 'ios' && what === 'time';
     field.addEventListener('click', open);
     field.addEventListener('change', () => { changed = true; if (!wheel) save(); });
-    field.addEventListener('blur', () => { if (changed || (wheel && field.value)) save(); });
+    field.addEventListener('blur', () => {
+      if (wheel && field.value === opened) field.value = '';
+      if (changed && field.value) save(); else { changed = false; field.setAttribute('aria-hidden', 'true'); }
+    });
     return h('span', { class: 'moment-ask' }, h('button', { type: 'button', class: 'button button-line', onclick: open }, label), field);
   }
   let night = nightSection(m);
