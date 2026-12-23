@@ -2,6 +2,7 @@ import { constellationAt, moonInfo, sunAltitude, type Direction } from '../astro
 import { bestViewing, planNight } from '../astro/night';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { pushBack } from '../lib/back';
+import { keepAwake } from '../lib/phone-settings';
 import { h, icon, iconButton, type IconName } from '../lib/dom';
 import { compassPoint, daysBetween, formatDay, formatTime } from '../lib/format';
 import { locateDevice } from '../lib/location';
@@ -179,6 +180,8 @@ export function skyScreen(onExit: () => void) {
     aimed = null;
     reticle.replaceChildren();
     if (!on) pointing.stop();
+    // Nobody touches a phone held up to the sky, and it would soon go dark.
+    keepAwake(on);
   }
 
   /** Must run straight from a tap, because iOS only allows motion access then. */

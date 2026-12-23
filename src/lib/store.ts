@@ -25,7 +25,11 @@ interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups
   /** The Moment that comes with Pro has been used. */
   giftUsed: boolean;
   /** Until when a store reviewer can open everything without paying. */
-  reviewUntil: number }
+  reviewUntil: number;
+  /** What someone set out to buy and hasn't been given yet, with the Moment it was for. */
+  awaiting: { id: string; moment?: Moment }[];
+  /** Google Play's receipts for what has already been given, so nothing is given twice. */
+  given: string[] }
 export interface State extends Saved {
   /** Time shown in the sky, or null to follow the clock. */
   time: Date | null;
@@ -55,6 +59,8 @@ const DEFAULTS: Saved = {
   adSeen: 0,
   giftUsed: false,
   reviewUntil: 0,
+  awaiting: [],
+  given: [],
   telescope: { aperture: 130, focal: 650, eyepiece: 25, apparent: 50 },
 };
 

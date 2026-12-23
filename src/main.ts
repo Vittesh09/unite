@@ -23,11 +23,12 @@ import { skyScreen, type SkyOptions } from './screens/sky';
 import { tonightScreen } from './screens/tonight';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
-import { checkPro, setPlansOpener } from './pro/access';
+import { checkPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
 import { onAlertTap, planAlerts } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
 import { pager } from './ui/pages';
+import { toast } from './ui/toast';
 
 type Tab = 'tonight' | 'moments' | 'explore' | 'sky';
 /** Astro Walk fills the screen, so it has a round button of its own beside these. */
@@ -49,6 +50,10 @@ const moments = momentsScreen();
 const explore = exploreScreen();
 setSkyOpener(openSky);
 setPlansOpener(openPlans);
+setGivenListener((id) => {
+  toast(id === PASS ? 'Your 7 days of Pro have started.' : id.includes('_pro_') ? 'You have Unite Pro. Thank you.' : 'Your payment went through. Your Moment is ready.');
+  window.dispatchEvent(new Event('given'));
+});
 setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name); });
 
 const tabBar = h('div', { class: 'tab-bar clear-glass' }, h('i', { class: 'tab-mark' }), TABS.map(([tab, label, name]) =>
@@ -129,7 +134,12 @@ onAlertTap(({ date, target, pass }) => {
 // Times follow the phone's 12 or 24-hour clock, also when that is changed while Unite waits.
 const clockCheck = () => void readClock(() => window.dispatchEvent(new Event('clock')));
 clockCheck();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) clockCheck(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  clockCheck();
+  // Back from a payment app, perhaps with a payment that has now gone through.
+  if (getState().awaiting.length) void checkPro();
+});
 // Coming back after a while, perhaps somewhere else: passes are worked out again for here and now.
 let checked = Date.now();
 document.addEventListener('visibilitychange', () => {
