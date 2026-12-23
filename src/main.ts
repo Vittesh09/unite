@@ -9,6 +9,7 @@ import './styles/explore.css';
 import { bestViewing } from './astro/night';
 import type { SkyEvent } from './astro/sky-events';
 import { goBack, pushBack } from './lib/back';
+import { readClock } from './lib/clock';
 import { followDevice } from './lib/location';
 import { h, icon, type IconName } from './lib/dom';
 import { setExploreOpener, setSkyOpener, setWelcomeOpener } from './lib/open-sky';
@@ -28,7 +29,7 @@ import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
 
 type Tab = 'tonight' | 'moments' | 'explore' | 'sky';
-/** Astro Walk fills the screen, so it opens from these instead of being another. */
+/** Astro Walk fills the screen, so it has a round button of its own beside these. */
 const TABS: [Tab, string, IconName][] = [['tonight', 'Tonight', 'moon'], ['moments', 'Moments', 'star'], ['explore', 'Explore', 'planet']];
 
 let current: Tab = 'tonight';
@@ -105,6 +106,10 @@ onAlertTap(({ date, target, pass }) => {
   if (pass) openSky({ time: Math.abs(date - Date.now()) < 20 * 60_000 ? null : new Date(date), target: findByName(String(target)) });
   else openSkyEvent({ date: new Date(date), target: target as SkyEvent['target'] });
 });
+// Times follow the phone's 12 or 24-hour clock, also when that is changed while Unite waits.
+const clockCheck = () => void readClock(() => window.dispatchEvent(new Event('clock')));
+clockCheck();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clockCheck(); });
 // Coming back after a while, perhaps somewhere else: passes are worked out again for here and now.
 let checked = Date.now();
 document.addEventListener('visibilitychange', () => {

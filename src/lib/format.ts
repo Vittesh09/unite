@@ -1,7 +1,20 @@
 import type { Direction } from '../astro/ephemeris';
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
+let cycle: 'h12' | 'h23' | undefined;
+const timed = () => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hourCycle: cycle });
+let timeFormat = timed();
+let hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
+/** Follow the phone's own clock. Says whether that changed anything. */
+export function setClock(hours: 12 | 24): boolean {
+  const next = hours === 24 ? 'h23' : 'h12';
+  if (next === cycle) return false;
+  const before = timeFormat.format(0);
+  cycle = next;
+  timeFormat = timed();
+  hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', hourCycle: cycle });
+  return timeFormat.format(0) !== before;
+}
+export const clockCycle = () => cycle;
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const yearFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 

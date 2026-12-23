@@ -2,6 +2,7 @@
 import { Capacitor } from '@capacitor/core';
 import { h, icon } from '../lib/dom';
 import { cities } from '../lib/cities';
+import { clockCycle } from '../lib/format';
 import { pushBack } from '../lib/back';
 import { DAY_MS } from '../astro/ephemeris';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
@@ -208,7 +209,7 @@ function openMoment(moment: Moment) {
   const when = h('section', { class: 'moment-when' }, day, where, h('dl', { class: 'moment-lagna' }, h('dt', {}, 'Lagna (rising sign)'), lagnaRow), lagnaNote, said);
   const paintWhen = () => {
     const rising = lagnaOf(m);
-    const clock = knowsTime(m) ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: m.zone }).format(momentTime(m)) : '';
+    const clock = knowsTime(m) ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hourCycle: clockCycle(), timeZone: m.zone }).format(momentTime(m)) : '';
     where.textContent = [clock, m.noPlace ? '' : m.placeName].filter(Boolean).join(', ');
     lagnaRow.replaceChildren('needs' in rising ? asker(rising.needs) : rising.value);
     lagnaNote.textContent = 'note' in rising ? rising.note : '';

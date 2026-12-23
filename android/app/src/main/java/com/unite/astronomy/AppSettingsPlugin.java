@@ -3,7 +3,9 @@ package com.unite.astronomy;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
+import android.text.format.DateFormat;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -17,5 +19,13 @@ public class AppSettingsPlugin extends Plugin {
         Uri app = Uri.fromParts("package", getContext().getPackageName(), null);
         getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
         call.resolve();
+    }
+
+    /** The 12 or 24-hour clock chosen in the phone's settings, which a web page can't see. */
+    @PluginMethod
+    public void clock(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("hours", DateFormat.is24HourFormat(getContext()) ? 24 : 12);
+        call.resolve(result);
     }
 }
