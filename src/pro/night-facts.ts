@@ -35,7 +35,6 @@ export function nightFacts(m: Moment): NightFacts {
   if (!known) {
     const { phase, nakshatras } = moonThatDay(m.date, m.zone);
     facts.push(['Nakshatra', nakshatras.length > 1 ? nakshatras.map((n) => n.name).join(', ').replace(/, (?=[^,]*$)/, ' or ') : both(nakshatras[0])], ['Moon', phase]);
-    notes.push(birth ? 'Add the birth time to see the lagna, or rising sign, and the sound for a name.' : 'Add the time to see the lagna, or rising sign.');
     return { title, facts, notes };
   }
 

@@ -3,7 +3,7 @@ import { DAY_MS } from '../../src/astro/ephemeris';
 import { cities } from '../../src/lib/cities';
 import { h } from '../../src/lib/dom';
 import { fact } from '../../src/ui/list';
-import { asPoster, KINDS, momentTime, UNKNOWN_TIME, type Kind, type Moment } from '../../src/pro/moments';
+import { asPoster, KINDS, knowsTime, momentTime, UNKNOWN_TIME, type Kind, type Moment } from '../../src/pro/moments';
 import { nightFacts } from '../../src/pro/night-facts';
 import { posterCode } from '../../src/pro/orders';
 import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../../src/pro/poster';
@@ -101,6 +101,8 @@ function present(m: Moment, film = true) {
   $<HTMLAnchorElement>('#frame-it').href = `/prints#${posterCode(m)}`;
   const birth = $('.birth');
   const { title, facts, notes } = nightFacts(m);
+  // The app has a button for this. Here the time is asked for in the form above.
+  if (!knowsTime(m)) notes.push(m.kind === 'baby' ? 'Add the birth time to see the lagna, or rising sign, and the sound for a name.' : 'Add the time to see the lagna, or rising sign.');
   birth.hidden = false;
   birth.querySelector('h2')!.textContent = title;
   birth.querySelector('dl')!.replaceChildren(...facts.map(([label, value]) => fact(label, value)));
