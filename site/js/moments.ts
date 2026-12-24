@@ -119,7 +119,7 @@ form.addEventListener('submit', (event) => {
   const where = shown && place.value === shown.placeName ? shown : { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone };
   present({
     id: '', kind, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? { timeSet: true } : { noTime: true }), place: where.place, placeName: where.placeName, zone: where.zone,
-    style: shown?.kind === kind ? shown.style : KINDS[kind].style, names: false, parts: [],
+    style: shown?.kind === kind ? shown.style : KINDS[kind].style, names: false,
   });
   stage.scrollIntoView({ block: 'center', behavior: 'smooth' });
 });

@@ -2,8 +2,9 @@
 @import '@fontsource-variable/anek-latin/standard.css';
 @import '../src/styles/base.css';
 
+html.paper { background: #fff8e7; }
 html { height: auto; scroll-behavior: smooth; scroll-padding-top: 90px; }
-body { height: auto; overflow: visible; overflow-x: clip; --gutter: clamp(20px, 6vw, 96px); --wide: 1200px; --edge: max(var(--gutter), (100vw - var(--wide)) / 2); }
+body { height: auto; --moonlight: #fff8e7; overflow: visible; overflow-x: clip; --gutter: clamp(20px, 6vw, 96px); --wide: 1200px; --edge: max(var(--gutter), (100vw - var(--wide)) / 2); }
 a { color: var(--red-light); text-underline-offset: 0.2em; }
 a.button { display: inline-grid; place-items: center; text-decoration: none; }
 a.button-primary { color: var(--on-red); }
@@ -22,46 +23,86 @@ h2 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); font-weight: 250; font-stretch:
 .top nav a { display: grid; align-items: center; min-height: 44px; color: var(--haze); text-decoration: none; }
 .top nav a:is(:hover, [aria-current]) { color: var(--moonlight); }
 
-/* Home: the Moon rises once */
-.rise { position: relative; height: calc(100svh - 64px); min-height: 600px; overflow: hidden; }
+/* Home: the menu lies over the page, and home.ts says when the page behind it is light. */
+.home .top { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.home .top::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -26px; background: linear-gradient(#000 74%, transparent); transition: opacity 0.4s; }
+.home .top::after { content: ''; position: absolute; z-index: -1; inset: 0 0 -26px; opacity: 0; background: linear-gradient(#fff8e7 74%, transparent); transition: opacity 0.4s; }
+.home .top.on-paper::after { opacity: 1; }
+.home .top.on-fade::before { opacity: 0; }
+.home .top :is(a, a:hover) { transition: color 0.4s; }
+.home .top.on-light::before { opacity: 0; }
+.home .top.on-light :is(a, a:hover, a[aria-current]) { color: #1b1d27; }
+/* The Moon rises once. */
+.rise { height: calc(100svh - 64px); min-height: 600px; overflow: hidden; }
 .rise-words { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; padding: clamp(28px, 6svh, 72px) var(--gutter) 0; text-align: center; pointer-events: none; }
 .rise h1 { max-width: 14ch; font-size: clamp(2.75rem, 7.6vw, 6.25rem); line-height: 0.98; }
-.rise-now { color: var(--haze); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); font-variant-numeric: tabular-nums; text-wrap: balance; }
+.rise .rise-what { color: var(--moonlight); }
+.rise p { color: var(--haze); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); text-wrap: balance; }
+.rise .stores { justify-content: center; margin-top: 8px; }
 .rise-moon { --size: clamp(560px, 92vw, 1320px); position: absolute; top: max(450px, 60svh); left: 50%; width: var(--size); height: auto; margin-left: calc(var(--size) / -2); animation: rise 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes rise { from { transform: translateY(34%); } }
 .rise::after { content: ''; position: absolute; inset: auto 0 0; height: 22%; background: linear-gradient(transparent, #000); pointer-events: none; }
-.inside, .nights, .why { margin-top: clamp(110px, 17vh, 200px); }
-.words { display: grid; gap: 18px; padding: 0 var(--edge); }
-.words h2 { max-width: 17ch; }
-.words p { max-width: 50ch; color: var(--haze); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); }
+.words { display: grid; gap: 18px; align-content: center; }
+.words h2 { max-width: 15ch; }
+.words p { max-width: 44ch; color: var(--haze); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); }
+.news { margin-top: clamp(110px, 17vh, 190px); }
+[data-arrive] { transition: opacity 1.4s; }
+.is-waiting { opacity: 0; }
 
-.nights { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); align-items: center; gap: 48px 56px; padding: 0 var(--edge); }
-.nights .words { padding: 0; }
-.film { aspect-ratio: 3 / 4; background: #000; box-shadow: 0 0 0 1px var(--line); }
-.film video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* The night brightens to Cosmic Latte, the average colour of the universe, and darkens again. The grain hides any steps in the colour. */
+.nights { --fade: max(560px, 76vh); position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 56px; padding: calc(var(--fade) * 0.93) var(--edge); overflow: hidden; background: #fff8e7; color: #0b1024; }
+.nights::before, .nights::after { content: ''; position: absolute; inset: 0 0 auto; height: var(--fade); background: url(/grain.png), linear-gradient(#000000 0%, #000000 3.6%, #000000 7.1%, #000000 10.7%, #000000 14.3%, #000000 17.9%, #010102 21.4%, #020308 25%, #060815 28.6%, #0d1127 32.1%, #171d3a 35.7%, #242b4d 39.3%, #343b5b 42.9%, #4a4c67 46.4%, #635d6f 50%, #7c6e77 53.6%, #968080 57.1%, #ac928c 60.7%, #bea39d 64.3%, #ccb5ad 67.9%, #d8c6bb 71.4%, #e2d4c7 75%, #ebe0d1 78.6%, #f2ead9 82.1%, #f8f0e0 85.7%, #fcf5e4 89.3%, #fef7e6 92.9%, #fff8e7 96.4%, #fff8e7 100%); }
+.nights::after { inset: auto 0 0; transform: scaleY(-1); }
+.nights > * { position: relative; z-index: 1; }
+.nights .words p { color: #454b60; }
+.fan { position: relative; aspect-ratio: 1.24; }
+.fan img { position: absolute; top: 9%; left: 28%; width: 44%; height: auto; box-shadow: 0 26px 50px -18px rgb(20 22 40 / 0.5); }
+.fan img:nth-child(1) { transform: translateX(-54%) rotate(-7deg); }
+.fan img:nth-child(2) { transform: translateX(54%) rotate(7deg); }
+
+/* Laid a hair over the light part, so none of its colour shows along the seam. */
+.rise, .planet { position: relative; z-index: 1; background: #000; }
+.rise { margin-bottom: -2px; }
+.planet { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: -2px; justify-items: center; gap: 14px; padding: 0 24px; overflow: hidden; text-align: center; }
+.planet-view { position: relative; width: min(1100px, 128vw); aspect-ratio: 1500 / 850; }
+.planet-view > img { display: block; width: 100%; height: auto; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+.planet-view.is-drawn > img { opacity: 0; }
+.planet-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.planet p { max-width: 44ch; color: var(--haze); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); }
+
+.news { overflow: hidden; }
+.news > .words { padding: 0 var(--edge); }
+.news-row { margin-top: 44px; }
+.news-row ul { display: flex; width: max-content; animation: along 110s linear infinite; }
+.news-row:hover ul { animation-play-state: paused; }
+@keyframes along { to { transform: translateX(-50%); } }
+.news-row li { position: relative; flex: none; width: clamp(200px, 21vw, 290px); margin-right: 16px; overflow: hidden; border-radius: 26px; }
+.news-row img { display: block; width: 100%; height: auto; }
+.news-row span { position: absolute; inset: auto 0 0; padding: 60px 20px 18px; background: linear-gradient(transparent, rgb(0 0 0 / 0.8)); font-size: 1.375rem; font-weight: 300; font-stretch: 118%; }
 
 .stores { display: flex; flex-wrap: wrap; gap: 12px; }
-.store { display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 22px; border: 1px solid var(--line); border-radius: 18px; background: #000; color: var(--moonlight); line-height: 1.2; text-align: left; text-decoration: none; }
-.store img { width: auto; height: 32px; margin-left: -6px; }
+.store { display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 22px 0 18px; border: 1px solid rgb(255 248 231 / 0.22); border-radius: 18px; background: #000; color: var(--moonlight); line-height: 1.2; text-align: left; text-decoration: none; }
+.store .icon { width: 26px; height: 32px; margin-left: -4px; stroke-width: 1.5; }
+.store img { width: auto; height: 32px; }
+.badge img { display: block; width: auto; height: 56px; }
 .store b { display: block; font-size: 1.125rem; font-weight: 600; }
 .store small { font-size: 0.9375rem; }
-.rise-words > .stores { justify-content: center; margin-top: 8px; }
 
-.inside-row { display: flex; gap: clamp(20px, 3vw, 44px); padding: 48px var(--edge) 12px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--edge); scrollbar-width: none; }
-.inside-row li { display: grid; flex: 0 0 min(66vw, 270px); align-content: start; gap: 6px; scroll-snap-align: start; }
-.inside-row img { display: block; width: 100%; height: auto; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 34px; background: #05070f; }
-.inside-row h3 { margin: 0; font-size: 1.1875rem; font-weight: 600; }
-.inside-row p { color: var(--haze); font-size: 1rem; }
-
-.why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 28px 56px; padding: 0 var(--edge); }
-.why div { display: grid; gap: 22px; font-size: clamp(1.25rem, 1.9vw, 1.5rem); font-weight: 350; line-height: 1.5; }
-
-/* Pages that are read */
-.text main { display: grid; grid-template-columns: minmax(0, 720px); gap: 24px; padding: clamp(36px, 8vh, 96px) var(--edge) 0; }
-.text h1 { font-size: clamp(2.375rem, 5.4vw, 4.25rem); }
-.text section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 40px; }
-.text h2 { font-size: 1.5rem; font-weight: 500; font-stretch: 112%; line-height: 1.25; letter-spacing: 0; }
-.text section p { max-width: 64ch; line-height: 1.6; }
+/* Support, privacy and terms: plain documents, dark ink on Cosmic Latte, down the middle of the page. */
+.text { --sky: #fff8e7; --moonlight: #1b1d27; --haze: #565866; --line: #ddd3bd; --red-light: #a5201a; --on-red: #fff; color-scheme: light; background: #fff8e7; color: #1b1d27; }
+.doc-top, .text main, .doc-foot { width: min(680px, 100% - 48px); margin: 0 auto; }
+.doc-top { padding: calc(var(--top) + 28px) 0 0; text-align: center; }
+.doc-top a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #1b1d27; font-size: 1.125rem; font-weight: 300; font-stretch: 125%; text-decoration: none; }
+.doc-top svg { width: 34px; height: 21px; }
+.text main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 44px 0 0; }
+.text h1, .text h1 ~ .lead, .text h1 ~ .quiet { text-align: center; justify-self: center; }
+.text h1 { font-size: clamp(2.25rem, 5vw, 3rem); }
+.text h1 ~ .lead { font-size: 1.1875rem; }
+.text section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 32px; }
+.text h2 { font-size: 1.3125rem; font-weight: 600; font-stretch: 100%; line-height: 1.3; letter-spacing: 0; }
+.text section p { max-width: none; line-height: 1.65; }
+.doc-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; margin-top: 72px; padding: 18px 0 calc(var(--bottom) + 40px); border-top: 1px solid var(--line); }
+.doc-foot a { display: grid; align-items: center; min-height: 44px; color: var(--haze); }
 .plain { display: grid; gap: 10px; color: var(--haze); }
 .steps { display: grid; gap: 10px; padding-left: 1.4em; list-style: decimal; line-height: 1.6; }
 .facts dd { text-wrap: balance; }
@@ -74,25 +115,37 @@ details { border-bottom: 1px solid var(--line); }
 summary { min-height: 60px; padding: 17px 0; font-weight: 500; cursor: pointer; }
 details p { padding: 0 0 22px; color: var(--haze); }
 
-/* Every page ends at night: a drawn sky above dark hills, with the links on the ground */
-.foot { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: max(640px, 88svh); margin-top: clamp(100px, 16vh, 180px); overflow: hidden; color: var(--haze); font-size: 0.9375rem; isolation: isolate; touch-action: pan-y; }
-.foot-sky { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
-.foot-line { align-self: center; justify-self: center; max-width: none; padding: 90px var(--gutter) 40px; font-size: clamp(2.25rem, 6.4vw, 5.25rem); font-weight: 200; font-stretch: 125%; line-height: 1.05; letter-spacing: -0.015em; text-align: center; color: var(--moonlight); pointer-events: none; }
-.foot-ground { display: grid; gap: 18px; padding: clamp(96px, 15vh, 150px) var(--edge) calc(var(--bottom) + 36px); }
+/* Pages close with a full screen of night, and the footer lies on the ground below it. */
+.night { position: relative; display: grid; align-content: center; justify-items: center; gap: 18px; min-height: 100svh; margin-top: clamp(100px, 16vh, 180px); padding: 90px var(--gutter) 150px; overflow: hidden; text-align: center; isolation: isolate; touch-action: pan-y; }
+.night canvas { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+.night h2 { font-size: clamp(2.25rem, 6.4vw, 5.25rem); font-weight: 200; line-height: 1.05; pointer-events: none; }
+.night p { color: #d5d2ca; font-size: clamp(1.125rem, 1.5vw, 1.3rem); pointer-events: none; }
+.foot { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px 40px; padding: 28px var(--edge) calc(var(--bottom) + 40px); background: #04060c; color: var(--haze); font-size: 0.9375rem; }
+.foot-brand { display: flex; grid-column: 1 / -1; align-items: center; gap: 14px; margin-bottom: 6px; color: var(--haze); font-size: 1.0625rem; }
+.foot-brand svg { flex: none; width: 40px; height: 24px; color: var(--moonlight); }
+.foot-brand b { display: block; color: var(--moonlight); font-size: 1.25rem; font-weight: 300; font-stretch: 125%; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 28px; font-size: 1.0625rem; }
 .foot nav a { display: grid; align-items: center; min-height: 44px; color: var(--moonlight); text-decoration: none; }
 .foot nav a:hover { text-decoration: underline; }
+.foot > p { grid-column: 1 / -1; }
 
 @media (max-width: 860px) {
-  .why, .nights { grid-template-columns: minmax(0, 1fr); }
+  .nights { grid-template-columns: minmax(0, 1fr); }
+  .nights { gap: 44px; }
+  .foot { grid-template-columns: minmax(0, 1fr); }
+  .fan { margin: 0 -12px; }
 }
 @media (max-width: 520px) {
   .top { gap: 10px; }
   .top nav { gap: 18px; font-size: 0.9375rem; }
   .brand span { display: none; }
   .store { padding: 0 18px; gap: 10px; }
-  .store img { height: 28px; }
+  .store .icon { width: 26px; height: 32px; margin-left: -4px; stroke-width: 1.5; }
   .store b { font-size: 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .news-row { overflow-x: auto; }
+}
 

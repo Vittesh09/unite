@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <!-- head -->
-    <title>Unite, the sky above you tonight</title>
-    <meta name="description" content="An app for iPhone and Android, coming soon. See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of one night." />
-    <meta property="og:title" content="Unite, the sky above you tonight" />
-    <meta property="og:description" content="An app for iPhone and Android, coming soon. See tonight’s Moon, name any star by pointing your phone at it, and bring back the sky of one night." />
+    <title>Unite, the everyday astronomy app</title>
+    <meta name="description" content="An app for iPhone and Android, coming soon. Name the stars, watch the Moon, and keep the sky of one night." />
+    <meta property="og:title" content="Unite, the everyday astronomy app" />
+    <meta property="og:description" content="An app for iPhone and Android, coming soon. Name the stars, watch the Moon, and keep the sky of one night." />
     <script type="module" src="/js/home.ts"></script>
   </head>
   <body class="home">
@@ -13,40 +13,38 @@
     <main id="main">
       <section class="rise" aria-labelledby="title">
         <div class="rise-words">
+          <p class="rise-what">Unite, the everyday astronomy app</p>
           <h1 id="title">Know the sky above you</h1>
-          <p class="rise-now">The Moon, stars and planets, wherever you are.</p>
+          <p>The Moon, stars and planets, wherever you are.</p>
           <div class="stores">{{stores}}</div>
         </div>
         <img class="rise-moon" src="/moon.webp" alt="" width="1400" height="900" fetchpriority="high" />
       </section>
 
-      <section class="inside" aria-labelledby="inside-title">
-        <div class="words">
-          <h2 id="inside-title">What Unite does</h2>
-        </div>
-        <ul class="inside-row" tabindex="0" aria-label="Pictures from the app">
-          <li><img src="/app/tonight.webp" alt="The Tonight screen, with the Moon as it is now" width="585" height="1266" loading="lazy" /><h3>Tonight at a glance</h3><p>The Moon’s phase, the planets that are up, and when it gets dark.</p></li>
-          <li><img src="/app/walk.webp" alt="Astro Walk, with Orion on the star map" width="585" height="1266" loading="lazy" /><h3>Astro Walk</h3><p>Point your phone at the sky and learn what you’re looking at. It works offline.</p></li>
-          <li><img src="/app/moments.webp" alt="The Moments screen, with a poster of one night’s sky" width="585" height="1266" loading="lazy" /><h3>Moments</h3><p>Bring back the sky of one night, and keep it.</p></li>
-          <li><img src="/app/explore.webp" alt="The Explore screen, with the Moon up close" width="585" height="1266" loading="lazy" /><h3>Explore</h3><p>Planets up close, ISRO and NASA missions, and dark places to see stars from.</p></li>
-          <li><img src="/app/night.webp" alt="The star map in red" width="585" height="1266" loading="lazy" /><h3>Red night mode</h3><p>Turns every screen red, so your eyes stay used to the dark.</p></li>
-        </ul>
-      </section>
-
       <section class="nights" aria-labelledby="nights-title">
-        <div class="words">
+        <div class="words" data-arrive>
           <h2 id="nights-title">Bring back the sky of one night</h2>
-          <p>The night you met, a wedding, a birth. In the app, choose a date and a place, and watch the real stars turn back to it.</p>
+          <p>The night you met, a wedding, a birth. Choose the date and the place, and the real stars turn back to it. Every poster is free to share.</p>
         </div>
-        <div class="film"><video width="600" height="800" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" poster="/film.webp" aria-label="The sky turning back to one night in 2019, and ending as a poster"><source src="/film.mp4" type="video/mp4" /></video></div>
+        <div class="fan">
+          <img src="/poster-midnight.webp" alt="A black poster of the stars over Sydney, titled The night we met" width="900" height="1200" loading="lazy" />
+          <img src="/poster-paper.webp" alt="A white poster of the stars over New York, titled Hello, little one" width="900" height="1200" loading="lazy" />
+          <img src="/poster-dusk.webp" alt="A blue poster of the stars over Rome, titled Our wedding" width="900" height="1200" loading="lazy" />
+        </div>
       </section>
 
-      <section class="why" aria-labelledby="why-title">
-        <h2 id="why-title">Why Unite</h2>
-        <div>
-          <p>Unite began as a place for astronomy creators to share their stories. It has become something simpler: a way for anyone to see which stars are above them right now, and to keep the night skies that mean something to them.</p>
-          <p>We made it for one reason. To keep you looking up.</p>
+      <section class="planet" aria-labelledby="planet-title">
+        <div class="planet-view"><img src="/saturn.webp" alt="Saturn and its rings, as they look in Unite" width="1500" height="850" loading="lazy" /></div>
+        <h2 id="planet-title">Planets, up close</h2>
+        <p>Turn them around, then find them in your sky.</p>
+      </section>
+
+      <section class="news" aria-labelledby="news-title">
+        <div class="words" data-arrive>
+          <h2 id="news-title">Stay up to date with space</h2>
+          <p>The latest launches, missions and discoveries from ISRO, NASA and SpaceX, one story at a time.</p>
         </div>
+        <div class="news-row"><ul><li><img src="/news/launch.webp" alt="" width="480" height="600" loading="lazy" /><span>Launches</span></li><li><img src="/news/moon.webp" alt="" width="480" height="600" loading="lazy" /><span>The Moon</span></li><li><img src="/news/mars.webp" alt="" width="480" height="600" loading="lazy" /><span>Mars</span></li><li><img src="/news/orbit.webp" alt="" width="480" height="600" loading="lazy" /><span>Satellites</span></li><li><img src="/news/galaxy.webp" alt="" width="480" height="600" loading="lazy" /><span>Telescopes</span></li><li><img src="/news/sun.webp" alt="" width="480" height="600" loading="lazy" /><span>The Sun</span></li><li aria-hidden="true"><img src="/news/launch.webp" alt="" width="480" height="600" loading="lazy" /><span>Launches</span></li><li aria-hidden="true"><img src="/news/moon.webp" alt="" width="480" height="600" loading="lazy" /><span>The Moon</span></li><li aria-hidden="true"><img src="/news/mars.webp" alt="" width="480" height="600" loading="lazy" /><span>Mars</span></li><li aria-hidden="true"><img src="/news/orbit.webp" alt="" width="480" height="600" loading="lazy" /><span>Satellites</span></li><li aria-hidden="true"><img src="/news/galaxy.webp" alt="" width="480" height="600" loading="lazy" /><span>Telescopes</span></li><li aria-hidden="true"><img src="/news/sun.webp" alt="" width="480" height="600" loading="lazy" /><span>The Sun</span></li></ul></div>
       </section>
     </main>
     <!-- footer -->

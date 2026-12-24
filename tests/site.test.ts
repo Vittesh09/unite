@@ -3,8 +3,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { details, EVERYTHING, LATER } from '../site/details';
-import { KEEPSAKES, PASS, PLANS } from '../src/pro/access';
+import { details, EVERYTHING, LATER, REAL_ICONS } from '../site/details';
+import { PASS, PLANS } from '../src/pro/access';
 import { rupees, SIZES } from '../src/pro/orders';
 
 const pages = readdirSync('site').filter((f) => f.endsWith('.html'));
@@ -13,9 +13,8 @@ const read = (file: string) => readFileSync(`site/${file}`, 'utf8');
 describe('the website', () => {
   it('shows the same prices as the app', () => {
     const plan = (pass: boolean) => PLANS.find((p) => (p.id === PASS) === pass)!.price;
-    const [set, poster, video] = KEEPSAKES.map((k) => k.price);
     const [large, small] = SIZES.map((s) => rupees(s.price));
-    expect(details).toMatchObject({ forever: plan(false), pass: plan(true), set, poster, video, large, small });
+    expect(details).toMatchObject({ forever: plan(false), pass: plan(true), large, small });
   });
 
   it('has a page behind every link', () => {
@@ -62,10 +61,10 @@ describe.skipIf(EVERYTHING)('the small website, as built', () => {
     }
   });
 
-  it.skipIf(details.appStore || details.playStore)('uses no store icons before the app is in the stores', () => {
-    expect(text('index.html').match(/Coming soon/g)).toHaveLength(2);
-    expect(text('index.html')).not.toContain('/stores/');
-    expect(existsSync(join(out, 'stores'))).toBe(false);
+  it.skipIf(details.appStore || details.playStore)('says twice that both stores are coming, with the icons chosen in details.ts', () => {
+    expect(text('index.html').match(/Coming soon/g)).toHaveLength(4);
+    const icons = join(out, 'stores');
+    expect(existsSync(icons) ? readdirSync(icons).sort() : []).toEqual(REAL_ICONS ? ['app-store.png', 'google-play.png'] : []);
   });
 
   it('has nothing to fill in, and draws nothing before its styles', () => {

@@ -1,11 +1,11 @@
 /**
- * The night at the foot of every page: stars that blink, a shooting star now and then, and hills along the horizon.
+ * The night that closes a page: stars that blink, a shooting star now and then, and hills along the horizon.
  * It leans a little with the pointer, and a tap on the sky sends a shooting star. A drawing, not the real sky.
  */
 interface Star { x: number; y: number; size: number; depth: number; pace: number; phase: number; colour: string }
 interface Streak { x: number; y: number; angle: number; length: number; born: number; life: number }
 
-const COLOURS = ['#ece6d8', '#ece6d8', '#dfe6ff', '#c4d2ff', '#ffdcb0'];
+const COLOURS = ['#fff8e7', '#fff8e7', '#dfe6ff', '#c4d2ff', '#ffdcb0'];
 /** About 24 pictures a second is plenty for slow blinking, and easy on a battery. It runs faster only while touched. */
 const REST_MS = 42;
 
@@ -17,7 +17,6 @@ function dice(seed: number) {
 
 export function nightFooter(foot: HTMLElement) {
   const canvas = foot.querySelector('canvas')!;
-  const ground = foot.querySelector<HTMLElement>('.foot-ground')!;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,7 +61,7 @@ export function nightFooter(foot: HTMLElement) {
     canvas.width = Math.round(width * sharp);
     canvas.height = Math.round(height * sharp);
     ctx!.setTransform(sharp, 0, 0, sharp, 0, 0);
-    horizon = height - ground.offsetHeight + parseFloat(getComputedStyle(ground).paddingTop) * 0.55;
+    horizon = height - 100;
     const roll = dice(27);
 
     // The sky's own glow and its faintest stars never change, so they are drawn once.

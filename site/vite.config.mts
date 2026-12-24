@@ -1,8 +1,8 @@
 /** The website: plain HTML pages that share the app's sky. `npm run site` to work on it, `npm run site:build` to make it. */
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { basename, extname, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { details, EVERYTHING, GAPS, LATER } from './details';
+import { details, EVERYTHING, GAPS, LATER, REAL_ICONS } from './details';
 
 const here = import.meta.dirname;
 /** Set VITE_ORDERS=open once framed prints can be bought. Until then pages say they aren't on sale, and the order page is left out. */
@@ -25,14 +25,17 @@ const fill = (): Plugin => ({
       const gaps = new Set<string>();
       const filled = html
         .replace('<!-- head -->', () => part('head')).replace('<!-- header -->', () => part('header')).replace('<!-- footer -->', () => part('footer'))
+        .replace('<!-- doc-header -->', () => part('doc-header')).replace('<!-- doc-footer -->', () => part('doc-footer'))
+        // Pages that are read like paper tell the phone so, for the colour round the page.
+        .replace(/(<html[^>]*class="paper"[\s\S]*?theme-color" content=")#000000("[\s\S]*?color-scheme" content=")dark/, '$1#fff8e7$2light')
         .replace(/<!-- if (open|closed|full|small) -->([\s\S]*?)<!-- end -->/g, (_, when: string, text: string) => ({ open, closed: !open, full, small: !full }[when] ? text : ''))
         .replace(/\{\{path\}\}/g, slug)
         .replace(/\{\{stores\}\}/g, () => {
-          // Apple and Google keep their icons for apps that are already out, so until then these are plain words that can't be pressed.
-          const store = (name: string, icon: string, link: string) => (link
-            ? `<a class="store" href="${link}"><img src="/stores/${icon}" alt="" /><span><b>${name}</b> <small>Get the app</small></span></a>`
-            : `<span class="store"><span><b>${name}</b> <small>Coming soon</small></span></span>`);
-          return store('App Store', 'app-store.png', details.appStore) + store('Google Play', 'google-play.png', details.playStore);
+          // Until the app is out these say it is coming, and can't be pressed.
+          const store = (name: string, badge: string, icon: string, link: string, camera: string) => (link
+            ? `<a class="badge" href="${link}"><img src="/stores/${badge}" alt="${name === 'App Store' ? 'Download on the App Store' : 'Get it on Google Play'}" /></a>`
+            : `<span class="store">${REAL_ICONS ? `<img src="/stores/${icon}" alt="" />` : `<svg class="icon" viewBox="0 0 20 26" aria-hidden="true">${camera}</svg>`}<span><b>${name}</b> <small>Coming soon</small></span></span>`);
+          return store('App Store', 'app-store-badge.svg', 'app-store.png', details.appStore, '<rect x="3" y="1.500" width="14" height="23" rx="4.200"/><path d="M8.200 5h3.600" stroke-width="2.600"/>') + store('Google Play', 'google-play-badge.png', 'google-play.png', details.playStore, '<rect x="3" y="1.500" width="14" height="23" rx="2"/><circle cx="10" cy="5" r="1" fill="currentColor"/><path d="M6.500 21h7M18.600 8v4"/>');
         })
         .replace(/\{\{(\w+)\}\}/g, (_, key: keyof typeof details) => {
           if (!(key in details)) throw new Error(`${path} asks for {{${key}}}, which is not in details.ts`);
@@ -79,7 +82,8 @@ const staticFiles: Plugin = {
   },
   closeBundle() {
     const icons = resolve(here, 'static/stores');
-    cpSync(resolve(here, 'static'), out, { recursive: true, filter: (file) => file !== icons || Boolean(details.appStore || details.playStore) });
+    const used = [details.appStore ? 'app-store-badge.svg' : REAL_ICONS && 'app-store.png', details.playStore ? 'google-play-badge.png' : REAL_ICONS && 'google-play.png'];
+    cpSync(resolve(here, 'static'), out, { recursive: true, filter: (file) => !file.startsWith(`${icons}/`) || used.includes(basename(file)) });
     writeFileSync(resolve(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${listed}</urlset>\n`);
   },
   // A preview answers the way the real host does: pages without .html, and the site's own page for anything missing.
