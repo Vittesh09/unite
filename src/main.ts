@@ -47,6 +47,7 @@ const tonight = tonightScreen({
   openEvent: (event) => openEvent(event, eventActions),
   showEvents: () => openEvents(eventActions),
   showMoments: () => show('moments'),
+  showMissions: () => { show('explore'); explore.showMissions(); },
 });
 const moments = momentsScreen();
 const explore = exploreScreen();
