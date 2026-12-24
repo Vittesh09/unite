@@ -17,11 +17,11 @@ export const fillCities = (select: HTMLSelectElement, chosen = guess().name) =>
 
 export function sample(kind: Kind, city = guess()): Moment {
   const { words, hint, style, sample: [date, time] } = KINDS[kind];
-  return { id: '', kind, title: words || (kind === 'baby' ? '' : hint), date, time, timeSet: true, place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, style, names: false, parts: [] };
+  return { id: '', kind, title: words || (kind === 'baby' ? '' : hint), date, time, timeSet: true, place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, style, names: false };
 }
 
 /** The night in a shared link, or null if the link was cut short. */
 export function momentFromLink(): Moment | null {
   const m = nightFrom(location.hash.slice(1));
-  return m && { ...m, parts: [] };
+  return m;
 }

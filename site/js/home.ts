@@ -1,14 +1,34 @@
-/** Home is a plain page. The only thing to run is the short film of a night coming back, and only while it can be seen. */
+/** Home: the menu's colour, Saturn's slow turning, and parts that fade in once. Without it the page is still whole. */
 import './page';
+import { saturn } from './saturn';
+import { calm, past } from './track';
 
-const film = document.querySelector<HTMLVideoElement>('.film video')!;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-let near = false;
-const settle = () => {
-  if (near && !still.matches) film.play().catch(() => {});
-  else film.pause();
-  // Back to the finished picture for anyone who would rather nothing moved.
-  if (still.matches && film.currentTime) film.load();
-};
-new IntersectionObserver(([entry]) => { near = entry.isIntersecting; settle(); }, { threshold: 0.2 }).observe(film);
-still.addEventListener('change', settle);
+const find = (what: string) => document.querySelector<HTMLElement>(what)!;
+const top = find('.top');
+const nights = find('.nights');
+
+// The menu turns to dark ink while the light part is behind it.
+past(nights, () => {
+  const box = nights.getBoundingClientRect();
+  const fade = Math.max(560, innerHeight * 0.76);
+  // While the colours change behind it, it has no shade of its own that could cut across them.
+  top.classList.toggle('on-fade', box.top < 90 && box.bottom > 0);
+  top.classList.toggle('on-paper', box.top + fade * 0.8 < 0 && box.bottom - fade * 0.8 > 90);
+  top.classList.toggle('on-light', box.top + fade * 0.5 < 32 && box.bottom - fade * 0.5 > 32);
+});
+
+saturn(find('.planet-view'));
+
+// Anything marked fades in the first time it is seen. What is on screen already is left alone.
+const arrive = new IntersectionObserver((seen) => seen.forEach((s) => {
+  if (!s.isIntersecting) return;
+  arrive.unobserve(s.target);
+  s.target.classList.remove('is-waiting');
+}), { rootMargin: '0px 0px -12% 0px' });
+if (!calm.matches) {
+  document.querySelectorAll('[data-arrive]').forEach((el) => {
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add('is-waiting');
+    arrive.observe(el);
+  });
+}

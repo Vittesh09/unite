@@ -13,7 +13,7 @@ export const LATER = ['moments', 'prints', 'pricing', 'refunds', 'shipping'];
 
 export const details = {
   site: SITE,
-  updated: '22 December 2026',
+  updated: '24 December 2026',
 
   /** Who runs Unite, as it should appear on policies. */
   owner: '',
@@ -29,13 +29,16 @@ export const details = {
   cancelWindow: '',
   damageWindow: '',
 
-  /** Store pages, once the app is out. Until then the site says it is coming, in plain words. A link here turns that label into a button with the store's icon. */
+  /** Store pages, once the app is out. Until then the site says it is coming, in plain words. A link here turns that label into the store's own badge. Google's still has to be saved as static/stores/google-play-badge.png, from play.google.com/intl/en_us/badges. */
   appStore: '',
   playStore: '',
 
   /** Kept equal to the prices in the app by tests/site.test.ts. */
-  forever: '₹999', pass: '₹79', set: '₹129', poster: '₹49', video: '₹99', large: '₹1,500', small: '₹1,150',
+  forever: '₹349', pass: '₹49', large: '₹1,500', small: '₹1,150',
 };
+
+/** Before the app is out: `false` shows plain phones of our own drawing, `true` the stores' real icons, which both companies keep for apps people can already get. */
+export const REAL_ICONS = false;
 
 export const GAPS: Partial<Record<keyof typeof details, string>> = {
   owner: 'business name', email: 'email address', phone: 'phone number', address: 'postal address', courts: 'city',
