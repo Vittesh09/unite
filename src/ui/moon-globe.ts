@@ -26,7 +26,7 @@ export interface MoonGlobe {
 }
 
 /** Holds a WebGL context, and phones allow only a few, so keep and reuse what this returns. */
-export function moonGlobe(): MoonGlobe {
+export function moonGlobe(onReady = () => {}): MoonGlobe {
   const el = h('canvas', { class: 'moon-globe' });
   let gl: WebGL2RenderingContext | null = null;
   let program: Program;
@@ -38,7 +38,7 @@ export function moonGlobe(): MoonGlobe {
     gl = el.getContext('webgl2', { alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
     if (!gl) return;
     program = new Program(gl, VERTEX, FRAGMENT);
-    map = loadTexture(gl, 'images/moon-map.webp', () => { el.classList.add('is-ready'); draw(); });
+    map = loadTexture(gl, 'images/moon-map.webp', () => { el.classList.add('is-ready'); paint(); onReady(); });
   };
   const paint = () => {
     queued = false;

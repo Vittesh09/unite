@@ -86,7 +86,7 @@ export function openAlerts() {
     const [send, see, onTime] = canAlert() ? await Promise.all([alertsAllowed(), locationAllowed(), alertsOnTime()]) : [true, true, true];
     const found = [
       !send && anyAlerts() ? 'Notifications are off in your phone’s settings.' : '',
-      alerts.stations && place.source === 'default' ? 'Passes are for Mumbai until you set your place below.' : '',
+      alerts.stations && place.source === 'default' ? `Passes are for ${placeLabel(place)} until you set your place below.` : '',
       !see && place.source === 'device' ? 'Location is off, so passes are for the last place you were.' : '',
     ].filter(Boolean);
     // These count down to a moment, so late is as bad as never.

@@ -1,6 +1,7 @@
 import { nextSolarEclipse, sunAndMoon } from '../astro/solar-eclipse';
 import { h } from '../lib/dom';
-import { cities } from '../lib/cities';
+import { distanceKm } from '../lib/cities';
+import { loadTowns, townsNear, type Town } from '../lib/towns';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
 import { getState, placeLabel } from '../lib/store';
@@ -63,8 +64,14 @@ export function openEclipse() {
   range.oninput = paint;
   range.value = '100';
   const day = 86_400_000;
-  const same = cities.slice(0, 32).map((city) => ({ city, there: nextSolarEclipse(new Date(e.peak.getTime() - day), city) }))
-    .filter(({ there }) => Math.abs(there.peak.getTime() - e.peak.getTime()) < day / 2).sort((a, b) => b.there.covered - a.there.covered);
+  /** Large cities within a day's journey, none of them suburbs of another. */
+  const elsewhere = h('div');
+  void loadTowns().then(() => {
+    const apart = townsNear(place, 1800, 200).reduce<Town[]>((list, t) => (list.length < 24 && list.every((x) => distanceKm(x, t) > 80) ? [...list, t] : list), []);
+    const same = apart.map((city) => ({ city, there: nextSolarEclipse(new Date(e.peak.getTime() - day), city) }))
+      .filter(({ there }) => Math.abs(there.peak.getTime() - e.peak.getTime()) < day / 2).sort((a, b) => b.there.covered - a.there.covered);
+    if (same.length) elsewhere.replaceChildren(h('h2', {}, 'From other cities'), h('dl', { class: 'facts' }, same.map(({ city, there }) => fact(city.name, `${percent(there.covered)} at ${formatTime(there.peak)}`))));
+  });
   openPanel(`${e.kind} solar eclipse`,
     h('p', { class: 'lead' }, `${formatDay(e.peak)}. From ${placeLabel(place)} the Moon will cover ${percent(e.covered).toLowerCase()} of the Sun.`),
     h('div', { class: 'eclipse-stage' }, sun),
@@ -75,8 +82,7 @@ export function openEclipse() {
     h('p', {}, 'Never look at the Sun without eclipse glasses marked ISO 12312-2, even when most of it is covered. Sunglasses, X-ray film and smoked glass don’t protect your eyes.'),
     h('p', {}, 'No glasses? With your back to the Sun, let it shine through a small hole in a card. Look at the crescent on the ground, never through the hole.'),
     h('button', { type: 'button', class: 'button button-line', onclick: () => openInSky({ target, time: e.peak }) }, 'See where the Sun will be'),
-    same.length ? h('h2', {}, 'Across India') : null,
-    same.length ? h('dl', { class: 'facts' }, same.map(({ city, there }) => fact(city.name, `${percent(there.covered)} at ${formatTime(there.peak)}`))) : null,
+    elsewhere,
     h('p', { class: 'quiet' }, 'Times are in your phone’s time zone.'));
   requestAnimationFrame(paint);
 }

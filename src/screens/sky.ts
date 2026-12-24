@@ -631,7 +631,7 @@ export function skyScreen(onExit: () => void) {
       refreshHud();
       if (!askedForLocation && getState().place.source === 'default') {
         askedForLocation = true;
-        void locateDevice().then((found) => { if (!found) toast('Showing the sky over Mumbai. Set your location in Settings.'); });
+        void locateDevice().then((found) => { if (!found) toast(`Showing the sky over ${placeLabel(getState().place)}. Set your location in Settings.`); });
       }
     },
     leave() {

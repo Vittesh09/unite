@@ -150,6 +150,9 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .intro-word { position: absolute; top: 57%; inset-inline: 0; display: flex; justify-content: center; font-size: 2.75rem; font-weight: 250; font-stretch: 125%; line-height: 1.1; letter-spacing: -0.01em; }
 .intro-word span { opacity: 0; }
+.intro-about { position: absolute; top: calc(57% + 3.6rem); inset-inline: 0; color: var(--haze); font-size: 1.125rem; text-align: center; opacity: 0; }
+.dock { transition: opacity 0.35s; }
+.opening .dock { opacity: 0; visibility: hidden; }
 .intro.is-done { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {

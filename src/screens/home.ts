@@ -5,6 +5,7 @@ import { noonBefore, planNight, type BodyTrack, type NightPlan } from '../astro/
 import { upcomingSkyEvents, type SkyEvent } from '../astro/sky-events';
 import { h, icon, iconButton } from '../lib/dom';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
+import { opened } from '../lib/opened';
 import { getState, placeLabel, subscribe } from '../lib/store';
 import { hasPro, withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
@@ -12,7 +13,6 @@ import { loadClouds, type Clouds } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
 import { bestNight, nightWords, outlook, outlooks, rateNight, STARS, type Outlook, type Rating } from '../pro/outlook';
 import { scoreNight } from '../pro/planner';
-import { drawPoster } from '../pro/poster';
 import { findPasses } from '../space/orbits';
 import { ISS, onOrbits, orbit, satelliteById } from '../space/satellites';
 import { drawMoon } from '../ui/moon-disc';
@@ -21,11 +21,15 @@ import { openPanel } from '../ui/panel';
 import { quotesFooter } from '../ui/quotes';
 import { rail, railItem, sectionHead } from '../ui/rail';
 import { openAlerts } from './alerts';
+import { bortleAt, loadDarkness } from '../pro/darkness';
+import { darkEntry } from './dark-entry';
+import { DARKER, darkSpots, openDarkPlaces } from './dark-places';
 import { openEclipse } from './eclipse';
 import { eventArt } from './events';
-import { missionsRow } from './missions';
+import { openNakshatras } from './indian-sky';
+import { momentsSection } from './moments';
+import { openPasses } from './passes';
 import { openPlace } from './place';
-import { darkSpots, openDarkPlaces, openNakshatras, openPasses } from './pro-tools';
 import { openSettings } from './settings';
 
 const dayMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
@@ -38,15 +42,13 @@ const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'nume
 const starMark = (rating: Rating) => h('span', { class: 'star-mark', 'aria-hidden': 'true' }, Array.from({ length: 4 }, (_, i) => h('i', { class: i < STARS[rating] ? 'is-lit' : '' })));
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-export interface TonightActions {
+export interface HomeActions {
   openSky(options: { time: Date | null; target?: string }): void;
   openEvent(event: SkyEvent): void;
   showEvents(): void;
-  showMoments(): void;
-  showMissions(): void;
 }
 
-export function tonightScreen(actions: TonightActions) {
+export function homeScreen(actions: HomeActions) {
   const top = h('header', { class: 'top' });
   const date = h('span', {});
   const back = h('button', { type: 'button', class: 'hero-back', hidden: true, onclick: () => moon.goTo(0) }, 'Tonight');
@@ -62,14 +64,13 @@ export function tonightScreen(actions: TonightActions) {
   const bestLine = h('p', { class: 'best-line' });
   const coming = h('section');
   const darker = h('section');
+  const bortle = h('section');
   const facts = h('dl', { class: 'facts' });
   const chosen = h('h2');
-  const print = h('canvas', { 'aria-hidden': 'true' });
-  const poster = h('button', { type: 'button', class: 'poster-entry', onclick: actions.showMoments }, h('span', { class: 'poster-stage' }, print),
-    h('span', {}, h('strong', {}, 'Bring back a night'), h('span', {}, 'The sky when you met, married or were born')));
-  const el = h('main', { class: 'screen tonight', 'aria-label': 'Tonight' }, top, stage,
+  const moments = momentsSection();
+  const el = h('main', { class: 'screen tonight', 'aria-label': 'Home' }, top, stage,
     h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where),
-    h('section', {}, poster), up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), coming, missionsRow(actions.showMissions), quotesFooter());
+    moments.el, up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), bortle, coming, quotesFooter());
 
   /** When, how dark and where: everything about a night and the ones around it. */
   const openPlan = () => openPanel('Best nights',
@@ -80,6 +81,8 @@ export function tonightScreen(actions: TonightActions) {
       darker,
       h('button', { type: 'button', class: 'button button-wide', onclick: () => withPro('Catch the space station overhead', openPasses) }, 'Space station passes')));
 
+  const showDarker = () => openDarkPlaces();
+
   let now = new Date();
   let days = 0;
   let plan: NightPlan;
@@ -87,6 +90,7 @@ export function tonightScreen(actions: TonightActions) {
   let clouds: Clouds | null = null;
   let week: Outlook[] = [];
   let later = 0;
+  let turn = 0;
   const moon = moonTime({
     onMove(at, offset) {
       const whole = Math.round(offset);
@@ -119,14 +123,16 @@ export function tonightScreen(actions: TonightActions) {
     const { rise, set } = moonPath;
     chosen.textContent = label(days);
     const { name, lit } = plan.moon;
+    const score = bortleAt(getState().place);
     facts.replaceChildren(
       cell('Moon', `${name}, ${Math.min(name === 'Full Moon' ? 100 : 99, Math.round(lit * 100))}% lit`),
       cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'),
       cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'),
       cell('For stars', rateNight(night, now)),
+      ...(score ? [cell('Sky here', `Bortle ${score}`, showDarker)] : []),
       cell('Moonrise', rise ? formatTime(rise) : 'None'),
       cell('Moonset', set ? formatTime(set) : 'None'),
-      cell('Nakshatra', moonNakshatra(new Date(now.getTime() + days * DAY_MS)).nakshatra.name, () => withPro('See the Moon’s path the Indian way', openNakshatras)));
+      cell('Nakshatra', moonNakshatra(new Date(now.getTime() + days * DAY_MS)).nakshatra.name, openNakshatras));
     nights.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === days)));
   }
 
@@ -210,12 +216,21 @@ export function tonightScreen(actions: TonightActions) {
       ...(anyAlerts() ? [] : [h('button', { type: 'button', class: 'button button-line coming-alerts', onclick: openAlerts }, icon('bell'), 'Tell me before they happen')]));
   }
 
+  function renderBortle() {
+    // The plan has the score too, and may have been filled in first.
+    void loadDarkness().then(() => {
+      const entry = darkEntry(showDarker);
+      bortle.replaceChildren(...(entry ? [sectionHead('How dark is your sky?'), entry] : []));
+      renderAnswer();
+    }).catch(() => bortle.replaceChildren());
+  }
+
   function renderDarker() {
-    darker.replaceChildren(sectionHead('Darker skies', 'See all', () => withPro('Find a darker sky', openDarkPlaces)),
-      rail('Dark places nearby', darkSpots(getState().place).slice(0, 6).map((p) => {
+    darker.replaceChildren(sectionHead('Darker skies', 'See all', showDarker),
+      rail('Dark places nearby', darkSpots(getState().place).slice(0, 6).map((p, i) => {
         const [name, region] = p.name.split(', ');
-        return h('button', { type: 'button', class: 'spot', onclick: () => withPro('Find a darker sky', openDarkPlaces) },
-          h('b', {}, Math.round(p.km).toLocaleString(), h('small', {}, 'km')), h('strong', {}, name), h('span', {}, region ?? ''));
+        return h('button', { type: 'button', class: 'spot', onclick: () => { if (i) withPro(DARKER, () => openDarkPlaces(p.name)); else openDarkPlaces(); } },
+          h('b', {}, Math.round(p.km).toLocaleString(), h('small', {}, 'km')), h('strong', {}, name), h('span', {}, region ?? ''), i && !hasPro() ? h('span', { class: 'alert-pro' }, 'Pro') : null);
       })));
   }
 
@@ -236,13 +251,6 @@ export function tonightScreen(actions: TonightActions) {
     renderAnswer();
   }
 
-  function fillPoster() {
-    const { place } = getState();
-    const at = new Date();
-    at.setHours(21, 0, 0, 0);
-    void drawPoster(print, 420, { date: at, place, placeName: placeLabel(place), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, title: 'The night we met', style: 'Midnight', names: false }).catch(() => {});
-  }
-
   function reset() {
     const { place } = getState();
     now = new Date();
@@ -256,16 +264,17 @@ export function tonightScreen(actions: TonightActions) {
     renderNight();
     // Everything lower down takes real working out, so it follows once the top is on screen, a piece at a time.
     window.clearTimeout(later);
-    const rest = [renderNights, renderAnswer, renderComing, renderPhases, renderDarker, () => void fillClouds()];
-    const next = () => { rest.shift()?.(); if (rest.length) later = window.setTimeout(next); };
-    later = window.setTimeout(next, 50);
+    const rest = [renderNights, renderAnswer, renderComing, renderPhases, renderBortle, renderDarker, () => void fillClouds()];
+    const next = () => { rest.shift()?.(); if (rest.length) later = window.setTimeout(next, 16); };
+    const mine = ++turn;
+    void opened.then(() => { if (mine === turn) later = window.setTimeout(next, 50); });
   }
 
   subscribe((_, changed) => {
-    if (changed.has('place')) { clouds = null; reset(); fillPoster(); return; }
+    if (changed.has('place')) { clouds = null; reset(); moments.draw(); return; }
     if (changed.has('clouds')) void fillClouds();
     if (changed.has('alerts') || changed.has('bells')) renderComing();
-    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); }
+    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); renderDarker(); }
   });
   window.addEventListener('clock', reset);
   onOrbits(() => renderUp());
@@ -281,7 +290,7 @@ export function tonightScreen(actions: TonightActions) {
 
   reset();
   // Drawing a sky of stars can wait for the first quiet moment.
-  window.setTimeout(fillPoster, 2500);
+  void opened.then(() => window.setTimeout(moments.draw, 150));
   /** Astro Walk opens on the night being looked at. For tonight it works out the best time itself. */
   const skyTime = () => (days ? plan.dark?.start ?? plan.sunset ?? plan.start : undefined);
   return { el, skyTime };

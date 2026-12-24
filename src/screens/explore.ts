@@ -1,7 +1,7 @@
 import { bestViewing } from '../astro/night';
 import { Cosmos } from '../explore/cosmos';
 import { PLACES, type Place } from '../explore/places';
-import { whenToSee } from '../explore/when';
+import { BEST, bestHere, whenToSee } from '../explore/when';
 import { h, icon, iconButton } from '../lib/dom';
 import { openInSky } from '../lib/open-sky';
 import { hasPro, withPro } from '../pro/access';
@@ -9,10 +9,8 @@ import { getState } from '../lib/store';
 import { findByName, type SkyObject } from '../sky/catalogue';
 import { directionOf } from '../sky/object';
 import { quotesFooter } from '../ui/quotes';
-import { rail } from '../ui/rail';
 import { openFinder } from './explore-finder';
-import { missionsPage } from './missions';
-import { allStories, openNakshatras, openStory } from './pro-tools';
+import { indianSky } from './indian-sky';
 
 const GROUPS: [Place['group'], string][] = [['planets', 'Planets'], ['deep', 'Deep sky'], ['stars', 'Constellations']];
 const REASON = { planets: '', deep: 'Open 200 more deep-sky wonders', stars: 'Fly through all 88 constellations' };
@@ -33,7 +31,6 @@ export function exploreScreen() {
     const list = (hasPro() && place.group !== 'planets' ? await loadMore() : PLACES).filter((p) => p.group === place.group);
     show(list[(list.indexOf(place) + by + list.length) % list.length]);
   };
-  const missions = missionsPage();
   const title = h('h1', { class: 'display' });
   const line = h('p', { class: 'explore-line' });
   const all = h('button', { type: 'button', class: 'explore-all glass', onclick: () => void findMore() });
@@ -42,11 +39,10 @@ export function exploreScreen() {
     h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, line));
   // The row sits right under the view. The view keeps its height, so nothing below it moves from one thing to the next.
   const el = h('main', { class: 'screen explore', 'aria-label': 'Explore' },
-    hero, groups, body, missions.el, quotesFooter());
+    hero, groups, body, quotesFooter());
   let cosmos: Cosmos | null = null;
   let place = PLACES[0];
   let inside = false;
-  let onMissions = false;
 
   function findIt() {
     const target = findByName(place.sky);
@@ -55,15 +51,12 @@ export function exploreScreen() {
     openInSky({ target, time: place.name === 'Sun' ? null : bestViewing(new Date(), here, (at) => directionOf(target, at, here)) });
   }
 
-  const tabs = [
-    ...GROUPS.map(([key, label]) => h('button', { type: 'button', 'data-key': key, onclick: () => show(PLACES.find((p) => p.group === key)!) }, label)),
-    h('button', { type: 'button', 'data-key': 'missions', onclick: () => showMissions() }, 'Missions'),
-  ];
+  const tabs = GROUPS.map(([key, label]) => h('button', { type: 'button', 'data-key': key, onclick: () => show(PLACES.find((p) => p.group === key)!) }, label));
   groups.append(...tabs);
 
   function paintTabs() {
     tabs.forEach((b) => {
-      const on = b.dataset.key === (onMissions ? 'missions' : place.group);
+      const on = b.dataset.key === place.group;
       b.setAttribute('aria-pressed', String(on));
       // Keep the chosen one, and a hint of its neighbours, in view.
       if (on && groups.clientWidth) groups.scrollTo({ left: b.offsetLeft - (groups.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
@@ -79,23 +72,6 @@ export function exploreScreen() {
       else { close(); go(picked); }
     });
   }
-
-  function showMissions() {
-    onMissions = true;
-    cosmos?.stop();
-    hero.hidden = body.hidden = true;
-    missions.enter();
-    paintTabs();
-    el.scrollTop = 0;
-  }
-
-  const indian = (hindi: string, name: string, open: () => void) => h('button', { type: 'button', class: 'spot', onclick: open }, h('b', { lang: 'hi' }, hindi), h('strong', {}, name));
-
-  /** Nakshatras and stories belong with the stars they are about. */
-  const indianSky = () => h('section', { class: 'indian-sky' }, h('h2', {}, 'The Indian sky'), rail('Indian sky stories', [
-    indian('नक्षत्र', 'Nakshatras', () => withPro('See the Moon’s path the Indian way', openNakshatras)),
-    ...allStories.map((s) => indian(s.hindi, s.name, () => withPro('Read the sky’s Indian stories', () => openStory(s)))),
-  ]));
 
   function paint() {
     paintTabs();
@@ -115,12 +91,13 @@ export function exploreScreen() {
     hero.classList.toggle('is-inside', inside);
     all.replaceChildren(icon('search'), place.group === 'stars' ? 'All 88' : 'See more');
     all.setAttribute('aria-label', place.group === 'stars' ? 'All 88 constellations' : 'More of the deep sky');
-    const best = place.facts.find(([label]) => label === 'Best in India')?.[1];
+    const months = place.facts.find(([label]) => label === BEST)?.[1];
+    const best = months && bestHere(months, findByName(place.sky)!.dec, getState().place.lat);
     body.replaceChildren(...[
       h('button', { type: 'button', class: 'button button-primary', onclick: findIt }, 'Find it in the sky'),
       h('p', { class: 'explore-when' }, whenToSee(findByName(place.sky)!, new Date(), getState().place, best?.includes(' to ') ? best : undefined)),
       look,
-      h('dl', { class: 'trio' }, place.facts.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))),
+      h('dl', { class: 'trio' }, place.facts.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, label === BEST ? best! : value)))),
       h('details', { class: 'explore-more', open: inside }, h('summary', {}, `More about ${place.name.startsWith('The ') ? place.name.replace('The', 'the') : ['Moon', 'Sun'].includes(place.name) ? `the ${place.name}` : place.name}`), h('p', {}, place.about), h('p', { class: 'quiet' }, inside ? place.globe!.caution
         : place.group === 'stars' ? 'ly means light years. Depth is squeezed to fit, and the farthest distances are uncertain.'
           : place.group === 'deep' ? place.note ?? 'Drawn with particles from its known shape. It isn’t a photo.'
@@ -131,12 +108,6 @@ export function exploreScreen() {
   function go(next: Place) {
     place = next;
     inside = false;
-    if (onMissions) {
-      onMissions = false;
-      missions.leave();
-      hero.hidden = body.hidden = false;
-      cosmos?.start();
-    }
     cosmos?.show(place);
     paint();
     el.scrollTop = 0;
@@ -155,12 +126,11 @@ export function exploreScreen() {
   let here = false;
   return {
     el,
-    showMissions,
     /** Builds the view ahead of time, so the first visit is as quick as the next. */
     prepare() { if (!cosmos) engine().show(place); },
     /** Holds the picture while the page slides in. */
     still(on: boolean) {
-      if (on) cosmos?.stop(); else if (here && !onMissions) cosmos?.start();
+      if (on) cosmos?.stop(); else if (here) cosmos?.start();
     },
     enter(name?: string) {
       here = true;
@@ -171,8 +141,7 @@ export function exploreScreen() {
       else if (name) {
         cosmos.show(place);
         void loadMore().then((every) => { const found = every.find((p) => p.sky === (name === 'Serpens Cauda' ? 'Serpens Caput' : name)); if (found) show(found); });
-      } else if (onMissions) { missions.enter(); return; }
-      else cosmos.show(place);
+      } else cosmos.show(place);
       cosmos.start();
       paintTabs();
     },

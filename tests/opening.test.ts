@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { signCurve } from '../src/ui/intro';
+import { signCurve } from '../src/ui/opening-scene';
 
 it('draws the Unite sign on a curve that is a circle from above', () => {
   const steps = 256;

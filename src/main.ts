@@ -11,17 +11,18 @@ import type { SkyEvent } from './astro/sky-events';
 import { goBack, pushBack } from './lib/back';
 import { readClock } from './lib/clock';
 import { followDevice, nameDevice } from './lib/location';
+import { setOpened } from './lib/opened';
 import { h, icon, type IconName } from './lib/dom';
 import { setExploreOpener, setSkyOpener, setWelcomeOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
 import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
-import { momentsScreen } from './screens/moments';
 import { openPlans } from './screens/plans';
 import { openPlace } from './screens/place';
 import { setWelcoming, welcome } from './screens/welcome';
 import { skyScreen, type SkyOptions } from './screens/sky';
-import { tonightScreen } from './screens/tonight';
+import { homeScreen } from './screens/home';
+import { newsScreen } from './screens/news';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
 import { checkPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
@@ -31,26 +32,25 @@ import { playIntro } from './ui/intro';
 import { pager } from './ui/pages';
 import { toast } from './ui/toast';
 
-type Tab = 'tonight' | 'moments' | 'explore' | 'sky';
+type Tab = 'home' | 'explore' | 'news' | 'sky';
 /** Astro Walk fills the screen, so it has a round button of its own beside these. */
-const TABS: [Tab, string, IconName][] = [['tonight', 'Tonight', 'moon'], ['moments', 'Moments', 'star'], ['explore', 'Explore', 'planet']];
+const TABS: [Tab, string, IconName][] = [['home', 'Home', 'home'], ['explore', 'Explore', 'planet'], ['news', 'News', 'news']];
 
-let current: Tab = 'tonight';
-let home: Exclude<Tab, 'sky'> = 'tonight';
+let current: Tab = 'home';
+/** Where Astro Walk was opened from. */
+let under: Exclude<Tab, 'sky'> = 'home';
 let releaseTab = () => {};
 
 void nameDevice();
-const sky = skyScreen(() => show(home));
+const sky = skyScreen(() => show(under));
 const eventActions = { openSkyEvent, openSkyAt: (time: Date) => openSky({ time }) };
-const tonight = tonightScreen({
+const home = homeScreen({
   openSky: ({ time, target }) => openSky({ time, target: target ? findByName(target) : null }),
   openEvent: (event) => openEvent(event, eventActions),
   showEvents: () => openEvents(eventActions),
-  showMoments: () => show('moments'),
-  showMissions: () => { show('explore'); explore.showMissions(); },
 });
-const moments = momentsScreen();
 const explore = exploreScreen();
+const news = newsScreen();
 setSkyOpener(openSky);
 setPlansOpener(openPlans);
 setGivenListener((id) => {
@@ -62,7 +62,7 @@ setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name)
 const tabBar = h('div', { class: 'tab-bar clear-glass' }, h('i', { class: 'tab-mark' }), TABS.map(([tab, label, name]) =>
   h('button', { type: 'button', 'data-tab': tab, onclick: () => show(tab) }, icon(name), h('span', {}, label))));
 const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, tabBar,
-  h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'tonight' ? tonight.skyTime() : undefined }) }, icon('sky')));
+  h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'home' ? home.skyTime() : undefined }) }, icon('sky')));
 // With very large text the words may not fit side by side. The icons then stand alone, and screen readers still say the names.
 const fitTabs = () => {
   tabBar.classList.remove('is-tight');
@@ -71,17 +71,17 @@ const fitTabs = () => {
 new ResizeObserver(fitTabs).observe(dock);
 void document.fonts?.ready.then(fitTabs);
 
-const pages = { tonight: tonight.el, moments: moments.el, explore: explore.el, sky: sky.el };
-const { bring, go } = pager([tonight.el, moments.el, explore.el], sky.el);
+const pages = { home: home.el, explore: explore.el, news: news.el, sky: sky.el };
+const { bring, go } = pager([home.el, explore.el, news.el], sky.el);
 
 function show(tab: Tab, options?: SkyOptions) {
   if (current === 'sky' && tab !== 'sky') sky.leave();
   if (current === 'explore') explore.leave();
   releaseTab();
-  // Back returns to where Astro Walk was opened from, and from the other tabs to Tonight.
-  releaseTab = tab === 'tonight' ? () => {} : pushBack(() => show(tab === 'sky' ? home : 'tonight'));
+  // Back returns to where Astro Walk was opened from, and from the other tabs to Home.
+  releaseTab = tab === 'home' ? () => {} : pushBack(() => show(tab === 'sky' ? under : 'home'));
   current = tab;
-  if (tab !== 'sky') home = tab;
+  if (tab !== 'sky') under = tab;
   bring(pages[tab]);
   // Astro Walk covers the bar, which waits beneath it.
   dock.inert = tab === 'sky';
@@ -94,8 +94,8 @@ function show(tab: Tab, options?: SkyOptions) {
     else b.removeAttribute('aria-current');
   });
   if (tab === 'sky') sky.enter(options);
-  if (tab === 'moments') moments.enter();
   if (tab === 'explore') explore.enter();
+  if (tab === 'news') news.enter();
   void go(pages[tab], {
     still: (on) => { if (tab === 'explore') explore.still(on); },
     done: () => { dock.hidden = tab === 'sky'; },
@@ -113,7 +113,7 @@ function startWelcome() {
   // The sky needs a place, so that is the first thing asked for afterwards.
   void welcome().then((whole) => { if (whole && getState().place.source === 'default') openPlace(true); });
 }
-setWelcomeOpener(() => { closePanels(); show('tonight'); startWelcome(); });
+setWelcomeOpener(() => { closePanels(); show('home'); startWelcome(); });
 
 function openSkyEvent({ date, target }: Pick<SkyEvent, 'date' | 'target'>) {
   const object: SkyObject | null = typeof target === 'string' ? findByName(target)
@@ -153,16 +153,16 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') goBack(); });
-document.body.append(tonight.el, moments.el, explore.el, sky.el, dock);
-show('tonight');
+document.body.append(home.el, explore.el, news.el, sky.el, dock);
+show('home');
 // Nothing heavy runs during the opening, so it stays smooth.
 const firstVisit = !getState().welcomed;
 setWelcoming(firstVisit);
 void playIntro(firstVisit).then(() => {
+  setOpened();
   if (firstVisit) startWelcome();
-  // Once Tonight has settled, get the sky ready behind it.
+  // Once Home has settled, get the sky ready behind it.
   window.setTimeout(() => sky.prepare(), 1500);
-  window.setTimeout(() => moments.prepare(), 3500);
   window.setTimeout(() => explore.prepare(), 5000);
   // Fresh orbits and reminders can wait until the person has something to look at.
   window.setTimeout(() => { void followDevice(); void refreshOrbits(); void planAlerts(); void checkPro(); }, 6000);

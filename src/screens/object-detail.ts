@@ -9,8 +9,8 @@ import { directionOf, equatorialOf, magnitudeOf, passageOf } from '../sky/object
 import { spinningMoon } from '../ui/moon-spin';
 import { objectArt } from '../ui/object-art';
 import { openPanel } from '../ui/panel';
-import { hasPro } from '../pro/access';
-import { storyOf } from './pro-tools';
+import { STORIES } from '../indian/stories';
+import { openStory, storyOf } from './indian-sky';
 import { openSatellite } from './satellite';
 
 const row = (label: string, value: string) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
@@ -23,7 +23,7 @@ export function openObjectDetail(object: SkyObject) {
   const { place } = getState();
   const date = skyTime();
   const entry = libraryEntry(object);
-  const story = hasPro() ? storyOf(object.name) : null;
+  const story = storyOf(object.name);
   const at = equatorialOf(object, date, place);
   const passage = passageOf(object, date, place);
   const mag = magnitudeOf(object, date);
@@ -32,7 +32,8 @@ export function openObjectDetail(object: SkyObject) {
   openPanel(object.name,
     object.name === 'Moon' ? spinningMoon() : objectArt(object, 'art-hero'),
     h('p', { class: 'lead' }, entry?.summary ?? describeUnlisted(object, constellationAt(at))),
-    story ? h('div', {}, h('h2', {}, `${story.name}  ${story.hindi}`), h('p', { class: 'story-text' }, story.story)) : null,
+    story ? h('div', {}, h('h2', {}, `${story.name}  ${story.hindi}`), h('p', { class: 'story-text' }, story.story),
+      h('button', { type: 'button', class: 'button button-line', onclick: () => openStory(STORIES.find((s) => s.sky === story.sky)!) }, 'Watch the story')) : null,
     canExplore(object) ? h('button', { type: 'button', class: 'button button-line', onclick: () => openInExplore(object.name) }, 'See it in 3D') : null,
     h('h2', {}, 'From your location'),
     h('dl', { class: 'facts' },

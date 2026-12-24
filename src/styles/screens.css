@@ -222,9 +222,6 @@ a.button .icon { width: 19px; height: 19px; }
 .news-wait { display: grid; height: 100%; }
 .news-end { grid-template: auto / auto; }
 .news-end h2, .news-wait h2 { font-size: 1.75rem; font-weight: 300; font-stretch: 118%; }
-.poster-entry { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 20px; width: 100%; }
-.poster-entry > span:last-child { display: grid; gap: 6px; color: var(--haze); }
-.poster-entry strong { color: var(--moonlight); font-size: 1.5rem; font-weight: 300; font-stretch: 118%; line-height: 1.12; }
 .poster-stage { display: grid; justify-items: center; }
 .poster-stage canvas { display: block; width: 100%; max-width: 330px; aspect-ratio: 3 / 4; box-shadow: 0 0 0 1px var(--line); }
 .swatches { display: flex; justify-content: center; gap: 6px; }
@@ -338,7 +335,6 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .bell[aria-pressed='true'] { color: var(--red-light); }
 .bell[aria-pressed='true'] .icon { fill: currentColor; }
 
-.missions { max-width: 640px; margin: 0 auto; padding: 8px var(--gutter) 0; }
 .story-hindi { font-size: 1.5rem; font-weight: 300; }
 
 /* The pictures fill their frames by different amounts, so even the globes out. */
@@ -403,8 +399,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 @media (prefers-reduced-motion: reduce) { .quotes-stars circle { transition: none; } }
 
 /* A calm page: one thing to do at the top, then a few sections with room between them. */
-.tonight > section, .explore-body section, .missions section { margin-top: 88px; }
-.screen section h2 { font-size: 1.5rem; font-weight: 300; font-stretch: 118%; }
+.tonight > section, .explore-body section, .news-page > section + section { margin-top: 88px; }
+.screen section h2, .news-page h1 { font-size: 1.5rem; font-weight: 300; font-stretch: 118%; }
 .screen section > h2, .screen .section-head { margin-bottom: 20px; }
 .moon-time { width: min(90vw, 39dvh, 420px); }
 .plan-night { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
@@ -487,20 +483,27 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .wall-entry strong { color: var(--moonlight); font-size: 1.375rem; font-weight: 300; font-stretch: 118%; line-height: 1.15; }
 .poster-code { width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--haze); font: inherit; font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; resize: none; user-select: text; -webkit-user-select: text; }
 
-/* The Moments tab: posters on a wall, the nearest one lit */
-.moments h1 { max-width: 14ch; margin: 12px auto 0; font-size: clamp(1.75rem, 8.4vw, 2.5rem); font-weight: 250; font-stretch: 120%; line-height: 1.12; text-align: center; text-wrap: balance; }
-.samples { --wide: min(58vw, 34dvh, 280px); display: flex; gap: 22px; margin: 28px calc(-1 * var(--gutter)) 0; padding: 2px calc(50% + var(--gutter) - var(--wide) / 2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.samples::-webkit-scrollbar { display: none; }
-.sample { display: grid; flex: none; align-content: start; justify-items: center; width: var(--wide); scroll-snap-align: center; text-align: center; opacity: 0.4; transition: opacity 0.3s; }
-.sample.is-here { opacity: 1; }
+/* Moments, on Home: a poster for each kind of night, then your own */
+.samples { gap: 18px; }
+.sample { display: grid; flex: none; align-content: start; width: min(46vw, 210px); text-align: left; }
 .sample .poster-stage { width: 100%; }
-.sample strong { margin-top: 20px; font-size: 1.25rem; font-weight: 500; }
-.sample > span:last-child { color: var(--haze); }
-.moments > .button { margin-top: 24px; }
-.moments > section { margin-top: 72px; }
-.moments .facts { margin-top: 12px; }
-@media (prefers-reduced-motion: reduce) { .sample { transition: none; } .place-here.is-busy .icon { animation: none; opacity: 0.5; } }
-.tonight > .hero-line + section { margin-top: 52px; }
+.sample strong { margin-top: 14px; font-size: 1.125rem; font-weight: 500; }
+.sample > span:last-child { color: var(--red-light); }
+.your-nights { margin-top: 40px; }
+.your-nights .rail { gap: 14px; }
+.your-nights .rail-item { justify-items: start; padding: 4px 0; text-align: left; }
+.your-nights .moment-disc { width: 84px; height: 84px; }
+.your-nights h3 { margin-bottom: 16px; font-size: 1.125rem; font-weight: 500; }
+
+/* Filled in, the newspaper would lose its lines. */
+.tab-bar [data-tab='news'] .icon { fill: none; }
+
+/* News: the newest story is the page's picture */
+.lead .tile { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 56dvh; }
+.news-page .tiles { margin-top: 14px; }
+.news-page .switch-row { margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .place-here.is-busy .icon { animation: none; opacity: 0.5; } }
+.tonight > .hero-line + section { margin-top: 48px; }
 
 /* Notifications */
 .alerts-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; padding-top: 8px; }
@@ -508,7 +511,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .alerts-page section > .switch-row { width: 100%; }
 .alerts-page .plans { margin: 0; }
 .alerts-page .plans legend { font-size: 1.1875rem; font-stretch: 112%; }
-.alert-pro { color: var(--red-light); }
+.alert-pro, .spot .alert-pro { color: var(--red-light); }
 .alert-problems:empty { display: none; }
 .alert-problem { display: grid; justify-items: start; gap: 14px; }
 .alert-problem:empty { display: none; }
@@ -522,4 +525,95 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 
 /* Numbered, one short line each */
 .framed-pay .steps { display: grid; gap: 6px; justify-self: center; margin: 4px 0 0; padding-left: 1.4em; text-align: left; }
-.missions h1 + section { margin-top: 20px; }
+
+/* A story of the sky, told over the real stars */
+.panel:has(.tale) { overflow: hidden; }
+.panel:has(.tale) .panel-head { position: absolute; z-index: 3; top: 14px; left: 0; background: none; text-shadow: 0 0 10px #000; }
+.panel-body:has(> .tale) { display: block; width: 100%; max-width: none; height: 100%; padding: 0; }
+.tale { position: relative; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tale > canvas { display: block; width: 100%; height: 100%; }
+.tale-marks { position: absolute; top: calc(var(--top) + 8px); right: var(--gutter); left: var(--gutter); display: flex; gap: 5px; }
+.tale-marks i { flex: 1; height: 3px; border-radius: 2px; background: rgb(236 230 216 / 0.25); transition: background 0.3s; }
+.tale-marks .is-done { background: var(--moonlight); }
+.tale-foot { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; min-height: 236px; padding: 72px var(--gutter) calc(var(--bottom) + 24px); background: linear-gradient(transparent, rgb(0 0 0 / 0.72) 42%, #000); }
+.tale-say { flex: 1 1 220px; align-self: flex-start; max-width: 560px; font-size: 1.625rem; font-weight: 300; font-stretch: 112%; line-height: 1.25; text-wrap: balance; }
+.tale-next { width: 56px; height: 56px; margin-left: auto; border: 1px solid var(--line); border-radius: 50%; }
+.tale-foot .button { flex: 1 0 100%; }
+
+/* The 27 nakshatras round a ring that turns under the Moon */
+.dial-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.dial { position: relative; width: min(100vw - 20px, 440px, 62dvh); aspect-ratio: 1; margin: 44px 0 0; justify-self: center; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dial-edge { fill: none; stroke: var(--line); }
+.dial-ring path, .tile-dial path { fill: none; stroke: var(--haze); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.2s; }
+.dial-ring .is-on path { stroke: var(--moonlight); }
+.dial-sky { position: absolute; inset: 17%; overflow: hidden; border-radius: 50%; }
+.dial-sky > canvas { width: 100%; height: 100%; opacity: 0.75; }
+.dial-sign { position: absolute; inset: 20%; fill: none; stroke: var(--moonlight); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px #000); }
+.dial-sign path { stroke-dasharray: 1; animation: sketch 0.9s ease-out; }
+@keyframes sketch { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.dial-moon { position: absolute; top: -7%; left: 50%; width: 54px; height: 54px; translate: -50% -30%; border-radius: 50%; }
+.dial-words { display: grid; justify-items: start; gap: 6px; }
+.dial-words h2 { font-size: 2rem; font-weight: 300; font-stretch: 118%; line-height: 1.1; }
+.dial-hindi { font-size: 1.375rem; font-weight: 300; }
+.dial-when { margin-top: 8px; }
+.dial-words .button-row { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .dial-sign path { animation: none; } }
+.tile > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile-ring { position: absolute; top: -10px; left: 50%; display: grid; place-items: center; width: 104%; translate: -50%; }
+.tile-ring > * { grid-area: 1 / 1; }
+.tile-ring > canvas { width: 38%; }
+.tile:has(> canvas, > .tile-ring) { background: #000; box-shadow: inset 0 0 0 1px var(--line); }
+.tile:is(:has(> canvas), :has(> .tile-ring)) .tile-text { background: linear-gradient(transparent, #000 62%); }
+
+/* A pass of a space station, on the whole sky seen from below */
+.pass-page, .dark-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.dome { position: relative; width: min(100%, 400px, 52dvh); aspect-ratio: 1; justify-self: center; }
+.dome > canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
+.pass-words, .dark-words { display: grid; justify-items: start; gap: 6px; }
+.pass-words h2, .dark-words h2 { font-size: 2rem; font-weight: 300; font-stretch: 118%; line-height: 1.1; }
+.pass-words .button-row, .dark-words .button-row { margin-top: 14px; }
+.spot[aria-pressed='true'] { border-left-color: var(--moonlight); }
+.spot[aria-pressed='true'] :is(strong, span) { color: var(--moonlight); }
+
+/* One sky seen from a city and from a dark place, with a line to drag between them */
+.compare { --cut: 50%; position: relative; height: min(46dvh, 420px); margin: 0 calc(-1 * var(--gutter)); overflow: hidden; }
+.compare > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.compare-city { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.compare-city > canvas { width: 100%; height: 100%; }
+.compare-city::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(74 66 74 / 0.62), rgb(150 112 78 / 0.72)); }
+.night .compare-city::after { background: rgb(90 20 12 / 0.55); }
+.compare > i { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: var(--moonlight); pointer-events: none; }
+.compare > i::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; translate: -50% -50%; border-radius: 50%; background: var(--moonlight); color: #000; font: 600 1.25rem/1 var(--font); }
+.compare > span { position: absolute; bottom: 14px; font-weight: 600; text-shadow: 0 0 8px #000, 0 0 3px #000; pointer-events: none; }
+.compare > .is-city { left: var(--gutter); }
+.compare > .is-dark { right: var(--gutter); }
+.compare > span { transition: opacity 0.2s; }
+.compare.is-most-dark > .is-city, .compare.is-most-city > .is-dark { opacity: 0; }
+.compare > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.compare:has(input:focus-visible) { outline: 2px solid var(--red-light); outline-offset: -3px; }
+
+/* Looks like the other fields, and opens a list of towns. */
+.field-pick { width: 100%; min-height: 48px; padding: 0 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+
+/* How dark the sky is, on the Bortle scale */
+.dark-entry { position: relative; display: grid; gap: 20px; width: 100%; padding: 0; text-align: left; }
+.heat-stage { position: relative; display: block; height: 260px; margin: 0 calc(-1 * var(--gutter)); }
+.heat { width: 100%; height: 100%; mask-image: radial-gradient(closest-side, #000 45%, transparent); }
+.heat-stage > i { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; background: #000; box-shadow: 0 0 8px rgb(0 0 0 / 0.7); }
+.dark-entry-words { display: grid; gap: 2px; }
+.dark-entry-words strong { font-size: 2.5rem; font-weight: 250; font-stretch: 118%; line-height: 1.1; }
+.dark-near { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 14px 0; border-block: 1px solid var(--line); }
+.dark-near > span { display: grid; gap: 2px; }
+.dark-near strong { font-size: 1.25rem; font-weight: 500; }
+.dark-near small { color: var(--haze); font-size: 1rem; }
+.dark-near svg { width: 22px; height: 22px; color: var(--haze); }
+.bortle-scale { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; width: 100%; }
+.bortle-scale > span { display: grid; align-content: start; gap: 6px; justify-items: center; color: var(--haze); font-size: 1rem; line-height: 1; }
+.bortle-scale i { width: 100%; height: 12px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
+.bortle-scale > span:first-child i { border-radius: 6px 0 0 6px; }
+.bortle-scale > span:last-child i { border-radius: 0 6px 6px 0; }
+.bortle-scale .is-here { color: var(--moonlight); font-weight: 600; }
+.bortle-scale .is-here i { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--moonlight); }
+.dark-words > div:has(.bortle-scale) { width: 100%; margin: 10px 0; }
+.night :is(.heat, .bortle-scale i) { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-50deg) brightness(0.6); }

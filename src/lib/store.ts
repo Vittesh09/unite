@@ -1,5 +1,6 @@
 /** App state. Everything except the viewing time is kept between launches. */
 import type { LatLon } from '../astro/ephemeris';
+import { home } from './home';
 import { placeName } from './towns';
 import type { Priority } from '../astro/sky-events';
 import type { Moment } from '../pro/moments';
@@ -40,7 +41,7 @@ export interface State extends Saved {
 
 const KEY = 'unite.state.v3';
 const DEFAULTS: Saved = {
-  place: { lat: 19.076, lon: 72.8777, source: 'default' },
+  place: { lat: home.lat, lon: home.lon, source: 'default' },
   layers: { lines: true, milkyway: true, atmosphere: true, ground: true, dsos: true, grid: false, hindi: false, satellites: true, figures: true },
   nightMode: false,
   savedMeetups: [],
@@ -71,7 +72,7 @@ export const isValidPlace = (lat: number, lon: number) =>
 export function restore(json: string | null): Saved {
   try {
     const saved = JSON.parse(json ?? '{}') as Partial<Saved>;
-    const place = saved.place && isValidPlace(saved.place.lat, saved.place.lon) ? saved.place : DEFAULTS.place;
+    const place = saved.place && saved.place.source !== 'default' && isValidPlace(saved.place.lat, saved.place.lon) ? saved.place : DEFAULTS.place;
     return { ...DEFAULTS, ...saved, place, layers: { ...DEFAULTS.layers, ...saved.layers }, // Launch reminders were once part of the sky event switch.
       alerts: { ...DEFAULTS.alerts, launches: saved.alerts?.events ?? false, ...saved.alerts }, telescope: { ...DEFAULTS.telescope, ...saved.telescope } };
   } catch {
@@ -103,6 +104,6 @@ export function subscribe(listener: (state: State, changed: Set<keyof State>) =>
 }
 
 export const placeLabel = (place: Place) =>
-  place.name ? place.name : place.source === 'default' ? 'Mumbai'
+  place.name ? place.name : place.source === 'default' ? home.name
     : (place.source === 'device' ? placeName(place) : null)
       ?? `${Math.abs(place.lat).toFixed(1)}°${place.lat < 0 ? 'S' : 'N'} ${Math.abs(place.lon).toFixed(1)}°${place.lon < 0 ? 'W' : 'E'}`;
