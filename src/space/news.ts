@@ -55,15 +55,15 @@ export function brief(text: string, most = 60): string {
   return kept;
 }
 
-const stories = (key: string, hours: number, query: Record<string, string>, wanted: (title: string) => boolean) => () => loadLive<Article[]>(key, hours * HOUR, async () => {
+const stories = (key: string, minutes: number, query: Record<string, string>, wanted: (title: string) => boolean) => () => loadLive<Article[]>(key, minutes * 60_000, async () => {
   const { results } = await getJson<{ results: RawArticle[] }>(`https://api.spaceflightnewsapi.net/v4/articles/?${new URLSearchParams({ ...query, ordering: '-published_at' })}`);
   return results.filter((r) => isWeb(r.url) && wanted(r.title)).map(toArticle);
 });
-export const loadNews = stories('news.india', 2, { title_contains_one: TOPICS.join(','), limit: '40' }, isAboutIndia);
-export const loadNasaNews = stories('news.nasa.2', 2, { news_site: 'NASA', limit: '20' }, () => true);
-export const spacexNews = stories('news.spacex', 2, { title_contains_one: 'SpaceX,Starship,Falcon 9,Falcon Heavy,Starlink', limit: '30' }, isAboutSpacex);
+export const loadNews = stories('news.india', 30, { title_contains_one: TOPICS.join(','), limit: '40' }, isAboutIndia);
+export const loadNasaNews = stories('news.nasa.2', 30, { news_site: 'NASA', limit: '20' }, () => true);
+export const spacexNews = stories('news.spacex', 30, { title_contains_one: 'SpaceX,Starship,Falcon 9,Falcon Heavy,Starlink', limit: '30' }, isAboutSpacex);
 /** Only about ten a year, so these can wait longer. */
-export const loadCompanyNews = stories('news.companies', 12, { title_contains_one: 'Skyroot,Agnikul,Pixxel,Dhruva Space,GalaxEye,Digantara,Bellatrix', limit: '40' }, isCompany);
+export const loadCompanyNews = stories('news.companies', 720, { title_contains_one: 'Skyroot,Agnikul,Pixxel,Dhruva Space,GalaxEye,Digantara,Bellatrix', limit: '40' }, isCompany);
 
 /** Several lists as one, newest first, each story once. What did load is shown even when the rest didn't. */
 export function together(lists: (Live<Article[]> | null)[]): Live<Article[]> | null {

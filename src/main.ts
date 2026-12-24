@@ -54,7 +54,7 @@ const news = newsScreen();
 setSkyOpener(openSky);
 setPlansOpener(openPlans);
 setGivenListener((id) => {
-  toast(id === PASS ? 'Your 7 days of Pro have started.' : id.includes('_pro_') ? 'You have Unite Pro. Thank you.' : 'Your payment went through. Your Moment is ready.');
+  toast(id === PASS ? 'Your 7 days of Pro have started.' : 'You have Unite Pro. Thank you.');
   window.dispatchEvent(new Event('given'));
 });
 setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name); });
@@ -77,6 +77,7 @@ const { bring, go } = pager([home.el, explore.el, news.el], sky.el);
 function show(tab: Tab, options?: SkyOptions) {
   if (current === 'sky' && tab !== 'sky') sky.leave();
   if (current === 'explore') explore.leave();
+  if (current === 'news') news.leave();
   releaseTab();
   // Back returns to where Astro Walk was opened from, and from the other tabs to Home.
   releaseTab = tab === 'home' ? () => {} : pushBack(() => show(tab === 'sky' ? under : 'home'));

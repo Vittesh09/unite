@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { timeIn } from '../src/lib/cities';
 import { lagna, RASHIS, rising, vaar } from '../src/pro/lagna';
-import { asPoster, boughtFor, momentDay, momentTime, UNKNOWN_TIME, type Moment } from '../src/pro/moments';
+import { asPoster, savedFor, momentDay, momentTime, UNKNOWN_TIME, type Moment } from '../src/pro/moments';
 import { lagnaOf, nightFacts } from '../src/pro/night-facts';
 import { nightFrom, posterCode, readCode } from '../src/pro/order-code';
 
@@ -65,7 +65,7 @@ describe('vaar', () => {
 });
 
 describe('what a Moment says', () => {
-  const m: Moment = { id: '', kind: 'baby', title: '', date: '2025-07-19', time: '04:30', place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Paper', names: false, parts: [] };
+  const m: Moment = { id: '', kind: 'baby', title: '', date: '2025-07-19', time: '04:30', place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Paper', names: false };
   const labels = (x: Moment) => nightFacts(x).facts.map(([label]) => label);
   it('shows the lagna for a birth with a time', () => {
     expect(Object.fromEntries(nightFacts(m).facts)).toMatchObject({ Day: 'Saturday, Shanivar', Lagna: 'Mithuna, Gemini, मिथुन' });
@@ -85,7 +85,7 @@ describe('what a Moment says', () => {
 });
 
 describe('a Moment only has a lagna when someone gave its time and place', () => {
-  const m: Moment = { id: '', kind: 'met', title: '', date: '2019-02-14', time: '19:40', timeSet: true, place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Midnight', names: false, parts: ['print'] };
+  const m: Moment = { id: '', kind: 'met', title: '', date: '2019-02-14', time: '19:40', timeSet: true, place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Midnight', names: false };
   const { timeSet: _set, ...old } = m;
   it('shows it on every kind of Moment, and on older saved ones', () => {
     for (const kind of ['met', 'wedding', 'baby', 'other'] as const) expect(lagnaOf({ ...m, kind })).toMatchObject({ value: 'Simha, Leo', note: '' });
@@ -121,15 +121,15 @@ describe('a Moment only has a lagna when someone gave its time and place', () =>
   });
   it('still knows a night bought before the time field could be left empty', () => {
     const bought = { ...old, id: 'a', time: UNKNOWN_TIME };
-    expect(boughtFor({ ...m, id: 'b', time: UNKNOWN_TIME, timeSet: undefined, noTime: true }, [bought])).toBe(bought);
-    expect(boughtFor({ ...m, id: 'b', time: UNKNOWN_TIME }, [bought])).toBe(bought);
-    expect(boughtFor({ ...m, id: 'b', time: '19:40' }, [bought])).toBeNull();
+    expect(savedFor({ ...m, id: 'b', time: UNKNOWN_TIME, timeSet: undefined, noTime: true }, [bought])).toBe(bought);
+    expect(savedFor({ ...m, id: 'b', time: UNKNOWN_TIME }, [bought])).toBe(bought);
+    expect(savedFor({ ...m, id: 'b', time: '19:40' }, [bought])).toBeNull();
   });
 });
 const labels = (x: Moment) => nightFacts(x).facts.map(([label]) => label);
 
 describe('lagna on a poster', () => {
-  const night: Moment = { id: 'p', kind: 'baby', title: '', date: '2025-07-19', time: '04:30', place: { lat: 19.076, lon: 72.8777 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false, parts: [] };
+  const night: Moment = { id: 'p', kind: 'baby', title: '', date: '2025-07-19', time: '04:30', place: { lat: 19.076, lon: 72.8777 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false };
   it('is there with a time and place, and left out without', () => {
     expect(asPoster(night).lagna?.name).toBe('Mithuna');
     expect(asPoster({ ...night, noTime: true }).lagna).toBeUndefined();

@@ -4,6 +4,7 @@ import { leaves, outLink } from '../lib/browser';
 import { formatDay, formatTime, relativeDay } from '../lib/format';
 import type { Live } from '../lib/live';
 import { launchDate, launchResult, type Article, type Launch } from '../space/news';
+import { pictureFor } from '../space/news-pictures';
 import { whileShown } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { openNews, type Filter } from './news-reader';
@@ -64,7 +65,7 @@ async function openPast(load: Load<Launch>) {
 }
 
 const article = (a: Article) => h('li', {}, outLink(a.url, { class: 'event' },
-  a.image ? h('img', { class: 'news-thumb', src: a.image, alt: '', loading: 'lazy', onerror: (e: Event) => (e.target as HTMLElement).remove() }) : null,
+  h('img', { class: 'news-thumb', src: a.image ?? pictureFor(a), alt: '', loading: 'lazy', onerror: (e: Event) => { const img = e.target as HTMLImageElement; if (img.src.endsWith(pictureFor(a))) img.remove(); else img.src = pictureFor(a); } }),
   h('span', { class: 'event-text' }, h('strong', {}, a.title), h('span', {}, `${a.site}, ${formatDay(new Date(a.date))}`)), leaves()));
 
 /** A few headlines, and the way into the reader. `site` is the agency's own. */

@@ -5,7 +5,7 @@ import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
 import { asPoster, type Moment } from '../pro/moments';
 import { FRAME_RATIO, pageFor, posterCode, rememberFrame, rupees, SIZES, sizeOf, type Frame, type Size } from '../pro/orders';
-import { drawPoster, STYLES, watermark } from '../pro/poster';
+import { drawPoster } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { toast } from '../ui/toast';
@@ -13,7 +13,7 @@ import { toast } from '../ui/toast';
 /** The picture in its frame. */
 export function framed(m: Moment, width: number) {
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Your poster in a black frame' });
-  void drawPoster(canvas, width, asPoster(m), FRAME_RATIO).then(() => { if (!m.parts.includes('print')) watermark(canvas, STYLES[m.style].ink); }).catch(() => {});
+  void drawPoster(canvas, width, asPoster(m), FRAME_RATIO).catch(() => {});
   return h('div', { class: 'frame' }, canvas);
 }
 
@@ -80,5 +80,5 @@ export function openReceipts() {
     h('p', { class: 'quiet' }, 'Razorpay emails your receipt.')),
     h('section', {}, h('h2', {}, 'Everything else'),
       h('p', { class: 'quiet' }, `${{ ios: 'Apple', android: 'Google' }[Capacitor.getPlatform()] ?? 'Apple or Google'} emails your receipt.`),
-      h('p', { class: 'quiet' }, 'Moments live only on this phone. Save their files before you change phones or delete Unite.'))));
+      h('p', { class: 'quiet' }, 'Your nights live only on this phone. Save their posters before you change phones or delete Unite.'))));
 }

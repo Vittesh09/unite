@@ -69,6 +69,9 @@ h1:focus { outline: none; }
 
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .icon-button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; }
+.find-sky { width: 48px; height: 48px; }
+.find-sky .icon { width: 26px; height: 26px; stroke-width: 1.6; }
+.panel-head > .find-sky { margin-left: auto; }
 .icon-button:active { background: var(--raised-2); }
 
 /* Glass for whatever floats over the sky. The sky behind is dimmed as well as blurred, so words stay readable by day. */

@@ -549,7 +549,7 @@ export function skyScreen(onExit: () => void) {
       h('ul', { class: 'view-layers' }, LAYERS.map(layer)),
       h('h3', {}, 'Your nights'),
       h('ul', {},
-        link('star', 'Keep this night', () => keepNight(skyTime())),
+        link('picture', 'Make a poster', () => keepNight(skyTime())),
         link('night', 'Sightings', openLog),
         link('scope', 'Telescope', () => withPro('Plan a night with your telescope', openTelescope))))];
   }

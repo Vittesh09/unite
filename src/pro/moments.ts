@@ -1,4 +1,4 @@
-/** A night someone wants to keep: where and when it was, how it is dressed, and what of it has been bought. */
+/** A night someone wants to keep: where and when it was, how it is dressed, in the person's own words. */
 import type { LatLon } from '../astro/ephemeris';
 import { timeIn } from '../lib/cities';
 import { getState, update } from '../lib/store';
@@ -9,7 +9,6 @@ import type { Poster, StyleName } from './poster';
 export { knowsTime, UNKNOWN_TIME } from './order-code';
 
 export type Kind = 'met' | 'wedding' | 'baby' | 'other';
-export type Part = 'print' | 'video';
 export interface Moment {
   id: string; kind: Kind; title: string;
   /** As the clock there showed it: 2020-02-14 and 21:00. */
@@ -21,7 +20,7 @@ export interface Moment {
   /** Made before the phone or the person said where they were, so `place` is only a stand-in. */
   noPlace?: boolean;
   place: LatLon; placeName: string; zone: string;
-  style: StyleName; names: boolean; parts: Part[];
+  style: StyleName; names: boolean;
 }
 
 export interface KindInfo { name: string; detail: string; ask: string; words: string; hint: string; style: StyleName; sample: [date: string, time: string] }
@@ -45,17 +44,18 @@ export const momentDay = (m: Moment, weekday: 'long' | 'short' = 'short') =>
   new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', weekday, day: 'numeric', month: weekday, year: 'numeric' }).format(new Date(`${m.date}T12:00:00Z`));
 
 const unsure = (m: Moment) => !m.noTime && !m.timeSet;
-/** Half a degree of give, so a night bought at home is still yours after walking down the road. */
+/** Half a degree of give, so a night made at home is still yours after walking down the road. */
 const sameNight = (a: Moment, b: Moment) => a.kind === b.kind && a.date === b.date && a.time === b.time && (!a.noTime === !b.noTime || unsure(a) || unsure(b)) && a.zone === b.zone && !a.noPlace === !b.noPlace
   && Math.abs(a.place.lat - b.place.lat) < 0.5 && Math.abs(a.place.lon - b.place.lon) < 0.5;
 
-/** The bought Moment for this night, if there is one. */
-export const boughtFor = (m: Moment, all = getState().moments) => all.find((x) => x.id === m.id || sameNight(x, m)) ?? null;
+/** The kept Moment for this night, if there is one. */
+export const savedFor = (m: Moment, all = getState().moments) => all.find((x) => x.id === m.id || sameNight(x, m)) ?? null;
 
-/** Keeps a Moment, with anything newly bought added to what it had. */
-export function keep(m: Moment, parts: readonly Part[] = []): Moment {
-  const kept = { ...m, parts: [...new Set([...m.parts, ...parts])] };
+/** Keeps a Moment on this phone, in place of an earlier copy of it. */
+export function keep(m: Moment): Moment {
   const { moments } = getState();
-  update({ moments: moments.some((x) => x.id === m.id) ? moments.map((x) => (x.id === m.id ? kept : x)) : [kept, ...moments] });
-  return kept;
+  update({ moments: moments.some((x) => x.id === m.id) ? moments.map((x) => (x.id === m.id ? m : x)) : [m, ...moments] });
+  return m;
 }
+
+export const forget = (id: string) => update({ moments: getState().moments.filter((m) => m.id !== id) });

@@ -4,6 +4,7 @@ import { h, icon } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import type { Live } from '../lib/live';
 import { allNews, brief, indiaNews, loadNasaNews, spacexNews, type Article } from '../space/news';
+import { pictureFor } from '../space/news-pictures';
 import { openPanel } from '../ui/panel';
 
 const FILTERS = { all: 'All', india: 'India', nasa: 'NASA', spacex: 'SpaceX' };
@@ -12,8 +13,11 @@ const LOAD: Record<Filter, () => Promise<Live<Article[]> | null>> = { all: allNe
 
 function card(a: Article, first: boolean) {
   const words = brief(a.summary);
-  const picture = a.image ? h('img', { src: a.image, alt: '', onerror: () => { picture?.remove(); body.classList.add('is-plain'); } }) : null;
-  const body = h('div', { class: `story ${picture ? '' : 'is-plain'}` }, picture,
+  const own = pictureFor(a);
+  const picture = h('img', { src: a.image ?? own, alt: '', onerror: () => {
+    if (picture.src.endsWith(own)) { picture.remove(); body.classList.add('is-plain'); } else picture.src = own;
+  } });
+  const body = h('div', { class: 'story' }, picture,
     h('div', { class: 'story-text' }, h('h2', {}, a.title), words ? h('p', {}, words) : null),
     h('footer', {}, h('p', { class: 'quiet' }, `${a.site}, ${formatDay(new Date(a.date))}`),
       outLink(a.url, { class: 'button button-line', 'aria-label': `Read full story on ${a.site}` }, 'Read full story', leaves())),

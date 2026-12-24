@@ -9,5 +9,5 @@ export function openPhoneSettings(page: 'app' | 'phone' = 'app') {
   else window.open('app-settings:');
 }
 
-/** Keeps the screen on while the phone is held up to the sky or a video is made, when nobody touches it. Android only, for now. */
+/** Keeps the screen on while the phone is held up to the sky, when nobody touches it. Android only, for now. */
 export const keepAwake = (on: boolean) => { if (Capacitor.getPlatform() === 'android') void phone.awake({ on }).catch(() => {}); };

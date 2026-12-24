@@ -7,6 +7,7 @@ import { openInSky } from '../lib/open-sky';
 import { getState, placeLabel } from '../lib/store';
 import { findByName } from '../sky/catalogue';
 import { fact } from '../ui/list';
+import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 
 const percent = (share: number) => (share > 0 && share < 0.01 ? 'Under 1%' : `${Math.round(share * 100)}%`);
@@ -81,7 +82,7 @@ export function openEclipse() {
     h('h2', {}, 'Watch it safely'),
     h('p', {}, 'Never look at the Sun without eclipse glasses marked ISO 12312-2, even when most of it is covered. Sunglasses, X-ray film and smoked glass don’t protect your eyes.'),
     h('p', {}, 'No glasses? With your back to the Sun, let it shine through a small hole in a card. Look at the crescent on the ground, never through the hole.'),
-    h('button', { type: 'button', class: 'button button-line', onclick: () => openInSky({ target, time: e.peak }) }, 'See where the Sun will be'),
+    findButton('Find the Sun in the sky', () => openInSky({ target, time: e.peak })),
     elsewhere,
     h('p', { class: 'quiet' }, 'Times are in your phone’s time zone.'));
   requestAnimationFrame(paint);

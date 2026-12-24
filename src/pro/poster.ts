@@ -46,7 +46,7 @@ export const loadStars = () => (stars ??= fetch('sky/stars.bin').then((r) => r.a
 
 export const loadFonts = () => Promise.all([`250 expanded 40px ${FONT}`, `400 40px ${FONT}`].map((f) => document.fonts.load(f, 'Aअ'))).catch(() => {});
 
-/** `ratio` is height over width: 4:3 for a print, taller for a video or a phone's wallpaper. */
+/** `ratio` is height over width: 4:3 for a print, taller for a phone's wallpaper. */
 export async function drawPoster(canvas: HTMLCanvasElement, width: number, poster: Poster, ratio = PRINT.height / PRINT.width) {
   const data = await loadStars();
   await loadFonts();
@@ -218,6 +218,20 @@ export function moonWords({ date, zone, born, dayOnly }: Poster) {
 
 /** Daylight hides the stars, so the poster says when it shows what was really there but unseen. */
 export const isDaytime = (date: Date, place: LatLon) => bodyDirection('Sun', date, place).alt > -6;
+
+/** The small line at the foot of a free poster. */
+export function madeWith(canvas: HTMLCanvasElement, name: StyleName) {
+  const ctx = canvas.getContext('2d')!;
+  const { width, height } = canvas;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = STYLES[name].quiet;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `400 ${width * 0.02}px ${FONT}`;
+  // Clear of the words above it, and inside the edge a frame covers.
+  ctx.fillText('Made with Unite', width / 2, height > width * 1.5 ? height * 0.955 : height - width * 0.031);
+}
 
 /** Repeats the word across the picture, so a photo of the screen is no use as a print. */
 export function watermark(canvas: HTMLCanvasElement, ink: string) {

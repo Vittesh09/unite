@@ -9,7 +9,7 @@ import { moonWords, posterDay } from '../src/pro/poster';
 import { moonThatDay } from '../src/pro/whole-day';
 
 const india = 'Asia/Kolkata';
-const night: Moment = { id: 'a', kind: 'met', title: '', date: '2019-02-14', time: '21:00', timeSet: true, place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Midnight', names: false, parts: ['print'] };
+const night: Moment = { id: 'a', kind: 'met', title: '', date: '2019-02-14', time: '21:00', timeSet: true, place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: india, style: 'Midnight', names: false };
 const { timeSet: _set, ...older } = night;
 
 describe('a poster for a night whose time is not known', () => {

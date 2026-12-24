@@ -8,6 +8,7 @@ import { getState } from '../lib/store';
 import { findByName } from '../sky/catalogue';
 import { findPasses, satelliteState, type Pass } from '../space/orbits';
 import { ISS, orbit, satelliteById, TIANGONG } from '../space/satellites';
+import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 import { rail } from '../ui/rail';
 import { openAlerts } from './alerts';
@@ -56,10 +57,10 @@ export function openPasses() {
     how.textContent = passLine(p.norad, p.pass);
     scene.show(beatFor(p.norad, p.pass));
   }
-  const close = openPanel('Station passes', h('div', { class: 'pass-page' },
+  const close = openPanel('Station passes', findButton('Find it in the sky', () => openInSky({ time: chosen.pass.start, target: findByName(satelliteById(chosen.norad).name) })), h('div', { class: 'pass-page' },
     h('div', { class: 'dome' }, scene.canvas),
     h('div', { class: 'pass-words', 'aria-live': 'polite' }, when, who, how,
-      h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'button button-primary', onclick: () => openInSky({ time: chosen.pass.start, target: findByName(satelliteById(chosen.norad).name) }) }, 'See it in Astro Walk'), remind)),
+      h('div', { class: 'button-row' }, remind)),
     rail('Choose a pass', picks)));
   close.onclose = () => scene.stop();
   choose(chosen);

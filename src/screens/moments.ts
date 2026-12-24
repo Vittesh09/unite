@@ -1,20 +1,19 @@
-/** Moments: bring back the sky of one night, watch it return, and keep it as a poster, a video and a wallpaper. */
+/** Moments: bring back the sky of one night, watch it return, and keep it as a poster and a wallpaper. */
 import { Capacitor } from '@capacitor/core';
 import { h, icon } from '../lib/dom';
 import type { City } from '../lib/cities';
 import { clockCycle } from '../lib/format';
 import { pushBack } from '../lib/back';
 import { DAY_MS } from '../astro/ephemeris';
-import { getState, placeLabel, subscribe, update } from '../lib/store';
-import { guardScreen, onScreenshot } from '../lib/screen-guard';
-import { buy, hasGift, KEEPSAKES, priceOf, storePrices, STORE, whyNot } from '../pro/access';
+import { getState, placeLabel, subscribe } from '../lib/store';
+import { hasPro, SELLING, withPro } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, boughtFor, keep, KINDS, knowsTime, momentDay, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
+import { asPoster, forget, keep, KINDS, knowsTime, momentDay, momentTime, savedFor, UNKNOWN_TIME, type Kind, type Moment } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
-import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../pro/poster';
+import { drawPoster, isDaytime, madeWith, STYLES, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
 import { rail, railItem } from '../ui/rail';
-import { canMakeVideo, filmMoment, sharePrint, shareVideo, shareWallpaper } from '../ui/keepsake';
+import { sharePrint, shareWallpaper } from '../ui/keepsake';
 import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
 import { makeRewind, REWIND_LENGTH } from '../ui/rewind';
@@ -46,7 +45,7 @@ function blank(kind: Kind): Moment {
   const { words, style, sample } = KINDS[kind];
   return {
     id: `${Date.now()}`, kind, title: words, date: sample[0], time: sample[1], place: { lat: place.lat, lon: place.lon },
-    placeName: placeLabel(place), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, style, names: false, parts: [],
+    placeName: placeLabel(place), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, style, names: false,
   };
 }
 
@@ -84,7 +83,7 @@ export function momentsSection() {
 
 /** From Astro Walk: keeps the night being looked at. */
 export function keepNight(night: Date) {
-  openPanel('Keep this night', h('ul', { class: 'event-list moment-list' }, (Object.keys(KINDS) as Kind[]).map((kind) =>
+  openPanel('Make a poster', h('ul', { class: 'event-list moment-list' }, (Object.keys(KINDS) as Kind[]).map((kind) =>
     lineButton(disc(blank(kind)), KINDS[kind].name, KINDS[kind].detail, () => openForm(kind, night)))));
 }
 
@@ -109,8 +108,9 @@ function openForm(kind: Kind, night?: Date) {
         ...m, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? { timeSet: true } : { noTime: true }),
         ...(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone } : getState().place.source === 'default' ? { noPlace: true } : {}),
       };
-      const mine = boughtFor(wanted);
-      void playRewind(mine ? { ...mine, title: words.value } : wanted).then((seen) => { if (seen) openMoment(mine ? keep({ ...mine, title: words.value }) : wanted); });
+      const mine = savedFor(wanted);
+      const night = mine ? { ...mine, title: words.value } : wanted;
+      void playRewind(night).then((seen) => { if (seen) openMoment(keep(night)); });
     },
   }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field('Time, if known', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
   h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky'),
@@ -120,10 +120,8 @@ function openForm(kind: Kind, night?: Date) {
 /** Plays the rewind over everything. False if it was backed out of, so the form is still there. */
 async function playRewind(moment: Moment): Promise<boolean> {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-  const mine = !!boughtFor(moment);
   const stage = h('section', { class: 'rewind', role: 'dialog', 'aria-modal': 'true', 'aria-label': `The sky turning back to ${momentDay(moment)}` });
   document.body.append(stage);
-  guardScreen(!mine);
   const height = stage.clientHeight;
   const width = Math.min(stage.clientWidth, height * 0.7);
   const sharp = Math.min(devicePixelRatio, 2);
@@ -138,13 +136,12 @@ async function playRewind(moment: Moment): Promise<boolean> {
       // The page underneath is in place before this one lifts.
       stage.classList.add('is-leaving');
       window.setTimeout(() => { stage.remove(); free(); }, 350);
-      if (!seen) guardScreen(false);
     };
     const release = pushBack(() => end(false));
     const skip = h('button', { type: 'button', class: 'link rewind-skip', onclick: () => end(true) }, 'Skip');
     stage.append(skip);
     skip.focus({ preventScroll: true });
-    makeRewind(moment, Math.round(width * sharp), Math.round(height * sharp), { finish: (picture) => { if (!mine) watermark(picture, STYLES[moment.style].ink); } }).then((film) => {
+    makeRewind(moment, Math.round(width * sharp), Math.round(height * sharp), { finish: (picture) => { if (!hasPro()) madeWith(picture, moment.style); } }).then((film) => {
       free = film.free;
       if (over) { free(); return; }
       film.canvas.style.width = `${width}px`;
@@ -165,16 +162,14 @@ async function playRewind(moment: Moment): Promise<boolean> {
 }
 
 function openMoment(moment: Moment) {
-  let m = boughtFor(moment) ?? moment;
+  let m = moment;
   let ticket = 0;
-  let chosen = '';
   let busy = false;
-  const prices = new Map<string, string>();
-  const has = (part: Part) => m.parts.includes(part);
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Your poster' });
   const note = h('p', { class: 'quiet moment-note', 'aria-live': 'polite' });
   const styles = h('div', { class: 'swatches', role: 'group', 'aria-label': 'Colours' });
   const deal = h('div', { class: 'moment-deal' });
+  const label = h('button', { type: 'button', class: 'link', onclick: () => withPro('Posters without “Made with Unite”', () => {}) }, 'Remove “Made with Unite”');
   const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
   const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names });
 
@@ -238,10 +233,9 @@ function openMoment(moment: Moment) {
   }
 
   const change = (patch: Partial<Moment>) => {
-    m = { ...m, ...patch };
-    if (m.parts.length) keep(m);
+    m = keep({ ...m, ...patch });
     void paint();
-    if (canFrame()) deal.lastElementChild?.replaceWith(wall());
+    if (canFrame()) deal.replaceChildren(wall());
   };
 
   async function paint() {
@@ -249,7 +243,7 @@ function openMoment(moment: Moment) {
     const next = h('canvas');
     try { await drawPoster(next, 900, asPoster(m)); } catch { note.textContent = 'Couldn’t draw the stars. Close this page and open it again.'; return; }
     if (mine !== ticket) return;
-    if (!has('print')) watermark(next, STYLES[m.style].ink);
+    if (!hasPro()) madeWith(next, m.style);
     canvas.width = next.width;
     canvas.height = next.height;
     canvas.getContext('2d')!.drawImage(next, 0, 0);
@@ -259,66 +253,25 @@ function openMoment(moment: Moment) {
     type: 'button', 'aria-pressed': String(name === m.style), onclick: () => { change({ style: name }); paintStyles(); },
   }, h('i', { style: { background: STYLES[name].disc[0], 'border-color': STYLES[name].quiet } }), name)));
 
-  function got(parts: readonly Part[]) {
-    // Kept before anything is made, so a failed download never costs a second payment.
-    m = keep(m, parts);
-    renderDeal();
-    void paint();
-    canvas.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
-
-  async function pay(button: HTMLButtonElement) {
-    const item = KEEPSAKES.find((k) => k.id === chosen)!;
-    button.disabled = true;
-    const result = await buy(item.id, m);
-    button.disabled = false;
-    if (result !== 'paid') { toast(whyNot(result)); return; }
-    got(item.parts);
-    toast(STORE === 'practice' ? 'Practice purchase. Nothing was charged.' : 'It’s yours.');
-  }
-
-  /** One job at a time, with its line saying what is happening. */
-  async function make(event: Event, working: string, task: () => Promise<unknown>) {
-    if (busy) return;
-    busy = true;
-    const line = (event.currentTarget as HTMLElement).querySelector('.event-text span')!;
-    const before = line.textContent;
-    const others = [...deal.querySelectorAll<HTMLButtonElement>('.event')].filter((b) => b !== event.currentTarget);
-    others.forEach((b) => { b.disabled = true; });
-    line.textContent = working;
-    await new Promise((resolve) => { setTimeout(resolve, 30); });
-    try { await task(); } catch { toast('Couldn’t make it. Keep Unite open, free up some space and try again.'); }
-    line.textContent = before;
-    others.forEach((b) => { b.disabled = false; });
-    busy = false;
-  }
-
-  const download = (title: string, detail: string, working: string, task: () => Promise<unknown>) =>
-    h('li', {}, h('button', { type: 'button', class: 'event', onclick: (e: Event) => void make(e, working, task) },
-      h('span', { class: 'event-text' }, h('strong', {}, title), h('span', {}, detail)), icon('share')));
+  /** One job at a time, with its button saying what is happening. */
+  const maker = (name: string, working: string, look: string, task: () => Promise<unknown>) => {
+    const button: HTMLButtonElement = h('button', { type: 'button', class: `button ${look}`, onclick: async () => {
+      if (busy) return;
+      busy = true;
+      button.textContent = working;
+      await new Promise((resolve) => { setTimeout(resolve, 30); });
+      try { await task(); } catch { toast('Couldn’t make it. Keep Unite open, free up some space and try again.'); }
+      button.textContent = name;
+      busy = false;
+    } }, name);
+    return button;
+  };
+  const files = h('div', { class: 'moment-files' }, maker('Share poster', 'Making it…', 'button-primary', () => sharePrint(m)), maker('Wallpaper', 'Making it…', 'button-line', () => shareWallpaper(m)));
 
   function renderDeal() {
-    guardScreen(!has('print'));
-    const left = KEEPSAKES.filter((k) => !k.parts.some(has) && (canMakeVideo() || !(k.parts as readonly Part[]).includes('video')));
-    chosen = left.some((k) => k.id === chosen) ? chosen : left[0]?.id ?? '';
-    const pick = h('button', { type: 'button', class: 'button button-primary button-wide', onclick: (e: Event) => void pay(e.currentTarget as HTMLButtonElement) });
-    const label = () => { const k = left.find((x) => x.id === chosen); if (k) pick.textContent = priceOf(prices, k) ? `Buy once for ${priceOf(prices, k)}` : 'Buy once'; };
-    label();
-    const files = [
-      has('print') && download('Poster', 'For printing, up to 28 by 37 cm', 'Making the print…', () => sharePrint(m)),
-      has('video') && canMakeVideo() && download('Video', 'Twelve seconds, for sharing', 'Getting ready…', () => film(m)),
-      has('print') && has('video') && download('Wallpaper', 'For your phone', 'Making the wallpaper…', () => shareWallpaper(m)),
-    ];
-    deal.replaceChildren(
-      ...(m.parts.length ? [h('section', {}, h('h2', {}, 'Yours to keep'), h('ul', { class: 'event-list' }, files))] : []),
-      ...(left.length ? [h('section', { class: 'moment-buy' },
-        hasGift() && !m.parts.length ? h('div', { class: 'moment-gift' }, h('p', {}, 'Your Pro comes with one Moment.'), h('button', { type: 'button', class: 'button button-line button-wide', onclick: () => { update({ giftUsed: true }); got(['print', 'video']); } }, 'Use it for this night')) : null,
-        h('fieldset', { class: 'plans' }, h('legend', {}, m.parts.length ? 'Add to it' : 'Keep this night'), left.map((k) => h('label', { class: 'plan' },
-          h('input', { type: 'radio', name: 'keepsake', value: k.id, checked: k.id === chosen, onchange: () => { chosen = k.id; label(); } }),
-          h('span', {}, h('b', {}, k.name), h('small', {}, k.note)), h('span', { class: 'plan-price' }, h('strong', {}, priceOf(prices, k)))))),
-        pick,
-        h('p', { class: 'quiet poster-terms' }, 'One payment for this night. No watermark, and you can still change the words and colours.'))] : []),
-      ...(canFrame() ? [wall()] : []));
+    label.hidden = !SELLING || hasPro();
+    deal.replaceChildren(...(canFrame() ? [wall()] : []));
+    deal.hidden = !canFrame();
   }
 
   /** The one thing here that arrives by post. */
@@ -330,59 +283,37 @@ function openMoment(moment: Moment) {
       frames.length ? h('ul', { class: 'event-list' }, frames.map((f) => lineButton(null, `${SIZES.find((s) => s.id === f.size)!.name} framed print`, 'Page, receipt and poster code', () => openFrame(f)))) : null);
   }
 
+  let gone = false;
+  // The first tap asks, the second does it.
+  const remove: HTMLButtonElement = h('button', { type: 'button', class: 'link moment-remove', onclick: () => {
+    if (!remove.dataset.sure) { remove.dataset.sure = 'yes'; remove.textContent = 'Tap again to remove it'; return; }
+    gone = true;
+    window.clearTimeout(typing);
+    forget(m.id);
+    close();
+    toast('Removed');
+  } }, 'Remove this night');
   let typing = 0;
   words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(() => change({ title: words.value }), 300); };
   names.onchange = () => change({ names: names.checked });
   const close = openPanel(KINDS[m.kind].name,
     h('div', { class: 'moment-page' },
-      h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note,
-        h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m).then(() => guardScreen(!has('print'))) }, icon('replay'), 'Replay')),
+      h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note, files, label,
+        h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m) }, icon('replay'), 'Replay')),
       night, said,
       deal,
       h('section', {}, h('h2', {}, 'Change it'),
         h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
-        h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
-  // A payment that finished late has been added to the kept copy.
-  const arrived = () => { m = boughtFor(m) ?? m; renderDeal(); void paint(); };
-  window.addEventListener('given', arrived);
-  const stopWatching = onScreenshot(() => { if (!has('print')) toast('Screenshots are off for previews. Buy it once to download it.'); });
+        h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names)),
+      remove));
+  // Pro takes the label off, also when its payment finished late.
+  const stopWatching = subscribe((_, changed) => { if (changed.has('pro') || changed.has('passUntil') || changed.has('reviewUntil') || changed.has('adUntil')) { renderDeal(); void paint(); } });
   close.onclose = () => {
     stopWatching();
-    window.removeEventListener('given', arrived);
-    guardScreen(false);
-    if (typing && words.value !== m.title && m.parts.length) keep({ ...m, title: words.value });
+    if (typing && !gone && words.value !== m.title) keep({ ...m, title: words.value });
   };
   paintNight();
   paintStyles();
   renderDeal();
   void paint();
-  void storePrices().then((found) => { if (found.size) { found.forEach((price, id) => prices.set(id, price)); renderDeal(); } });
-}
-
-/** Films the Moment in front of the person, then hands it over when they ask: phones only share straight after a tap. */
-async function film(m: Moment) {
-  const stopper = new AbortController();
-  const status = h('p', { role: 'status' }, 'Filming your sky. Keep Unite open.');
-  const picture = h('div', { class: 'film-stage' });
-  const act = h('button', { type: 'button', class: 'button button-line' }, 'Cancel');
-  const el = h('section', { class: 'film', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Making your video' }, picture, status, act);
-  document.body.append(el);
-  act.focus();
-  let leave = () => {};
-  const left = new Promise<void>((resolve) => { leave = () => { stopper.abort(); resolve(); }; });
-  const release = pushBack(() => leave());
-  act.onclick = () => leave();
-  try {
-    const video = await filmMoment(m, (canvas) => picture.replaceChildren(canvas), stopper.signal);
-    if (!video) return;
-    status.textContent = 'Your video is ready.';
-    const give = h('button', { type: 'button', class: 'button button-primary', onclick: () => void shareVideo(video).catch(() => toast('Couldn’t save the video. Free up some space and try again.')) }, 'Save or share');
-    act.textContent = 'Done';
-    act.before(give);
-    give.focus();
-    await left;
-  } finally {
-    release();
-    el.remove();
-  }
 }

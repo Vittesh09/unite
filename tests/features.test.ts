@@ -9,7 +9,7 @@ import { cities, timeIn } from '../src/lib/cities';
 import { restore } from '../src/lib/store';
 import { hasPro, passAfter, withPro } from '../src/pro/access';
 import { untilMorning } from '../src/pro/ads';
-import { boughtFor, type Moment } from '../src/pro/moments';
+import { savedFor, type Moment } from '../src/pro/moments';
 import { birthStar, moonNakshatra } from '../src/pro/nakshatra';
 import { turnFrom } from '../src/ui/rewind';
 import { LOOKS, nightFrom } from '../src/pro/order-code';
@@ -112,13 +112,13 @@ describe('Pro', () => {
 });
 
 describe('Moments', () => {
-  const met: Moment = { id: '1', kind: 'met', title: 'Us', date: '2019-02-14', time: '21:00', place: mumbai, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false, parts: ['print'] };
+  const met: Moment = { id: '1', kind: 'met', title: 'Us', date: '2019-02-14', time: '21:00', place: mumbai, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false };
   it('knows a bought night again from close by, and no other night', () => {
     const near = { ...met, id: '2', title: 'New words', place: { lat: 19.2, lon: 72.9 } };
-    expect(boughtFor(near, [met])).toBe(met);
-    expect(boughtFor({ ...near, date: '2019-02-15' }, [met])).toBeNull();
-    expect(boughtFor({ ...near, place: { lat: 28.6, lon: 77.2 } }, [met])).toBeNull();
-    expect(boughtFor({ ...near, kind: 'baby' }, [met])).toBeNull();
+    expect(savedFor(near, [met])).toBe(met);
+    expect(savedFor({ ...near, date: '2019-02-15' }, [met])).toBeNull();
+    expect(savedFor({ ...near, place: { lat: 28.6, lon: 77.2 } }, [met])).toBeNull();
+    expect(savedFor({ ...near, kind: 'baby' }, [met])).toBeNull();
   });
   it('starts the rewind from the real sky of tonight, turning the right way', () => {
     const [now, then] = [new Date('2026-12-22T15:30:00Z'), new Date('2019-02-14T15:30:00Z')];
@@ -160,9 +160,9 @@ describe('passes and ads', () => {
 });
 
 describe('framed prints', () => {
-  const m: Moment = { id: '1', kind: 'wedding', title: 'आशा & "Ravi" | ❤', date: '2020-02-14', time: '21:00', place: { lat: 19.0761, lon: 72.8777 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Dusk', names: true, parts: [] };
+  const m: Moment = { id: '1', kind: 'wedding', title: 'आशा & "Ravi" | ❤', date: '2020-02-14', time: '21:00', place: { lat: 19.0761, lon: 72.8777 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Dusk', names: true };
   it('turns a poster into a code and back', () => {
-    expect(readCode(posterCode(m))).toEqual({ ...m, id: '', place: { lat: 19.08, lon: 72.88 }, parts: ['print'] });
+    expect(readCode(posterCode(m))).toEqual({ ...m, id: '', place: { lat: 19.08, lon: 72.88 } });
     expect(posterCode(m)).toMatch(/^[\w-]+$/);
   });
   it('still reads a code that was wrapped over lines', () => expect(readCode(posterCode(m).replace(/.{20}/g, '$&\n '))).not.toBeNull());

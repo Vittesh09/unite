@@ -1,5 +1,4 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { Moment } from '../src/pro/moments';
 
 /** A stand-in for Google Play that remembers what is owned until it is used up. */
 interface Receipt { productIdentifier: string; purchaseToken: string; purchaseState: string; isAcknowledged: boolean }
@@ -24,7 +23,6 @@ vi.mock('@capgo/native-purchases', () => ({
   },
 }));
 
-const night = (id: string): Moment => ({ id, kind: 'met', title: '', date: `2020-01-0${id}`, time: '21:00', place: { lat: 19, lon: 73 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false, parts: [] });
 const goesThrough = () => play.owned.forEach((r) => { r.purchaseState = '1'; });
 
 async function open() {
@@ -63,28 +61,26 @@ it('opens a 7-day pass whose payment finished after Unite was closed, once', asy
   expect(play.owned).toEqual([]);
 });
 
-it('gives a late payment to the Moment it was for, and lets the next one be bought', async () => {
+it('never charges twice for a pass that is still being paid for', async () => {
   play.next = 'pending';
   let app = await open();
-  expect(await app.buy('unite_moment_set', night('1'))).toBe('waiting');
-  // Another night can't take its place while the first is unpaid.
-  expect(await app.buy('unite_moment_set', night('2'))).toBe('waiting');
+  expect(await app.buy('unite_week_pass')).toBe('waiting');
+  expect(await app.buy('unite_week_pass')).toBe('waiting');
   goesThrough();
   play.next = 'paid';
   app = await open();
-  expect(await app.buy('unite_moment_set', night('2'))).toBe('paid');
-  expect(app.told).toEqual(['unite_moment_set']);
-  expect(app.getState().moments.map((m) => [m.id, m.parts])).toEqual([['2', ['print', 'video']], ['1', ['print', 'video']]]);
-  expect(play.count).toBe(2);
+  expect(await app.buy('unite_week_pass')).toBe('paid');
+  expect(app.hasPass()).toBe(true);
+  expect(play.count).toBe(1);
 });
 
 it('never charges twice when Android closed Unite during the payment', async () => {
   play.next = 'killed';
-  expect(await (await open()).buy('unite_sky_poster', night('1'))).toBe('failed');
+  expect(await (await open()).buy('unite_week_pass')).toBe('failed');
   const app = await open();
-  expect(await app.buy('unite_sky_poster', night('1'))).toBe('paid');
+  expect(await app.buy('unite_week_pass')).toBe('paid');
   expect(play.count).toBe(1);
-  expect(app.getState().moments[0].parts).toEqual(['print']);
+  expect(app.hasPass()).toBe(true);
 });
 
 it('confirms Pro bought with a late payment, so Google does not refund it', async () => {
