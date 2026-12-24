@@ -1,6 +1,6 @@
 /**
  * Ads, kept to one place: a person without Pro can choose to watch one and have Pro until morning.
- * Nothing plays unasked, and nothing appears on Tonight, in Astro Walk, in Moments or in the opening.
+ * Nothing plays unasked, and nothing appears on Home, in Astro Walk, in Moments or in the opening.
  */
 import { DAY_MS } from '../astro/ephemeris';
 import { getState, update } from '../lib/store';

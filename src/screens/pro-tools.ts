@@ -1,76 +1,14 @@
 /** The pages behind Pro's list of tools. */
-import darkPlaces from '../data/dark-places.json';
-import stories from '../data/sky-stories.json';
-import { HOUR_MS, type LatLon } from '../astro/ephemeris';
-import { bestViewing } from '../astro/night';
+import { HOUR_MS } from '../astro/ephemeris';
 import { h } from '../lib/dom';
-import { compassPoint, daysBetween, formatDay, formatTime, relativeDay } from '../lib/format';
+import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
-import { distanceKm } from '../lib/cities';
 import { getState, placeLabel, update, type Sighting } from '../lib/store';
-import { moonNakshatra, NAKSHATRAS, type Nakshatra } from '../pro/nakshatra';
 import { optics, scoreNight, targetsFor } from '../pro/planner';
-import { findByName, search } from '../sky/catalogue';
-import { directionOf } from '../sky/object';
-import { findPasses } from '../space/orbits';
-import { ISS, orbit, TIANGONG } from '../space/satellites';
+import { search } from '../sky/catalogue';
 import { fact, lineButton } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { toast } from '../ui/toast';
-import { passRow } from './satellite';
-
-/** Shows a target when it stands highest in the dark tonight. */
-function showTonight(name: string) {
-  const { place } = getState();
-  const target = findByName(name);
-  if (target) openInSky({ target, time: bestViewing(new Date(), place, (at) => directionOf(target, at, place)) });
-}
-
-export function openPasses() {
-  const { place } = getState();
-  const now = new Date();
-  const list = (norad: number) => {
-    const passes = findPasses(orbit(norad), place, now, 10).filter((p) => p.visible).slice(0, 5);
-    return passes.length ? h('ul', { class: 'event-list' }, passes.map((p) => passRow(norad, p))) : h('p', {}, 'None in the next 10 days.');
-  };
-  openPanel('Station passes', h('h2', {}, 'International Space Station'), list(ISS), h('h2', {}, 'Tiangong'), list(TIANGONG),
-    h('p', { class: 'quiet' }, `Times are for ${placeLabel(place)}. Look for a steady, bright star gliding across the sky.`));
-}
-
-export function openNakshatras() {
-  const now = new Date();
-  const { index, nakshatra, next, until } = moonNakshatra(now);
-  const line = (n: Nakshatra, i: number) => lineButton(h('span', { class: 'count' }, i + 1), `${n.name}  ${n.hindi}`, `${n.star}. ${n.symbol}.${i === index ? ' The Moon is here.' : ''}`, () => showTonight(n.star));
-  openPanel('Nakshatras',
-    h('p', { class: 'lead' }, `The Moon is in ${nakshatra.name} until ${formatTime(until)}${daysBetween(now, until) ? ` ${relativeDay(until).toLowerCase()}` : ''}, then moves to ${next.name}.`),
-    h('p', {}, 'The Moon’s path in 27 parts, about one a night. Tap one to see its star.'),
-    h('ul', { class: 'event-list' }, NAKSHATRAS.map(line)),
-    h('p', { class: 'quiet' }, 'Lahiri ayanamsa, as in India’s national calendar. Some texts name other stars.'));
-}
-
-export type Story = (typeof stories)[number];
-export const storyOf = (sky: string) => stories.find((s) => s.sky === sky);
-export const allStories: Story[] = stories;
-export const openStory = (s: Story) => openPanel(s.name,
-  h('p', { class: 'story-hindi' }, s.hindi), h('p', { class: 'lead' }, s.story),
-  h('button', { type: 'button', class: 'button button-line', onclick: () => showTonight(s.sky) }, `Find ${s.sky.replace(/ \(.*/, '')} in the sky`));
-
-/** Well-known dark places, nearest first. */
-export const darkSpots = (from: LatLon) => darkPlaces.map((p) => ({ ...p, km: distanceKm(from, p) })).sort((a, b) => a.km - b.km);
-
-export function openDarkPlaces() {
-  const spots = darkSpots(getState().place);
-  openPanel('Dark-sky places', h('p', {}, 'Well-known dark places in India, nearest first. Distances are in a straight line.'),
-    spots.map((p) => h('article', { class: 'story-item' }, h('h2', {}, p.name), h('p', { class: 'summary' }, `${Math.round(p.km).toLocaleString()} km away`), h('p', {}, p.note),
-      h('button', {
-        type: 'button', class: 'link',
-        onclick: () => {
-          update({ place: { lat: p.lat, lon: p.lon, source: 'manual', name: p.name.split(',')[0] } });
-          toast(`Times now use ${p.name.split(',')[0]}. Change it back in Settings.`);
-        },
-      }, 'Plan from here'))),
-    h('p', { class: 'quiet' }, 'Check access, permits and road conditions before you travel.'));
-}
 
 const FIELDS = [
   ['aperture', 'Width of the main mirror or lens', 'mm', 20, 1000],

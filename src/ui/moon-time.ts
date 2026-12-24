@@ -1,7 +1,8 @@
-/** The Moon on Tonight: a solid globe that is swiped sideways through the days, so its phase moves on. */
+/** The Moon on Home: a solid globe that is swiped sideways through the days, so its phase moves on. */
 import { DAY_MS, moonInfo } from '../astro/ephemeris';
 import { h } from '../lib/dom';
 import { formatDay } from '../lib/format';
+import { setMoonDrawn } from '../lib/opened';
 import { moonStars } from './moon-stars';
 import { moonGlobe } from './moon-globe';
 
@@ -44,7 +45,7 @@ interface Options {
 }
 
 export function moonTime({ onMove, onSettle }: Options) {
-  const globe = moonGlobe();
+  const globe = moonGlobe(setMoonDrawn);
   const dial = monthDial();
   const stars = moonStars();
   const el = h('div', {

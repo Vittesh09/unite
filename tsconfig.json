@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "site", "server", "vite.config.mts"]
+  "include": ["src", "tests", "site", "server", "forecast", "vite.config.mts"]
 }

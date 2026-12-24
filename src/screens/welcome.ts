@@ -7,7 +7,7 @@ import { constellations } from '../sky/catalogue';
 import { asPoster } from '../pro/moments';
 import { example } from './moments';
 
-/** Hides everything on Tonight except the Moon, so the first step can use the real one. */
+/** Hides everything on Home except the Moon, so the first step can use the real one. */
 export const setWelcoming = (on: boolean) => document.documentElement.classList.toggle('welcoming', on);
 
 /** A finished poster, as it would be kept. */
@@ -138,10 +138,10 @@ export function welcome(): Promise<boolean> {
     const way = (picture: Child, name: string, text: string) => h('li', {}, h('div', { class: 'tour-picture' }, picture), h('div', {}, h('h2', {}, name), h('p', {}, text)));
     const ways = h('ul', { class: 'tour-ways' },
       way(phone.el, 'Astro Walk', 'Point your phone at the sky. It names what’s there.'),
-      way(h('img', { src: 'images/saturn.webp', alt: '' }), 'Explore', 'Planets, deep sky, constellations, and NASA and ISRO missions.'));
+      way(h('img', { src: 'images/saturn.webp', alt: '' }), 'Explore', 'Planets, constellations and the deep sky.'));
 
     const steps: { stage: Node | null; title: string; text?: string; action: string }[] = [
-      // The Moon behind this one is the real one on Tonight.
+      // The Moon behind this one is the real one on Home.
       { stage: null, title: 'Welcome to Unite', text: 'See what’s in the sky above you, find it with your phone, and keep the nights that matter.', action: 'Next' },
       { stage: poster, title: 'Keep your nights', text: 'Bring back the sky from when you met, married or were born.', action: 'Next' },
       { stage: ways, title: 'Explore the sky', action: 'Start' },

@@ -1,19 +1,21 @@
 /** Moments: bring back the sky of one night, watch it return, and keep it as a poster, a video and a wallpaper. */
 import { Capacitor } from '@capacitor/core';
 import { h, icon } from '../lib/dom';
-import { cities } from '../lib/cities';
+import type { City } from '../lib/cities';
 import { clockCycle } from '../lib/format';
 import { pushBack } from '../lib/back';
 import { DAY_MS } from '../astro/ephemeris';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { guardScreen, onScreenshot } from '../lib/screen-guard';
-import { buy, hasGift, KEEPSAKES, storePrices, STORE, whyNot } from '../pro/access';
+import { buy, hasGift, KEEPSAKES, priceOf, storePrices, STORE, whyNot } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
 import { asPoster, boughtFor, keep, KINDS, knowsTime, momentDay, momentTime, UNKNOWN_TIME, type Kind, type Moment, type Part } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
 import { drawPoster, isDaytime, STYLES, watermark, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
+import { rail, railItem } from '../ui/rail';
 import { canMakeVideo, filmMoment, sharePrint, shareVideo, shareWallpaper } from '../ui/keepsake';
+import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
 import { makeRewind, REWIND_LENGTH } from '../ui/rewind';
 import { toast } from '../ui/toast';
@@ -51,64 +53,31 @@ function blank(kind: Kind): Moment {
 /** What each kind of night could look like, for the posters at the top of the page. */
 export const example = (kind: Kind): Moment => { const m = blank(kind); return { ...m, timeSet: true, title: m.title || (kind === 'baby' ? '' : KINDS[kind].hint) }; };
 
-/** The Moments tab: posters to swipe through, then your own, then what it costs to keep one. */
-export function momentsScreen() {
+/** On Home: posters to swipe through, one for each kind of night, then the ones already made. */
+export function momentsSection() {
   const kinds = Object.keys(KINDS) as Kind[];
-  let here = 0;
   let drawn = false;
   const posters = kinds.map((kind) => {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
     return { canvas, el: h('button', { type: 'button', class: 'sample', onclick: () => openForm(kind) },
-      h('span', { class: 'poster-stage' }, canvas), h('strong', {}, KINDS[kind].name), h('span', {}, KINDS[kind].detail)) };
+      h('span', { class: 'poster-stage' }, canvas), h('strong', {}, KINDS[kind].name), h('span', {}, 'Make yours')) };
   });
-  const row = h('div', { class: 'samples', role: 'group', 'aria-label': 'Kinds of night' }, posters.map((p) => p.el));
-  const mark = () => posters.forEach((p, i) => p.el.classList.toggle('is-here', i === here));
-  row.addEventListener('scroll', () => {
-    const middle = row.scrollLeft + row.clientWidth / 2;
-    const away = posters.map(({ el: p }) => Math.abs(p.offsetLeft + p.offsetWidth / 2 - middle));
-    const next = away.indexOf(Math.min(...away));
-    if (next !== here) { here = next; mark(); }
-  }, { passive: true });
-  mark();
-
-  const yours = h('section', { class: 'moment-list' });
+  const yours = h('div', { class: 'your-nights', hidden: true });
   const paintYours = () => {
     const { moments } = getState();
     yours.hidden = !moments.length;
-    yours.replaceChildren(h('h2', {}, 'Yours'), h('ul', { class: 'event-list' }, moments.map((m) =>
-      lineButton(disc(m), asPoster(m).title || KINDS[m.kind].name, `${momentDay(m)}, ${m.placeName}`, () => openMoment(m)))));
+    yours.replaceChildren(h('h3', {}, 'Your nights'), rail('Your nights', moments.map((m) =>
+      railItem(disc(m), asPoster(m).title || KINDS[m.kind].name, momentDay(m), () => openMoment(m)))));
   };
-  const costs = h('section');
-  const paintCosts = (found = new Map<string, string>()) => costs.replaceChildren(h('h2', {}, 'Watching is free'),
-    h('p', { class: 'quiet' }, hasGift() ? 'Your Pro comes with one Moment to keep.' : 'Pay once, only for what you want to keep.'),
-    h('dl', { class: 'facts' }, KEEPSAKES.map((k) => fact(k.name === 'All three' ? k.note : k.name, found.get(k.id) ?? k.price)),
-      canFrame() ? fact('Framed, delivered in India', `From ${rupees(Math.min(...SIZES.map((s) => s.price)))}`) : null));
+  const el = h('section', { class: 'moments' }, h('h2', {}, 'Bring back a night'), rail('Kinds of night', posters.map((p) => p.el), 'samples'), yours);
+  subscribe((_, changed) => { if (changed.has('moments')) paintYours(); });
 
-  const el = h('main', { class: 'screen moments', 'aria-label': 'Moments' },
-    h('h1', {}, 'Bring back the sky of one night'), row,
-    h('button', { type: 'button', class: 'button button-primary button-wide', onclick: () => openForm(kinds[here]) }, 'Choose your night'),
-    yours, costs);
-  subscribe((_, changed) => {
-    if (changed.has('moments')) paintYours();
-    if (changed.has('pro') || changed.has('giftUsed') || changed.has('reviewUntil')) paintCosts();
-  });
-
-  /** Once Unite is quiet, or when someone gets here first. */
-  function prepare() {
-    if (drawn) return;
-    drawn = true;
-    paintCosts();
-    void Promise.all(posters.map(({ canvas }, i) => inTurn(() => drawPoster(canvas, 640, asPoster(example(kinds[i])))))).catch(() => { drawn = false; });
-    paintYours();
-  }
-  let priced = false;
   return {
-    el, prepare,
-    enter() {
-      prepare();
-      if (priced) return;
-      priced = true;
-      void storePrices().then((found) => { if (found.size) paintCosts(found); });
+    el,
+    /** The real sky of each night over where the person is, so it is drawn again when they move. */
+    draw() {
+      if (!drawn) { drawn = true; paintYours(); }
+      posters.forEach(({ canvas }, i) => { void inTurn(() => drawPoster(canvas, 640, asPoster(example(kinds[i])))).catch(() => {}); });
     },
   };
 }
@@ -126,7 +95,8 @@ function openForm(kind: Kind, night?: Date) {
   const words = h('input', { id: 'moment-words', maxlength: 40, autocomplete: 'off', value: info.words, placeholder: info.hint });
   const date = h('input', { id: 'moment-date', type: 'date', min: '1900-01-01', max: '2100-12-31', value: dayOf(first) });
   const time = h('input', { id: 'moment-time', type: 'time', value: night ? `${pad(night.getHours())}:${pad(night.getMinutes())}` : '' });
-  const where = h('select', { id: 'moment-place' }, h('option', {}, HERE), cities.map((c) => h('option', {}, c.name)));
+  let city: City | null = null;
+  const where = h('button', { type: 'button', id: 'moment-place', class: 'field-pick', 'aria-haspopup': 'dialog', onclick: () => pickCity(kind === 'baby' ? 'Birthplace' : 'Place', (found) => { city = found; where.textContent = found.name; }) }, HERE);
   const error = h('p', { class: 'error', role: 'alert' });
   const field = (text: string, input: HTMLElement, wide = false) => h('div', { class: `field ${wide ? 'is-wide' : ''}` }, h('label', { for: input.id }, text), input);
   openPanel(info.name, h('form', {
@@ -135,7 +105,6 @@ function openForm(kind: Kind, night?: Date) {
       event.preventDefault();
       if (!date.value) { error.textContent = 'Choose a date.'; return; }
       error.textContent = '';
-      const city = cities.find((c) => c.name === where.value);
       const wanted: Moment = {
         ...m, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? { timeSet: true } : { noTime: true }),
         ...(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone } : getState().place.source === 'default' ? { noPlace: true } : {}),
@@ -229,6 +198,14 @@ function openMoment(moment: Moment) {
         // The lagna has a shorter note of its own.
         ['note' in rising ? rising.note : '', ...notes.filter((n) => !n.includes('lagna'))].filter(Boolean).map((n) => h('p', { class: 'quiet' }, n))));
   }
+  /** Keeps what was added, and says what it made of the lagna. */
+  function saved(patch: Partial<Moment>) {
+    change(patch);
+    paintNight();
+    const rising = lagnaOf(m);
+    said.textContent = 'needs' in rising ? 'Saved' : `Lagna, ${rising.value}`;
+    night.querySelector<HTMLElement>('.moment-ask button')?.focus();
+  }
   /**
    * Stands where the lagna will be. The phone's own picker lies over the button, unseen, so a tap opens it straight away.
    * An iPhone reports every turn of its wheel, so the lagna is only filled in once the picker closes.
@@ -236,8 +213,10 @@ function openMoment(moment: Moment) {
    */
   function asker(what: 'time' | 'place') {
     const label = what === 'time' ? 'Add time' : 'Add place';
-    const field = what === 'time' ? h('input', { type: 'time', tabindex: '-1', 'aria-hidden': 'true', 'aria-label': label })
-      : h('select', { tabindex: '-1', 'aria-hidden': 'true', 'aria-label': label }, h('option', { value: '', disabled: true, selected: true }, 'Choose a place'), cities.map((c) => h('option', {}, c.name)));
+    if (what === 'place') {
+      return h('span', { class: 'moment-ask' }, h('button', { type: 'button', class: 'button button-line', onclick: () => pickCity('Place', (city) => saved({ place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined })) }, label));
+    }
+    const field = h('input', { type: 'time', tabindex: '-1', 'aria-hidden': 'true', 'aria-label': label });
     // Screen readers meet the button, and then the picker once it is open.
     const open = () => { opened = new Date().toTimeString().slice(0, 5); field.removeAttribute('aria-hidden'); field.focus(); try { field.showPicker(); } catch { /* Focus alone opens it on older phones. */ } };
     let changed = false;
@@ -246,14 +225,9 @@ function openMoment(moment: Moment) {
     const save = () => {
       if (done || !field.value) return;
       done = true;
-      const city = what === 'place' && cities.find((c) => c.name === field.value);
-      change(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined } : { time: field.value, timeSet: true, noTime: undefined });
-      paintNight();
-      const rising = lagnaOf(m);
-      said.textContent = 'needs' in rising ? 'Saved' : `Lagna, ${rising.value}`;
-      night.querySelector<HTMLElement>('.moment-ask button')?.focus();
+      saved({ time: field.value, timeSet: true, noTime: undefined });
     };
-    const wheel = Capacitor.getPlatform() === 'ios' && what === 'time';
+    const wheel = Capacitor.getPlatform() === 'ios';
     field.addEventListener('click', open);
     field.addEventListener('change', () => { changed = true; if (!wheel) save(); });
     field.addEventListener('blur', () => {
@@ -328,7 +302,7 @@ function openMoment(moment: Moment) {
     const left = KEEPSAKES.filter((k) => !k.parts.some(has) && (canMakeVideo() || !(k.parts as readonly Part[]).includes('video')));
     chosen = left.some((k) => k.id === chosen) ? chosen : left[0]?.id ?? '';
     const pick = h('button', { type: 'button', class: 'button button-primary button-wide', onclick: (e: Event) => void pay(e.currentTarget as HTMLButtonElement) });
-    const label = () => { const k = left.find((x) => x.id === chosen); if (k) pick.textContent = `Buy once for ${prices.get(k.id) ?? k.price}`; };
+    const label = () => { const k = left.find((x) => x.id === chosen); if (k) pick.textContent = priceOf(prices, k) ? `Buy once for ${priceOf(prices, k)}` : 'Buy once'; };
     label();
     const files = [
       has('print') && download('Poster', 'For printing, up to 28 by 37 cm', 'Making the print…', () => sharePrint(m)),
@@ -341,7 +315,7 @@ function openMoment(moment: Moment) {
         hasGift() && !m.parts.length ? h('div', { class: 'moment-gift' }, h('p', {}, 'Your Pro comes with one Moment.'), h('button', { type: 'button', class: 'button button-line button-wide', onclick: () => { update({ giftUsed: true }); got(['print', 'video']); } }, 'Use it for this night')) : null,
         h('fieldset', { class: 'plans' }, h('legend', {}, m.parts.length ? 'Add to it' : 'Keep this night'), left.map((k) => h('label', { class: 'plan' },
           h('input', { type: 'radio', name: 'keepsake', value: k.id, checked: k.id === chosen, onchange: () => { chosen = k.id; label(); } }),
-          h('span', {}, h('b', {}, k.name), h('small', {}, k.note)), h('span', { class: 'plan-price' }, h('strong', {}, prices.get(k.id) ?? k.price))))),
+          h('span', {}, h('b', {}, k.name), h('small', {}, k.note)), h('span', { class: 'plan-price' }, h('strong', {}, priceOf(prices, k)))))),
         pick,
         h('p', { class: 'quiet poster-terms' }, 'One payment for this night. No watermark, and you can still change the words and colours.'))] : []),
       ...(canFrame() ? [wall()] : []));

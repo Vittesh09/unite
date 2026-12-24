@@ -1,4 +1,4 @@
-/** One true, short sentence about the sky over a place, for the top of Tonight. */
+/** One true, short sentence about the sky over a place, for the top of Home. */
 import {
   bodyDirection, bodyMagnitude, bodyPassage, constellationAt, bodyEquatorial, DAY_MS, fixedDirection, moonInfo, sunAltitude,
   type BodyName, type Direction, type Equatorial, type LatLon,

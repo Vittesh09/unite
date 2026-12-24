@@ -5,7 +5,7 @@ import { findByName } from '../sky/catalogue';
 import { deepShape } from './deep-shapes';
 import type { Place } from './places';
 import { drift } from './shapes';
-import { bestMonths, highestEver } from './when';
+import { bestMonths } from './when';
 
 type StarRow = [name: string, ra: number, dec: number, mag: number, bv: number, ly: number];
 interface Figure { name: string; line: string; about: string; joins: [number, number][]; stars: StarRow[] }
@@ -26,19 +26,13 @@ const two = (n: number) => { const step = 10 ** Math.max(0, Math.floor(Math.log1
 /** 1,340 or 2.7 million. */
 export const lightYears = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace(/\.0$/, '')} million` : Math.round(n).toLocaleString(undefined));
 
-/** Months for India, or why there are none. India runs from about 8 to 35 degrees north. */
-function inIndia(ra: number, dec: number): string {
-  if (highestEver(dec, 8) < 5) return 'Never rises';
-  return highestEver(dec, 20) < 10 ? 'Only from the south' : bestMonths(ra);
-}
-
 function fromFigure({ name, line, about, joins, stars }: Figure): Place {
   const sky = name === 'Serpens' ? 'Serpens Caput' : name;
-  const { ra, dec } = findByName(sky)!;
+  const { ra } = findByName(sky)!;
   const byDistance = [...stars].sort((a, b) => a[5] - b[5]);
   return {
     name, sky, group: 'stars', line, about, pro: true, cloud: drift,
-    facts: [['Nearest here', byDistance[0][0]], ['Farthest here', byDistance.at(-1)![0]], ['Best in India', inIndia(ra, dec)]],
+    facts: [['Nearest here', byDistance[0][0]], ['Farthest here', byDistance.at(-1)![0]], ['Best here', bestMonths(ra)]],
     stars: { list: stars.map(([star, r, d, mag, bv, ly]) => ({ name: star, ra: r, dec: d, mag, bv, ly })), joins },
   };
 }

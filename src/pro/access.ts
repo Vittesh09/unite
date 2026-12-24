@@ -2,6 +2,7 @@
 import { Capacitor } from '@capacitor/core';
 import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
 import { DAY_MS } from '../astro/ephemeris';
+import { homeZone } from '../lib/home';
 import { getState, update } from '../lib/store';
 import { keep, type Moment } from './moments';
 
@@ -77,6 +78,9 @@ export async function storePrices(): Promise<Map<string, string>> {
   } catch { /* The usual prices stay up. */ }
   return prices;
 }
+
+/** What the store asks for it. Until that is known, the rupee price, but only for someone in India. */
+export const priceOf = (found: Map<string, string>, item: { id: string; price: string }) => found.get(item.id) ?? (STORE === 'practice' || homeZone === 'Asia/Kolkata' ? item.price : '');
 
 export type Bought = 'paid' | 'waiting' | 'cancelled' | 'failed';
 

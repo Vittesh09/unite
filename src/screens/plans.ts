@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { h, icon, type IconName } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
-import { buy, checkPro, enterCode, hasPass, PASS, PLANS, SELLING, STORE, storePrices, takesCode, whyNot } from '../pro/access';
+import { buy, checkPro, enterCode, hasPass, PASS, PLANS, priceOf, SELLING, STORE, storePrices, takesCode, whyNot } from '../pro/access';
 import { canWatchAd, watchAd } from '../pro/ads';
 import { toast } from '../ui/toast';
 import { openTray } from '../ui/tray';
@@ -18,7 +18,7 @@ export function openPlans(reason?: string, then?: () => void) {
   const prices = new Map<string, HTMLElement>();
   const { pro, passUntil } = getState();
   const plans = PLANS.map((plan) => {
-    const price = h('strong', {}, plan.price);
+    const price = h('strong', {}, priceOf(new Map(), plan));
     prices.set(plan.id, price);
     return h('label', { class: 'plan plan-card' },
       h('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === chosen, onchange: () => { chosen = plan.id; label(); } }),

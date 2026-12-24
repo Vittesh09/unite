@@ -1,6 +1,10 @@
-/** Hourly cloud cover from Open-Meteo. Only asked for once the person turns it on. */
+/** Hourly cloud cover. Only asked for once the person turns it on. */
 import type { LatLon } from '../astro/ephemeris';
 import { getJson, loadLive } from '../lib/live';
+
+/** Our own relay for MET Norway, set by VITE_FORECAST when the app is built. Without it, Open-Meteo. See forecast/README.md. */
+const RELAY = import.meta.env.VITE_FORECAST as string | undefined;
+export const FORECASTER = RELAY ? 'MET Norway' : 'Open-Meteo';
 
 export interface Clouds { hours: number[]; cover: (number | null)[] }
 
@@ -9,7 +13,8 @@ const coarse = (n: number) => n.toFixed(1);
 
 export function loadClouds({ lat, lon }: LatLon) {
   const [la, lo] = [coarse(lat), coarse(lon)];
-  return loadLive<Clouds>(`clouds.${la}.${lo}`, 2 * 3_600_000, async () => {
+  return loadLive<Clouds>(`clouds.${RELAY ? 'met.' : ''}${la}.${lo}`, 2 * 3_600_000, async () => {
+    if (RELAY) return getJson<Clouds>(`${RELAY}/clouds?lat=${la}&lon=${lo}`);
     const { hourly } = await getJson<{ hourly: { time: number[]; cloud_cover: (number | null)[] } }>(
       `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=cloud_cover&forecast_days=8&timeformat=unixtime`);
     return { hours: hourly.time.map((t) => t * 1000), cover: hourly.cloud_cover };

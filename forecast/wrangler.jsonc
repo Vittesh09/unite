@@ -1,0 +1,12 @@
+{
+  // Cloud forecasts for the app. See README.md before putting this live.
+  "name": "unite-forecast",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  // Keeping answers only works on a real address, not on workers.dev.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "forecast.vittesh.com", "custom_domain": true }],
+  // Requests hold someone's rough area, so they are never written down.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "redact_query_string": true }
+}
