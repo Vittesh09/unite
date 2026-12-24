@@ -92,6 +92,13 @@ export const loadNasaUpcoming = () => loadLive<Launch[]>('launches.nasa', 6 * HO
 export const loadSpacexUpcoming = () => loadLive<Launch[]>('launches.spacex', 6 * HOUR, launches('upcoming', SPACEX));
 export const loadPrevious = () => loadLive<Launch[]>('launched', 12 * HOUR, launches('previous', ISRO));
 
+/** What ISRO and NASA send up next, soonest first. */
+export async function comingLaunches(): Promise<(Launch & { whose: 'ISRO' | 'NASA' })[]> {
+  const [isro, nasa] = await Promise.all([loadUpcoming(), loadNasaUpcoming()]);
+  const next = (live: Live<Launch[]> | null, whose: 'ISRO' | 'NASA') => (live?.data ?? []).filter((l) => Date.parse(l.net) > Date.now()).slice(0, 4).map((l) => ({ ...l, whose }));
+  return [...next(isro, 'ISRO'), ...next(nasa, 'NASA')].sort((a, b) => Date.parse(a.net) - Date.parse(b.net));
+}
+
 const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const moment = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });

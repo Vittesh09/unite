@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { brief, isAboutIndia, isAboutSpacex, isCompany, toArticle, together, type Article, type RawArticle } from '../src/space/news';
+import { describe, expect, it, vi } from 'vitest';
+import { brief, comingLaunches, isAboutIndia, isAboutSpacex, isCompany, toArticle, together, type Article, type RawArticle } from '../src/space/news';
 
 const raw = (more: Partial<RawArticle>): RawArticle => ({ title: 'A story', url: 'https://example.com/a', news_site: 'NASA', summary: 'One sentence.', published_at: '2026-12-20T10:00:00Z', image_url: 'https://www.nasa.gov/a.jpg', ...more });
 
@@ -63,5 +63,17 @@ describe('several lists as one', () => {
     expect(together([null, live([a('x', '2026-01-01')])])).toMatchObject({ fresh: false, data: [{ url: 'x' }] });
     expect(together([live([], false), live([])])).toMatchObject({ fresh: false, data: [] });
     expect(together([null, null])).toBeNull();
+  });
+});
+
+describe('what launches next', () => {
+  it('puts ISRO and NASA together, soonest first, without any that have flown', async () => {
+    const saved = (key: string) => ({ launches: [['Later', 9], ['Flown', -1]], 'launches.nasa': [['Sooner', 2]] } as Record<string, [string, number][]>)[key.replace('unite.live.', '')];
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => JSON.stringify({ at: Date.now(), data: saved(key).map(([name, days]) => ({ name, rocket: '', net: new Date(Date.now() + days * 86_400_000).toISOString(), precision: 'Day', status: 'Go' })) }),
+      setItem: () => {},
+    });
+    expect((await comingLaunches()).map((l) => [l.name, l.whose])).toEqual([['Sooner', 'NASA'], ['Later', 'ISRO']]);
+    vi.unstubAllGlobals();
   });
 });

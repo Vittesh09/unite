@@ -23,6 +23,7 @@ import { rail, railItem, sectionHead } from '../ui/rail';
 import { openAlerts } from './alerts';
 import { openEclipse } from './eclipse';
 import { eventArt } from './events';
+import { missionsRow } from './missions';
 import { openPlace } from './place';
 import { darkSpots, openDarkPlaces, openNakshatras, openPasses } from './pro-tools';
 import { openSettings } from './settings';
@@ -42,6 +43,7 @@ export interface TonightActions {
   openEvent(event: SkyEvent): void;
   showEvents(): void;
   showMoments(): void;
+  showMissions(): void;
 }
 
 export function tonightScreen(actions: TonightActions) {
@@ -67,7 +69,7 @@ export function tonightScreen(actions: TonightActions) {
     h('span', {}, h('strong', {}, 'Bring back a night'), h('span', {}, 'The sky when you met, married or were born')));
   const el = h('main', { class: 'screen tonight', 'aria-label': 'Tonight' }, top, stage,
     h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where),
-    h('section', {}, poster), up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), coming, quotesFooter());
+    h('section', {}, poster), up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), coming, missionsRow(actions.showMissions), quotesFooter());
 
   /** When, how dark and where: everything about a night and the ones around it. */
   const openPlan = () => openPanel('Best nights',

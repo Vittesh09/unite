@@ -155,6 +155,7 @@ export function exploreScreen() {
   let here = false;
   return {
     el,
+    showMissions,
     /** Builds the view ahead of time, so the first visit is as quick as the next. */
     prepare() { if (!cosmos) engine().show(place); },
     /** Holds the picture while the page slides in. */
