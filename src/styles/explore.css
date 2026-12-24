@@ -1,14 +1,12 @@
 /* Explore: the object is the page. Words come second, controls third. */
 .explore { padding-right: 0; padding-left: 0; background: #000; }
-.text-tabs { position: relative; z-index: 2; display: flex; gap: 2px; margin: 10px 0 12px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
-.text-tabs::-webkit-scrollbar { display: none; }
-.text-tabs > :first-child { margin-left: auto; }
-.text-tabs > :last-child { margin-right: auto; }
-.text-tabs button { min-height: 44px; padding: 0 12px; color: var(--haze); font-weight: 500; }
-.text-tabs button::after { content: ''; display: block; height: 2px; margin-top: 3px; border-radius: 1px; background: transparent; }
+.text-tabs { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 480px; margin: 14px auto 16px; padding: 0 8px; }
+.text-tabs button { display: grid; justify-items: center; gap: 4px; min-height: 60px; color: var(--haze); font-size: clamp(0.875rem, 4vw, 1rem); font-weight: 500; text-align: center; white-space: nowrap; }
+.text-tabs .icon { width: 28px; height: 28px; stroke-width: 1.4; }
+.text-tabs button::after { content: ''; width: 28px; height: 2px; border-radius: 1px; background: transparent; }
 .text-tabs [aria-pressed='true'] { color: var(--moonlight); }
 .text-tabs [aria-pressed='true']::after { background: var(--red-light); }
-.explore-hero { position: relative; height: clamp(272px, calc(100dvh - var(--top) - var(--bottom) - 326px), 600px); }
+.explore-hero { position: relative; height: clamp(272px, calc(100dvh - var(--top) - var(--bottom) - 300px), 600px); }
 .explore-stage { position: absolute; inset: calc(-8px - var(--top)) 0 44px; }
 .has-more > .explore-stage { top: 20px; }
 .is-inside > .explore-title { opacity: 0; }
@@ -17,9 +15,10 @@
 .explore-title .display { font-size: clamp(2.375rem, 12vw, 3.5rem); font-weight: 200; }
 .explore-title [data-long='1'] { font-size: clamp(1.75rem, 8.4vw, 2.5rem); }
 .explore-title [data-long='2'] { font-size: clamp(1.375rem, 6vw, 2rem); font-weight: 300; }
-.explore-all { position: absolute; z-index: 3; top: 0; right: var(--gutter); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 24px; font-weight: 500; }
+.explore-all { position: absolute; z-index: 3; top: 0; left: var(--gutter); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 24px; font-weight: 500; }
 .explore-all .icon { width: 20px; height: 20px; }
-.explore-when { margin-top: 10px; color: var(--haze); }
+.explore-hero > .find-sky { position: absolute; z-index: 3; top: 0; right: var(--gutter); }
+.explore-when { color: var(--haze); }
 .explore-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, #000); pointer-events: none; }
 .cosmos { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .cosmos:active { cursor: grabbing; }
@@ -38,8 +37,6 @@
 .trio dd { font-weight: 600; line-height: 1.25; }
 .explore-about { margin: 22px 0 12px; text-align: left; }
 .explore-body .quiet { justify-self: start; text-align: left; }
-.text-tabs button { white-space: nowrap; }
-.text-tabs button { flex: none; }
 .indian-sky { width: 100%; min-width: 0; text-align: left; }
 
 /* Finding one among many */

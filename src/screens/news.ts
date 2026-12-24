@@ -3,6 +3,7 @@ import india from '../data/missions.json';
 import nasa from '../data/nasa.json';
 import { h, icon, type IconName } from '../lib/dom';
 import { allNews, comingLaunches, launchDate, type Article } from '../space/news';
+import { pictureFor } from '../space/news-pictures';
 import { alertSwitch } from '../ui/bells';
 import { rail, railItem } from '../ui/rail';
 import { tile } from '../ui/tile';
@@ -18,7 +19,7 @@ const world = (name?: string, crewed = false) => (name ? h('img', { src: `images
 const AGENCY = { ISRO: openIsro, NASA: openNasa };
 
 /** A story, opening the reader on it. Until there is one it is simply the way in. */
-const storyTile = (a?: Article) => (a ? tile(null, a.title, a.site, () => openNews('all', a.url), a.image) : tile(null, 'The latest from space', null, () => openNews()));
+const storyTile = (a?: Article) => (a ? tile(null, a.title, a.site, () => openNews('all', a.url), a.image ?? pictureFor(a), pictureFor(a)) : tile(null, 'The latest from space', null, () => openNews(), 'images/news/stars.webp'));
 
 export function newsScreen() {
   const portal = (name: string, art: HTMLElement, open: () => void) => h('button', { type: 'button', class: 'portal', onclick: open }, art, h('strong', {}, name));
@@ -38,26 +39,49 @@ export function newsScreen() {
     h('section', {}, h('h2', {}, 'Agencies and companies'), rail('Agencies and companies', [
       portal('ISRO', photo('vikram'), openIsro), portal('NASA', photo('perseverance'), openNasa),
       portal('SpaceX', drawn('rocket'), openSpacex), portal('India’s space companies', drawn('satellites'), openCompanies)], 'portals')));
-  let filled = 0;
-
-  async function fill() {
-    if (Date.now() - filled < 10 * 60_000) return;
-    filled = Date.now();
-    const [stories, coming] = await Promise.all([allNews(), comingLaunches()]);
-    if (!stories || !coming.length) filled = 0;
-    if (stories?.data.length) {
-      lead.replaceChildren(storyTile(stories.data[0]));
-      more.replaceChildren(...stories.data.slice(1, 7).map(storyTile));
+  let here = false;
+  /** Each part asks again after a while, and sooner when it didn't load. The launch service allows few questions, so it waits longer. */
+  const keepFresh = (wait: number, retry: number, load: () => Promise<boolean>) => {
+    let next = 0;
+    return async (now = false) => {
+      if (!now && Date.now() < next) return;
+      next = Date.now() + wait;
+      if (!await load()) next = Date.now() + retry;
+    };
+  };
+  let shown = '';
+  const fillStories = keepFresh(10 * 60_000, 60_000, async () => {
+    const stories = await allNews();
+    if (!stories?.data.length) return false;
+    const top = stories.data.slice(0, 7);
+    const key = top.map((a) => a.url).join();
+    // Nothing moves on the page unless there is something new.
+    if (key !== shown) {
+      shown = key;
+      lead.replaceChildren(storyTile(top[0]));
+      more.replaceChildren(...top.slice(1).map(storyTile));
     }
-    launches.replaceChildren(...coming.map((l) => h('button', { type: 'button', class: 'spot', onclick: AGENCY[l.whose] },
+    return stories.fresh;
+  });
+  const fillLaunches = keepFresh(30 * 60_000, 15 * 60_000, async () => {
+    const coming = await comingLaunches();
+    if (coming.length) launches.replaceChildren(...coming.map((l) => h('button', { type: 'button', class: 'spot', onclick: AGENCY[l.whose] },
       h('span', {}, l.whose), h('strong', {}, l.name), h('span', {}, launchDate(l)))));
-  }
+    return coming.length > 0;
+  });
+  /** Whenever the page is in view: on arriving, on coming back to Unite, and while it stays open. */
+  const fill = (now = false) => { if (here && !document.hidden) { void fillStories(now); void fillLaunches(); } };
+  document.addEventListener('visibilitychange', () => fill());
+  window.addEventListener('online', () => fill(true));
+  window.setInterval(() => fill(), 60_000);
 
   return {
     el,
     enter() {
+      here = true;
       reminder.replaceChildren(alertSwitch('launches', 'Remind me before ISRO launches', '30 minutes before a confirmed one'));
-      void fill();
+      fill();
     },
+    leave() { here = false; },
   };
 }

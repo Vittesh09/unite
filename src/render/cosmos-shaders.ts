@@ -160,7 +160,8 @@ void main() {
     vec3 q = o + d * u;
     float r = length(q.xz), soft = fwidth(r) + 0.004;
     float band = smoothstep(1.24 - soft, 1.24 + soft, r) * (1.0 - smoothstep(2.27 - soft, 2.27 + soft, r));
-    if (u > 0.0 && band > 0.0) {
+    // Seen edge on, the rings' own horizon would draw a faint line right across the sky.
+    if (u > 0.0 && r < 2.6 && band > 0.0) {
       float fine = 0.75 + 0.35 * noise3(vec3(r * 60.0, 0.0, 0.0)) + 0.2 * noise3(vec3(r * 170.0, 3.0, 0.0));
       float tone = mix(0.25, 0.95, smoothstep(1.3, 1.6, r)) * fine;
       float gap = 1.0 - 0.92 * smoothstep(0.045, 0.02, abs(r - 1.99));

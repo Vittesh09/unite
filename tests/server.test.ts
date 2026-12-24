@@ -13,7 +13,7 @@ import { posterCode } from '../src/pro/order-code';
 const SITE = 'https://unite.vittesh.com';
 const TEAM = 'https://unite.cloudflareaccess.com';
 const PERSON = ['name', 'phone', 'email', 'line1', 'line2', 'city', 'region', 'pin', 'poster'] as const;
-const m: Moment = { id: '', kind: 'met', title: 'Asha & <b>Ravi</b>', date: '2020-02-14', time: '21:00', place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false, parts: [] };
+const m: Moment = { id: '', kind: 'met', title: 'Asha & <b>Ravi</b>', date: '2020-02-14', time: '21:00', place: { lat: 19.08, lon: 72.88 }, placeName: 'Mumbai', zone: 'Asia/Kolkata', style: 'Midnight', names: false };
 const buyer = { name: 'Asha Rao', phone: '+91 98765 43210', email: 'asha@example.com', line1: '12 Hill Road', line2: '', city: 'Mumbai', region: 'Maharashtra', pin: '400 050', size: 'A4', poster: posterCode(m) };
 
 /** The real SQL runs on SQLite, which is what D1 is. */

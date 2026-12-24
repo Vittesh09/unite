@@ -6,6 +6,7 @@ import { findByName } from '../sky/catalogue';
 import { findPasses, stationMagnitude, type Pass } from '../space/orbits';
 import { isStation, orbit, orbitEpoch, satelliteById, standardMagnitude, stateOf } from '../space/satellites';
 import { fact, lineButton, whileShown } from '../ui/list';
+import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 import { dateBlock } from './events';
 
@@ -37,7 +38,7 @@ export function openSatellite(norad: number) {
 
   openPanel(satellite.name,
     h('p', { class: 'lead' }, direction),
-    h('button', { type: 'button', class: 'button button-primary', onclick: () => openInSky({ time: null, target: findByName(satellite.name) }) }, 'Show in Astro Walk'),
+    findButton('Find it in the sky', () => openInSky({ time: null, target: findByName(satellite.name) })),
     fixed
       ? h('p', {}, 'It stays in about the same part of your sky, too faint to see by eye.')
       : [h('h2', {}, station ? 'When you can see it' : 'Next passes'),

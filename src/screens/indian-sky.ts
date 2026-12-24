@@ -13,6 +13,7 @@ import { moonNakshatra, NAKSHATRAS, type Nakshatra } from '../pro/nakshatra';
 import { findByName } from '../sky/catalogue';
 import { directionOf } from '../sky/object';
 import { drawMoon } from '../ui/moon-disc';
+import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 import { rail } from '../ui/rail';
 
@@ -37,20 +38,16 @@ export function openStory(story: SkyStory) {
   const say = h('p', { class: 'tale-say', 'aria-live': 'polite' });
   const marks = h('div', { class: 'tale-marks', 'aria-hidden': 'true' }, beats.map(() => h('i')));
   const next = iconButton('next', 'Next', () => go(at + 1), 'tale-next');
-  const find = h('button', { type: 'button', class: 'button button-primary', onclick: () => showTonight(story.sky) }, 'Find it in the sky');
-  const foot = h('div', { class: 'tale-foot' }, say, next, find);
+  const foot = h('div', { class: 'tale-foot' }, say, next);
   const stage = h('div', { class: 'tale' }, scene.canvas, marks, foot);
 
   function go(to: number) {
     if (to < 0 || to >= beats.length || to === at) return;
     at = to;
-    const last = at === beats.length - 1;
-    const wasNext = document.activeElement === next;
     say.textContent = beats[at].say;
     marks.childNodes.forEach((m, i) => (m as HTMLElement).classList.toggle('is-done', i <= at));
-    next.hidden = last;
-    find.hidden = !last;
-    if (last && wasNext) find.focus({ preventScroll: true });
+    // Hidden without giving up its room, so the words keep their place.
+    next.style.visibility = at === beats.length - 1 ? 'hidden' : 'visible';
     scene.show(beats[at]);
   }
 
@@ -66,7 +63,7 @@ export function openStory(story: SkyStory) {
   });
   const keys = (e: KeyboardEvent) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) go(at + step); };
   document.addEventListener('keydown', keys);
-  const close = openPanel(story.name, stage);
+  const close = openPanel(story.name, findButton(`Find ${story.name} in the sky`, () => showTonight(story.sky)), stage);
   close.onclose = () => { scene.stop(); document.removeEventListener('keydown', keys); };
   go(0);
   void scene.ready().catch(() => {}).then(() => { if (stage.isConnected) { scene.show(beats[at]); scene.start(); } });
@@ -113,11 +110,10 @@ export function openNakshatras() {
   const hindi = h('p', { class: 'dial-hindi', lang: 'hi' });
   const when = h('p', { class: 'dial-when' });
   const what = h('p', { class: 'quiet' });
-  const find = h('button', { type: 'button', class: 'button button-primary' });
+  const find = findButton('', () => showTonight(chosen.n.star));
   const tale = h('button', { type: 'button', class: 'button button-line' }, 'Watch its story');
   const back = h('button', { type: 'button', class: 'link', onclick: () => turnTo(0) }, 'Back to tonight');
   let chosen: { n: Nakshatra; story?: SkyStory };
-  find.addEventListener('click', () => showTonight(chosen.n.star));
   tale.addEventListener('click', () => { if (chosen.story) openStory(chosen.story); });
 
   let at = 0;
@@ -137,7 +133,7 @@ export function openNakshatras() {
     hindi.textContent = n.hindi;
     when.textContent = i ? `The Moon arrives ${dayAndTime.format(from)}` : `The Moon is here until ${until.getTime() - now.getTime() < DAY_MS / 2 ? formatTime(until) : dayAndTime.format(until)}`;
     what.textContent = `${n.symbol}. Its star is ${n.star}.`;
-    find.textContent = `Find ${n.star}`;
+    find.setAttribute('aria-label', `Find ${n.star} in the sky`);
     tale.hidden = !chosen.story;
     back.style.visibility = i ? 'visible' : 'hidden';
     dial.setAttribute('aria-valuenow', String(index + 1));
@@ -194,8 +190,8 @@ export function openNakshatras() {
     turnTo(settle() + by);
   });
 
-  const close = openPanel('Nakshatras', h('div', { class: 'dial-page' }, dial,
-    h('div', { class: 'dial-words' }, name, hindi, when, what, h('div', { class: 'button-row' }, find, tale), back),
+  const close = openPanel('Nakshatras', find, h('div', { class: 'dial-page' }, dial,
+    h('div', { class: 'dial-words' }, name, hindi, when, what, h('div', { class: 'button-row' }, tale), back),
     h('p', { class: 'quiet' }, 'Lahiri ayanamsa, as in India’s national calendar. Some texts name other stars.')));
   close.onclose = () => scene.stop();
   paint();

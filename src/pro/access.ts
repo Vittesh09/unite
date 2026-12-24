@@ -4,7 +4,6 @@ import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
 import { DAY_MS } from '../astro/ephemeris';
 import { homeZone } from '../lib/home';
 import { getState, update } from '../lib/store';
-import { keep, type Moment } from './moments';
 
 /**
  * How buying works in this build, set by VITE_STORE when it is made.
@@ -17,15 +16,8 @@ export const SELLING = STORE === 'live' || STORE === 'practice';
 const FOREVER = 'unite_pro_lifetime';
 export const PASS = 'unite_week_pass';
 export const PLANS = [
-  { id: FOREVER, name: 'Forever', price: '₹999', every: 'once', note: 'Pay once. Comes with a free Moment.' },
-  { id: PASS, name: '7-day pass', price: '₹79', every: 'once', note: 'For a trip. It ends by itself.' },
-] as const;
-
-/** What can be bought for one Moment. Whoever has the poster and the video also gets the wallpaper. */
-export const KEEPSAKES = [
-  { id: 'unite_moment_set', name: 'All three', note: 'Poster, video and wallpaper', price: '₹129', parts: ['print', 'video'] },
-  { id: 'unite_sky_poster', name: 'Poster', note: 'Ready to print and frame', price: '₹49', parts: ['print'] },
-  { id: 'unite_moment_video', name: 'Video', note: 'The sky turning back', price: '₹99', parts: ['video'] },
+  { id: FOREVER, name: 'Forever', price: '₹349', every: 'once', note: 'Pay once.' },
+  { id: PASS, name: '7-day pass', price: '₹49', every: 'once', note: 'For a trip. It ends by itself.' },
 ] as const;
 
 const WEEK_MS = 7 * DAY_MS;
@@ -35,8 +27,6 @@ export const hasPass = (now = Date.now()) => getState().passUntil > now;
 /** Google's reviewers don't buy things, so a code opens everything for them for a while. */
 const isReviewing = () => getState().reviewUntil > Date.now();
 export const hasPro = () => !SELLING || getState().pro || hasPass() || getState().adUntil > Date.now() || isReviewing();
-/** The one Moment that comes with Pro for good. */
-export const hasGift = () => SELLING && ((getState().pro && !getState().giftUsed) || isReviewing());
 
 /**
  * The SHA-256 of the reviewer's code, set by VITE_REVIEW_HASH when a build is made. The code itself is only ever in Play Console.
@@ -70,8 +60,8 @@ const usedUp = (id: string) => id !== FOREVER;
 /** Prices as each store shows them in the person's own currency. Empty when the store can't be reached. */
 export async function storePrices(): Promise<Map<string, string>> {
   const prices = new Map<string, string>();
-  if (!Capacitor.isNativePlatform() || STORE === 'practice') return prices;
-  const productIdentifiers = [...(SELLING ? PLANS : []), ...KEEPSAKES].map((p) => p.id);
+  if (!Capacitor.isNativePlatform() || STORE !== 'live') return prices;
+  const productIdentifiers = PLANS.map((p) => p.id);
   try {
     const { products } = await NativePurchases.getProducts({ productIdentifiers, productType: PURCHASE_TYPE.INAPP });
     products.forEach((p) => prices.set(p.identifier, p.priceString));
@@ -100,18 +90,12 @@ let onGiven: (id: string) => void = () => {};
 /** Runs `listener` when something paid for earlier has just been given. */
 export const setGivenListener = (listener: typeof onGiven) => { onGiven = listener; };
 
-/** Gives what one receipt paid for, once. False when it was for a Moment that isn't known any more. */
-function give(id: string, receipt: string): boolean {
+/** Gives what one receipt paid for, once. */
+function give(id: string, receipt: string) {
   const { given, awaiting } = getState();
-  if (given.includes(receipt)) return true;
-  const keepsake = KEEPSAKES.find((k) => k.id === id);
-  if (keepsake) {
-    const moment = awaiting.find((a) => a.id === id)?.moment;
-    if (!moment) return false;
-    keep(getState().moments.find((m) => m.id === moment.id) ?? moment, keepsake.parts);
-  } else unlock(id);
+  if (given.includes(receipt)) return;
+  unlock(id);
   update({ given: [...given, receipt].slice(-50), awaiting: awaiting.filter((a) => a.id !== id) });
-  return true;
 }
 
 /** Asks Google Play what has been paid for, and gives whatever is still owed. */
@@ -121,7 +105,7 @@ async function collect() {
   for (const { productIdentifier: id, purchaseToken: receipt, purchaseState, isAcknowledged } of purchases) {
     if (!receipt || !paid(purchaseState)) continue;
     const isNew = !getState().given.includes(receipt) && !(id === FOREVER && getState().pro);
-    if (!give(id, receipt)) continue;
+    give(id, receipt);
     if (isNew) given.push(id);
     try {
       if (usedUp(id)) await NativePurchases.consumePurchase({ purchaseToken: receipt });
@@ -133,18 +117,15 @@ async function collect() {
 
 const isPending = (error: unknown) => /pending/i.test(`${(error as { code?: string })?.code ?? ''} ${(error as Error)?.message ?? error}`);
 
-async function buyOnPlay(id: string, moment?: Moment): Promise<Bought> {
+async function buyOnPlay(id: string): Promise<Bought> {
   buying = true;
   try {
     // An earlier payment for the same thing may have gone through since. Nobody should pay twice.
     const before = await collect();
-    const theirs = !moment || getState().moments.some((m) => m.id === moment.id && KEEPSAKES.find((k) => k.id === id)?.parts.every((part) => m.parts.includes(part)));
-    before.given.filter((x) => x !== id || !theirs).forEach((x) => onGiven(x));
-    if (before.given.includes(id) && theirs) return 'paid';
+    before.given.filter((x) => x !== id).forEach((x) => onGiven(x));
+    if (before.given.includes(id)) return 'paid';
     if (before.waiting.includes(id)) return 'waiting';
-    update({ awaiting: [...getState().awaiting.filter((a) => a.id !== id), { id, moment }] });
-    // Paid for, but for a Moment that was lost: it goes to this one instead.
-    if (moment && (await collect()).given.includes(id)) return 'paid';
+    update({ awaiting: [...getState().awaiting.filter((a) => a.id !== id), { id }] });
     const { purchaseState, purchaseToken } = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP, ...(usedUp(id) ? { isConsumable: true } : {}) });
     if (!paid(purchaseState)) return 'waiting';
     give(id, purchaseToken ?? `${id} ${Date.now()}`);
@@ -159,14 +140,13 @@ async function buyOnPlay(id: string, moment?: Moment): Promise<Bought> {
   }
 }
 
-/** `moment` is the night a keepsake is for. */
-export async function buy(id: string, moment?: Moment): Promise<Bought> {
+export async function buy(id: string): Promise<Bought> {
   if (STORE === 'practice') {
     await new Promise((resolve) => { setTimeout(resolve, 700); });
     unlock(id);
     return 'paid';
   }
-  if (onPlay()) return buyOnPlay(id, moment);
+  if (onPlay()) return buyOnPlay(id);
   try {
     const { purchaseState } = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP, ...(usedUp(id) ? { isConsumable: true } : {}) });
     if (!paid(purchaseState)) return 'waiting';

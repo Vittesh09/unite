@@ -41,7 +41,7 @@ export function readCode(text: string): Moment | null {
     if (checksum(bytes) !== all[0] * 256 + all[1]) return null;
     const [kind, date, time, lat, lon, zone, style, names, placeName, title, noTime, timeSet, noPlace] = JSON.parse(`[${new TextDecoder().decode(bytes)}]`);
     if (!CODED[kind] || !LOOKS[style] || !isValidPlace(+lat, +lon)) return null;
-    return { id: '', kind: CODED[kind], date, time, place: { lat: +lat, lon: +lon }, zone, style: LOOKS[style], names: !!names, placeName, title, ...(noTime ? { noTime: true } : {}), ...(timeSet ? { timeSet: true } : {}), ...(noPlace ? { noPlace: true } : {}), parts: ['print'] };
+    return { id: '', kind: CODED[kind], date, time, place: { lat: +lat, lon: +lon }, zone, style: LOOKS[style], names: !!names, placeName, title, ...(noTime ? { noTime: true } : {}), ...(timeSet ? { timeSet: true } : {}), ...(noPlace ? { noPlace: true } : {}) };
   } catch {
     return null;
   }

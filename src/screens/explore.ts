@@ -2,17 +2,18 @@ import { bestViewing } from '../astro/night';
 import { Cosmos } from '../explore/cosmos';
 import { PLACES, type Place } from '../explore/places';
 import { BEST, bestHere, whenToSee } from '../explore/when';
-import { h, icon, iconButton } from '../lib/dom';
+import { h, icon, iconButton, type IconName } from '../lib/dom';
 import { openInSky } from '../lib/open-sky';
 import { hasPro, withPro } from '../pro/access';
 import { getState } from '../lib/store';
 import { findByName, type SkyObject } from '../sky/catalogue';
 import { directionOf } from '../sky/object';
+import { findButton } from '../ui/find';
 import { quotesFooter } from '../ui/quotes';
 import { openFinder } from './explore-finder';
 import { indianSky } from './indian-sky';
 
-const GROUPS: [Place['group'], string][] = [['planets', 'Planets'], ['deep', 'Deep sky'], ['stars', 'Constellations']];
+const GROUPS: [Place['group'], string, IconName][] = [['planets', 'Planets', 'planet'], ['deep', 'Deep sky', 'galaxy'], ['stars', 'Constellations', 'lines']];
 const REASON = { planets: '', deep: 'Open 200 more deep-sky wonders', stars: 'Fly through all 88 constellations' };
 
 /** The long lists are only fetched when someone goes looking for more. */
@@ -34,7 +35,7 @@ export function exploreScreen() {
   const title = h('h1', { class: 'display' });
   const line = h('p', { class: 'explore-line' });
   const all = h('button', { type: 'button', class: 'explore-all glass', onclick: () => void findMore() });
-  const hero = h('div', { class: 'explore-hero' }, stage, all,
+  const hero = h('div', { class: 'explore-hero' }, stage, all, findButton('Find it in the sky', findIt),
     iconButton('back', 'Previous', () => void step(-1), 'explore-step is-back'), iconButton('next', 'Next', () => void step(1), 'explore-step is-next'),
     h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, line));
   // The row sits right under the view. The view keeps its height, so nothing below it moves from one thing to the next.
@@ -51,16 +52,11 @@ export function exploreScreen() {
     openInSky({ target, time: place.name === 'Sun' ? null : bestViewing(new Date(), here, (at) => directionOf(target, at, here)) });
   }
 
-  const tabs = GROUPS.map(([key, label]) => h('button', { type: 'button', 'data-key': key, onclick: () => show(PLACES.find((p) => p.group === key)!) }, label));
+  const tabs = GROUPS.map(([key, label, sign]) => h('button', { type: 'button', 'data-key': key, onclick: () => show(PLACES.find((p) => p.group === key)!) }, icon(sign), label));
   groups.append(...tabs);
 
   function paintTabs() {
-    tabs.forEach((b) => {
-      const on = b.dataset.key === place.group;
-      b.setAttribute('aria-pressed', String(on));
-      // Keep the chosen one, and a hint of its neighbours, in view.
-      if (on && groups.clientWidth) groups.scrollTo({ left: b.offsetLeft - (groups.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-    });
+    tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === place.group)));
   }
 
   async function findMore() {
@@ -94,7 +90,6 @@ export function exploreScreen() {
     const months = place.facts.find(([label]) => label === BEST)?.[1];
     const best = months && bestHere(months, findByName(place.sky)!.dec, getState().place.lat);
     body.replaceChildren(...[
-      h('button', { type: 'button', class: 'button button-primary', onclick: findIt }, 'Find it in the sky'),
       h('p', { class: 'explore-when' }, whenToSee(findByName(place.sky)!, new Date(), getState().place, best?.includes(' to ') ? best : undefined)),
       look,
       h('dl', { class: 'trio' }, place.facts.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, label === BEST ? best! : value)))),

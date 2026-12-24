@@ -9,6 +9,7 @@ import { isStation, satellites, stateOf } from '../space/satellites';
 import { fact, lineButton, whileShown } from '../ui/list';
 import { spinningMoon } from '../ui/moon-spin';
 import { rail, railItem } from '../ui/rail';
+import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 import { agencyPhoto, launchSection, newsSection } from './agency';
 import { openSatellite } from './satellite';
@@ -22,7 +23,7 @@ export function openMission(mission: Mission) {
     h('p', { class: 'lead' }, mission.story),
     h('dl', { class: 'facts' }, fact('Status', mission.state), mission.facts.map(([label, value]) => fact(label, value))),
     mission.norad ? h('button', { type: 'button', class: 'button button-primary', onclick: () => openSatellite(mission.norad!) }, 'Where it is now') : null,
-    mission.target ? h('button', { type: 'button', class: 'button', onclick: () => openInSky({ target: findByName(mission.target!) }) }, `Show the ${mission.target}`.replace('the Mars', 'Mars')) : null);
+    mission.target ? findButton(`Find ${mission.target === 'Mars' ? 'Mars' : `the ${mission.target}`} in the sky`, () => openInSky({ target: findByName(mission.target!) })) : null);
 }
 
 /** The rockets side by side at one scale: 1 unit is 1 metre. Outlines are simplified. */
@@ -81,12 +82,12 @@ export function openIsro() {
 
   openPanel('ISRO',
     agencyPhoto('images/vikram.webp', 'The Vikram lander standing on the Moon', 'ISRO'),
-    launchSection('Next from ISRO', loadUpcoming, loadPrevious),
-    h('section', {}, h('h2', {}, 'Over you now'), above),
+    launchSection('Next launches', loadUpcoming, loadPrevious),
+    h('section', {}, h('h2', {}, 'Passing over you'), above),
     h('section', {}, h('h2', {}, 'Missions'), rail('ISRO missions', data.missions.map((m) => railItem(null, m.name, m.state, () => openMission(m), 'is-wide')))),
-    h('section', {}, h('h2', {}, 'Rockets, drawn to one scale'), rockets()),
+    h('section', {}, h('h2', {}, 'Rockets, side by side'), rockets()),
     newsSection('News', loadNews, 'india', 'https://www.isro.gov.in/', 'ISRO’s website'),
-    h('section', {}, h('h2', {}, 'How it got here'), rail('ISRO’s history', data.milestones.map(([year, line]) => h('div', { class: 'spot' }, h('b', {}, year), h('span', {}, line))))),
+    h('section', {}, h('h2', {}, 'The journey'), rail('ISRO’s journey', data.milestones.map(([year, line]) => h('div', { class: 'spot' }, h('b', {}, year), h('span', {}, line))))),
     h('p', { class: 'quiet' }, 'Unite is an independent app and isn’t connected with ISRO.'));
   whileShown(above, 15_000, fillAbove);
 }

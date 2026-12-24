@@ -24,12 +24,10 @@ interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups
   frames: Frame[];
   /** When the 7-day pass and the evening opened by an ad run out, as times in milliseconds. */
   passUntil: number; adUntil: number; adSeen: number;
-  /** The Moment that comes with Pro has been used. */
-  giftUsed: boolean;
   /** Until when a store reviewer can open everything without paying. */
   reviewUntil: number;
-  /** What someone set out to buy and hasn't been given yet, with the Moment it was for. */
-  awaiting: { id: string; moment?: Moment }[];
+  /** What someone set out to buy and hasn't been given yet. */
+  awaiting: { id: string }[];
   /** Google Play's receipts for what has already been given, so nothing is given twice. */
   given: string[] }
 export interface State extends Saved {
@@ -59,7 +57,6 @@ const DEFAULTS: Saved = {
   passUntil: 0,
   adUntil: 0,
   adSeen: 0,
-  giftUsed: false,
   reviewUntil: 0,
   awaiting: [],
   given: [],

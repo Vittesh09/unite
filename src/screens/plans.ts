@@ -8,8 +8,8 @@ import { canWatchAd, watchAd } from '../pro/ads';
 import { toast } from '../ui/toast';
 import { openTray } from '../ui/tray';
 
-/** Three to take in at a glance. The rest is met where it is used. */
-const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'All of Explore'], ['bell', 'More reminders']];
+/** Four to take in at a glance. The rest is met where it is used. */
+const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'All of Explore'], ['bell', 'More reminders'], ['picture', 'No label on posters']];
 
 /** `then` is what the person was trying to open. It carries on once they have Pro. */
 export function openPlans(reason?: string, then?: () => void) {
@@ -22,7 +22,7 @@ export function openPlans(reason?: string, then?: () => void) {
     prices.set(plan.id, price);
     return h('label', { class: 'plan plan-card' },
       h('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === chosen, onchange: () => { chosen = plan.id; label(); } }),
-      h('b', {}, plan.id === PASS ? '7 days' : plan.name), price, h('small', {}, plan.id === PASS ? 'once' : 'once, plus a free Moment'));
+      h('b', {}, plan.id === PASS ? '7 days' : plan.name), price, h('small', {}, plan.every));
   });
   const get = h('button', { type: 'button', class: 'button button-primary button-wide', onclick: () => void pay() });
   const label = () => { get.textContent = chosen === PASS ? hasPass() ? 'Add 7 more days' : 'Get 7 days' : 'Get Pro'; };
