@@ -25,8 +25,21 @@ export const bodies = BODY_NAMES.map((name): SkyObject =>
   ({ kind: 'body', name, type: name === 'Sun' ? 'Star' : name === 'Moon' ? 'Moon' : 'Planet', ra: 0, dec: 0 }));
 export const deepSky = (sky.deepSky as [string, string, string, number, number, number, number][])
   .map(([name, alias, type, ra, dec, mag, size]): SkyObject => ({ kind: 'deep-sky', name, alias, type, ra, dec, mag, size }));
-export const constellations = sky.constellations.map((c): SkyObject & { lines: number[][] } =>
-  ({ kind: 'constellation', name: c.name, alias: c.english, hindi: c.hindi, type: 'Constellation', ra: c.ra, dec: c.dec, lines: c.lines }));
+/** The middle of a figure: the average direction of its stars, each counted once however many lines meet there. */
+function middleOf(lines: number[][]): { ra: number; dec: number } {
+  const stars = new Set(lines.flatMap((line) => Array.from({ length: line.length / 2 }, (_, i) => `${line[i * 2]},${line[i * 2 + 1]}`)));
+  let [x, y, z] = [0, 0, 0];
+  for (const star of stars) {
+    const [ra, dec] = star.split(',').map((v) => Number(v) * Math.PI / 180);
+    x += Math.cos(dec) * Math.cos(ra);
+    y += Math.cos(dec) * Math.sin(ra);
+    z += Math.sin(dec);
+  }
+  return { ra: (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, dec: Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI };
+}
+/** Where it is comes from its stars. `label` is only where its name is written, which is often off to one side. */
+export const constellations = sky.constellations.map((c): SkyObject & { lines: number[][]; label: Equatorial } =>
+  ({ kind: 'constellation', name: c.name, alias: c.english, hindi: c.hindi, type: 'Constellation', ...middleOf(c.lines), label: { ra: c.ra, dec: c.dec }, lines: c.lines }));
 export const satelliteObjects = satelliteList.map((s): SkyObject =>
   ({ kind: 'satellite', name: s.name, alias: s.alias, type: s.job, ra: 0, dec: 0, norad: s.norad }));
 /** Brightest first. */

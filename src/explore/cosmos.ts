@@ -12,6 +12,8 @@ const DISTANCE = 3.6;
 const FOCUS = 2.66;
 const MORPH_MS = 1700;
 const SUN = normalize([-0.58, 0.4, 0.72]);
+/** From Earth the Sun is always nearly behind us when we look at Saturn, so its shadow hardly touches the rings. */
+const SATURN_SUN = normalize([-0.2, 0.3, 0.93]);
 /** Where the two cut faces stand, as in the shader. */
 const FACES = [-1.2, 0.75];
 /** The most stars to name in one constellation. */
@@ -255,7 +257,7 @@ export class Cosmos {
     if (this.cut > 0.6 && place.globe) this.paintLayers(place, project, (this.cut - 0.6) / 0.4, width, height);
   }
 
-  private paintGlobe({ globe }: Place, shown: number, frame: number[], half: number, spin: Rows, time: number) {
+  private paintGlobe({ name, globe }: Place, shown: number, frame: number[], half: number, spin: Rows, time: number) {
     const gl = this.gl!;
     const { kind, cell, radius, air, turn = 0, layers } = globe!;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -265,7 +267,7 @@ export class Cosmos {
     const pad = <T>(list: T[]) => Array.from({ length: 6 }, (_, i) => list[Math.min(i, list.length - 1)]);
     const uniforms: Uniforms = {
       uFrame: frame, uKind: kind, uCell: cell, uDistance: DISTANCE, uFocus: FOCUS, uRadius: radius, uPixel: 1.4 / half, uShown: shown,
-      uCut: this.cut < 0.004 ? 0 : this.cut, uTime: time % 1000, uTurn: turn, uAir: air, uSun: SUN,
+      uCut: this.cut < 0.004 ? 0 : this.cut, uTime: time % 1000, uTurn: turn, uAir: air, uSun: name === 'Saturn' ? SATURN_SUN : SUN,
       uSpin: fromRows(...flip(spin)), uTilt: fromRows(...flip(turnX(this.pitch * 0.7))),
       uLayers: layers.length, uCore: layers[layers.length - 1].to,
       uDepth: new Float32Array(pad(layers.map((l) => l.to))), uHeat: new Float32Array(pad(layers.map((l) => l.color)).flat()),

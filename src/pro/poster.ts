@@ -106,7 +106,7 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
     ctx.fillStyle = style.quiet;
     ctx.font = `400 1.15px ${FONT}`;
     for (const c of constellations) {
-      const p = at(direction(c.ra, c.dec));
+      const p = at(direction(c.label.ra, c.label.dec));
       if (p && Math.hypot(p.x - cx, p.y - cy) < r - 5) ctx.fillText(c.name, p.x, p.y);
     }
   }
