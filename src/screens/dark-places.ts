@@ -1,19 +1,18 @@
 /** Well-known dark places, and what you gain by going: the same sky from a city and from there. */
-import places from '../data/dark-places.json';
 import { DAY_MS, HOUR_MS, horizonFrame, type LatLon } from '../astro/ephemeris';
 import { dot, everyStar, Scene, type Vec, type View } from '../indian/scene';
 import { leaves, outLink } from '../lib/browser';
-import { distanceKm } from '../lib/cities';
 import { h } from '../lib/dom';
-import { compassPoint, formatTime } from '../lib/format';
-import { getState, placeLabel, update } from '../lib/store';
-import { hasPro, withPro } from '../pro/access';
-import { bortleAt, FAINTEST, loadDarkness, SKY_WORDS, STARS } from '../pro/darkness';
+import { formatTime } from '../lib/format';
+import { getState, placeLabel } from '../lib/store';
+import { bortleAt, FAINTEST, SKY_WORDS, STARS } from '../pro/darkness';
 import { bestNight, outlooks } from '../pro/outlook';
+import { byScore, countryFor, darkSpots, loadSpots, spotsScoring, type Spot } from '../pro/spots';
+import { withPro } from '../pro/access';
 import { openPanel } from '../ui/panel';
-import { bortleScale } from '../ui/heat';
-import { rail } from '../ui/rail';
-import { toast } from '../ui/toast';
+import { bortlePicker, bortleTag } from '../ui/heat';
+import { proMark } from '../ui/pro-mark';
+import { rail, sectionHead } from '../ui/rail';
 
 const RAD = Math.PI / 180;
 const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -21,13 +20,7 @@ const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'nume
 const CITY = 3.8;
 const DARK = 8;
 
-/** Its score: from people who have been, where they differ from the map. */
-export const bortleOf = (p: LatLon & { bortle?: number }) => p.bortle ?? bortleAt(p);
-/** Nearest first. */
-export const darkSpots = (from: LatLon) => places.map((p) => ({ ...p, km: distanceKm(from, p) })).sort((a, b) => a.km - b.km);
-/** Why the ones beyond the nearest ask for Pro. */
-export const DARKER = 'Find a darker sky anywhere';
-type Spot = ReturnType<typeof darkSpots>[number];
+export const mapsUrl = (p: LatLon) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
 
 /** Faces the part of the sky with the most stars, which is where the Milky Way stands. */
 async function richest(place: LatLon, at: Date): Promise<View & { az: number }> {
@@ -43,23 +36,30 @@ async function richest(place: LatLon, at: Date): Promise<View & { az: number }> 
   return views.reduce((a, b) => (b.count > a.count ? b : a));
 }
 
-export function openDarkPlaces(name?: string) {
-  const near = darkSpots(getState().place);
-  const spots = near.slice(0, Math.max(10, near.findIndex((p) => p.name === name) + 1));
+export async function openDarkPlaces(name?: string) {
+  await loadSpots();
+  const near = darkSpots(getState().place, 99);
+  if (!near.length) return;
+  /** The nearest few, darkest first. */
+  const around = byScore(near.slice(0, Math.max(10, near.findIndex((p) => p.name === name) + 1)));
+  const country = countryFor(getState().place) ?? '';
+  let spots = around;
+  let picks: HTMLElement[] = [];
   const now = new Date();
   const eyes = { faintest: CITY };
-  const [city, dark] = [new Scene(0.5, eyes), new Scene(0.5, { faintest: DARK })];
+  const theirs = { faintest: DARK };
+  const [city, dark] = [new Scene(0.5, eyes), new Scene(0.5, theirs)];
   const title = h('h2');
   const far = h('p');
   const score = h('p');
   const scale = h('div');
+  const list = h('div');
   const best = h('p');
   const note = h('p', { class: 'quiet' });
   const there = h('span', { class: 'is-dark' });
-  const facing = h('p', { class: 'quiet' });
   const links = h('div', { class: 'button-row' });
   const yours = h('span', { class: 'is-city' }, 'A big city');
-  const compare = h('div', { class: 'compare' }, dark.canvas, h('div', { class: 'compare-city' }, city.canvas), h('i'),
+  const compare = h('div', { class: 'compare' }, h('div', { class: 'compare-there' }, dark.canvas), h('div', { class: 'compare-city' }, city.canvas), h('i'),
     yours, there,
     h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Compare a city sky with a dark one', oninput: (e: Event) => {
       const cut = Number((e.target as HTMLInputElement).value);
@@ -68,53 +68,72 @@ export function openDarkPlaces(name?: string) {
       compare.classList.toggle('is-most-dark', cut < 38);
       compare.classList.toggle('is-most-city', cut > 62);
     } }));
-  // The nearest is free, to see what a dark sky would give.
-  const picks = spots.map((p, i) => h('button', { type: 'button', class: 'spot', onclick: () => { if (i) withPro(DARKER, () => void choose(p)); else void choose(p); } },
-    h('b', {}, Math.round(p.km).toLocaleString(), h('small', {}, 'km')), h('strong', {}, p.name.split(', ')[0]), h('span', {}, p.name.split(', ')[1] ?? ''), i ? h('span', { class: 'alert-pro' }) : null));
   let asked = 0;
   /** The bright side is the sky where you are, unless that is dark already. */
-  const home = loadDarkness().then(() => {
-    const score = bortleAt(getState().place);
-    if (!score || score < 6) return;
-    eyes.faintest = FAINTEST[score];
-    yours.textContent = `${placeLabel(getState().place)}, Bortle ${score}`;
-  }).catch(() => {});
+  const mineIs = bortleAt(getState().place);
+  if (mineIs && mineIs > 5) {
+    eyes.faintest = FAINTEST[mineIs];
+    yours.textContent = `${placeLabel(getState().place)}, Bortle ${mineIs}`;
+  }
+
+  /** The nearest places, or those with one score. Tapping the lit number again goes back to the nearest. */
+  let only: number | null = null;
+  function showList(score: number | null, first?: Spot) {
+    only = score;
+    spots = score ? spotsScoring(getState().place, score) : around;
+    picks = spots.map((p) => h('button', { type: 'button', class: 'spot', onclick: () => void choose(p) },
+      h('b', {}, Math.round(p.km).toLocaleString(), h('small', {}, 'km')), h('strong', {}, p.name), h('span', {}, p.region), bortleTag(p.bortle)));
+    const row = rail('Choose a place', picks);
+    list.replaceChildren(sectionHead(score ? `Bortle ${score}` : 'Near you', score ? 'Show all' : undefined, () => showList(null, near[0])), row);
+    for (const part of [far, best, links]) part.hidden = !spots.length;
+    if (spots.length) {
+      const chosen = first ?? spots[0];
+      void choose(chosen);
+      const pick = picks[spots.indexOf(chosen)];
+      row.scrollLeft = pick.offsetLeft - (row.clientWidth - pick.offsetWidth) / 2;
+      return;
+    }
+    // Nothing moves, so the scale stays under the thumb.
+    asked += 1;
+    row.replaceChildren(h('p', { class: 'dark-none' }, `Not available in ${['UK', 'USA', 'United Arab Emirates'].includes(country) ? `the ${country}` : country}`));
+    note.hidden = true;
+    describe(`Bortle ${score}`, score!);
+  }
+  /** What a score means: in words, on the scale and in the picture. */
+  function describe(name: string, bortle: number) {
+    title.textContent = name;
+    there.textContent = name;
+    score.textContent = `Bortle ${bortle}. ${SKY_WORDS[bortle]}, up to ${STARS[bortle].toLocaleString()} stars.`;
+    paintScale(bortle);
+    // A brighter place has fewer stars, and a glow of its own.
+    theirs.faintest = bortle > 4 ? FAINTEST[bortle] : DARK;
+    compare.style.setProperty('--glow', String(Math.max(0, bortle - 4) / 5));
+  }
+  const paintScale = (lit: number) => scale.replaceChildren(bortlePicker(lit, (n) => withPro('skies', () => (only === n ? showList(null, near[0]) : showList(n))), mineIs));
 
   async function choose(p: Spot) {
     const mine = ++asked;
-    const [short] = p.name.split(',');
-    picks.forEach((b, i) => {
-      b.setAttribute('aria-pressed', String(spots[i] === p));
-      const tag = b.querySelector('.alert-pro');
-      if (tag) tag.textContent = hasPro() ? '' : 'Pro';
-    });
-    title.textContent = short;
-    there.textContent = short;
-    far.textContent = `${Math.round(p.km).toLocaleString()} km away in a straight line`;
-    note.textContent = p.note;
-    void loadDarkness().catch(() => {}).then(() => { const b = mine === asked && bortleOf(p); if (b) { score.textContent = `Bortle ${b}. ${SKY_WORDS[b]}, up to ${STARS[b].toLocaleString()} stars.`; scale.replaceChildren(bortleScale(b, bortleAt(getState().place))); } });
+    picks.forEach((b, i) => b.setAttribute('aria-pressed', String(spots[i] === p)));
+    far.textContent = `${Math.round(p.km).toLocaleString()} km away`;
+    note.textContent = p.note ?? '';
+    note.hidden = !p.note;
+    describe(p.name, p.bortle);
     const nights = outlooks(now, p, null);
     const pick = bestNight(nights, now);
     const night = nights[pick ?? 0];
     const day = new Date(now.getTime() + (pick ?? 0) * DAY_MS);
     best.textContent = pick == null ? 'No dark night in the next two weeks' : `Best night: ${pick ? fullDay.format(day) : 'tonight'}${night.from && night.to ? `, ${formatTime(night.from)} to ${formatTime(night.to)}` : ''}`;
-    links.replaceChildren(
-      outLink(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`, { class: 'button button-line' }, 'Open in Maps', leaves()),
-      h('button', { type: 'button', class: 'button button-line', onclick: () => withPro('Plan your night from a dark place', () => {
-        update({ place: { lat: p.lat, lon: p.lon, source: 'manual', name: short } });
-        toast(`Times now use ${short}. Change it back in Settings.`);
-      }) }, 'Plan from here'));
+    links.replaceChildren(outLink(mapsUrl(p), { class: 'button button-line' }, 'Open in Maps', leaves()));
     const at = night.from ? new Date(night.from.getTime() + HOUR_MS) : new Date(night.date.getTime() + 9 * HOUR_MS);
     const view = await richest(p, at).catch(() => null);
     if (!view || mine !== asked) return;
-    facing.textContent = `The sky there at ${formatTime(at)}, facing ${compassPoint(view.az)}. City lights hide the rest.`;
-    await home;
     await Promise.all([city.ready(), dark.ready()]);
     for (const scene of [city, dark]) { scene.show({ say: '', view: () => view, layers: [] }); scene.start(); }
   }
-  const close = openPanel('Darker skies', h('div', { class: 'dark-page' }, compare, rail('Choose a place', picks),
-    h('div', { class: 'dark-words', 'aria-live': 'polite' }, title, score, scale, far, best, note, links), facing,
-    h('p', { class: 'quiet' }, 'Scores are estimates from NASA’s 2016 night lights. Check access, permits and roads before you travel.')));
+  const words = h('div', { class: 'dark-words', 'aria-live': 'polite' }, title, score,
+    h('div', { class: 'dark-find' }, h('p', {}, 'Find a sky', proMark()), scale), far, best, note, links);
+  const close = openPanel('Darker skies', h('div', { class: 'dark-page' },
+    compare, list, words));
   close.onclose = () => { asked += 1; city.stop(); dark.stop(); };
-  void choose(spots.find((p) => p.name === name) ?? spots[0]);
+  showList(null, near.find((p) => p.name === name) ?? near[0]);
 }

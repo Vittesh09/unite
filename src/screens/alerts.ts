@@ -1,16 +1,17 @@
 /** Notifications: which kinds, how many, and for where. */
 import { Capacitor } from '@capacitor/core';
 import type { Priority } from '../astro/sky-events';
-import { cities } from '../lib/cities';
 import { h } from '../lib/dom';
 import { formatTime, relativeDay } from '../lib/format';
-import { locateDevice, locationAllowed } from '../lib/location';
+import { locateDevice, locationAllowed, useCity } from '../lib/location';
 import { openPhoneSettings } from '../lib/phone-settings';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
-import { hasPro, withPro } from '../pro/access';
+import { withPro } from '../pro/access';
 import { alertLevel, alertsAllowed, alertsOnTime, anyAlerts, askOnTime, canAlert, planAlerts, plannedAlerts } from '../pro/alerts';
 import { alertSwitch, setPlaceAsker } from '../ui/bells';
+import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
+import { proMark } from '../ui/pro-mark';
 
 const LEVELS: [Priority, string, string][] = [
   [1, 'The big ones', 'Eclipses, meteor showers, high passes'],
@@ -25,14 +26,9 @@ const settingsButton = () => (Capacitor.isNativePlatform()
 function askPlace(then: () => void) {
   const problem = h('div', { class: 'alert-problem', role: 'alert' });
   const done = () => { close(); then(); };
-  const city = h('select', { id: 'alert-city', onchange: () => {
-    const found = cities.find((c) => c.name === city.value);
-    if (found) { update({ place: { lat: found.lat, lon: found.lon, name: found.name, source: 'manual' } }); done(); }
-  } }, h('option', { value: '' }, 'Choose a city'), cities.map((c) => h('option', {}, c.name)));
+  const city = h('button', { type: 'button', id: 'alert-city', class: 'field-pick', 'aria-haspopup': 'dialog', onclick: () => pickCity('Your city', (found) => { useCity(found); done(); }) }, 'Choose a city');
   const close = openPanel('Where are you?', h('div', { class: 'alerts-page' },
     h('div', { class: 'alert-ask' },
-      h('p', {}, 'Satellites pass over some cities and miss others.'),
-      h('p', { class: 'quiet' }, getState().clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'Your location stays on this phone.'),
       h('button', { type: 'button', class: 'button button-primary button-wide', onclick: async (event: Event) => {
         const button = event.currentTarget as HTMLButtonElement;
         button.disabled = true;
@@ -43,7 +39,7 @@ function askPlace(then: () => void) {
         if (found) done();
         else problem.replaceChildren(h('p', {}, 'Unite can’t see your location. Turn it on in settings, or choose a city.'), settingsButton() ?? '');
       } }, 'Use my location'), problem),
-    h('div', { class: 'field' }, h('label', { for: 'alert-city' }, 'Or pick the nearest city'), city)));
+    h('div', { class: 'field' }, h('label', { for: 'alert-city' }, 'Or pick a city'), city)));
 }
 setPlaceAsker(askPlace);
 
@@ -57,27 +53,24 @@ export function openAlerts() {
       if (level === 1) { set(1); return; }
       // It stays where it was until they have Pro.
       paintLevel();
-      withPro('Hear about more of the sky', () => set(level));
+      withPro('reminders', () => set(level));
     } });
-    return h('label', { class: 'plan' }, input, h('span', {}, h('b', {}, name), h('small', {}, note)), h('small', { class: 'alert-pro' }, level > 1 && !hasPro() ? 'Pro' : ''));
+    return h('label', { class: 'plan' }, input, h('span', {}, h('b', {}, name), h('small', {}, note)), level > 1 ? proMark() : null);
   }));
   const set = (level: Priority) => { update({ alertLevel: level }); paintLevel(); void planAlerts(); };
   const paintLevel = () => {
     levels.querySelectorAll('input').forEach((i) => { i.checked = Number(i.value) === alertLevel(); });
-    levels.querySelectorAll('.alert-pro').forEach((el, i) => { el.textContent = i && !hasPro() ? 'Pro' : ''; });
   };
 
   function paint() {
     const { place } = getState();
     where.replaceChildren(h('h2', {}, 'Where'),
       h('p', {}, place.source === 'default' ? 'Not set yet' : placeLabel(place)),
-      place.source === 'device' ? h('p', { class: 'quiet' }, 'After a trip, open Unite once to update it.') : '',
       ...(place.source === 'device' ? [] : [h('button', { type: 'button', class: 'button button-line', onclick: () => askPlace(() => {}) }, 'Use my location')]));
     const coming = anyAlerts() ? plannedAlerts(new Date()).slice(0, 5) : [];
-    next.replaceChildren(h('h2', {}, 'Coming to you'), coming.length
+    next.replaceChildren(...(anyAlerts() ? [h('h2', {}, 'Coming to you'), coming.length
       ? h('ul', { class: 'alert-list' }, coming.map((a) => h('li', {}, h('strong', {}, a.title), h('span', {}, `${relativeDay(a.at)}, ${formatTime(a.at)}`))))
-      : h('p', { class: 'quiet' }, anyAlerts() ? 'Nothing in the next few weeks.' : 'Turn one on to see what’s next.'),
-      h('p', { class: 'quiet' }, `Quiet from ${formatTime(new Date(2026, 0, 1, 22, 30))} to ${formatTime(new Date(2026, 0, 1, 5, 30))}`));
+      : h('p', { class: 'quiet' }, 'Nothing in the next few weeks.')] : []));
   }
 
   /** Settings can be changed outside the app, so this looks again whenever it comes back. */

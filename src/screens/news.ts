@@ -1,7 +1,7 @@
 /** The News tab: the latest stories, what launches next, and what people have sent up. */
 import india from '../data/missions.json';
 import nasa from '../data/nasa.json';
-import { h, icon, type IconName } from '../lib/dom';
+import { h, icon } from '../lib/dom';
 import { allNews, comingLaunches, launchDate, type Article } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
 import { alertSwitch } from '../ui/bells';
@@ -24,8 +24,6 @@ const storyTile = (a?: Article) => (a ? tile(null, a.title, a.site, () => openNe
 export function newsScreen() {
   const portal = (name: string, art: HTMLElement, open: () => void) => h('button', { type: 'button', class: 'portal', onclick: open }, art, h('strong', {}, name));
   const photo = (src: string) => h('img', { src: `images/${src}.webp`, alt: '' });
-  // Companies keep their pictures and logos to themselves, so these are drawn.
-  const drawn = (name: IconName) => h('span', { class: 'portal-drawn' }, icon(name));
   const lead = h('div', { class: 'lead' }, storyTile());
   const more = rail('More news', [], 'tiles');
   const launches = rail('Coming launches', []);
@@ -38,7 +36,7 @@ export function newsScreen() {
       ...nasa.map((m) => railItem(world(m.look), m.name.replace(' Space Telescope', ''), m.state, () => openNasaMission(m), 'is-wide'))])),
     h('section', {}, h('h2', {}, 'Agencies and companies'), rail('Agencies and companies', [
       portal('ISRO', photo('vikram'), openIsro), portal('NASA', photo('perseverance'), openNasa),
-      portal('SpaceX', drawn('rocket'), openSpacex), portal('India’s space companies', drawn('satellites'), openCompanies)], 'portals')));
+      portal('SpaceX', photo('falcon-9'), openSpacex), portal('India’s space companies', photo('india-night'), openCompanies)], 'portals')));
   let here = false;
   /** Each part asks again after a while, and sooner when it didn't load. The launch service allows few questions, so it waits longer. */
   const keepFresh = (wait: number, retry: number, load: () => Promise<boolean>) => {
@@ -79,7 +77,7 @@ export function newsScreen() {
     el,
     enter() {
       here = true;
-      reminder.replaceChildren(alertSwitch('launches', 'Remind me before ISRO launches', '30 minutes before a confirmed one'));
+      reminder.replaceChildren(alertSwitch('launches', 'Remind me before ISRO launches', '30 minutes before'));
       fill();
     },
     leave() { here = false; },

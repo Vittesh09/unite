@@ -191,8 +191,7 @@ export function openNakshatras() {
   });
 
   const close = openPanel('Nakshatras', find, h('div', { class: 'dial-page' }, dial,
-    h('div', { class: 'dial-words' }, name, hindi, when, what, h('div', { class: 'button-row' }, tale), back),
-    h('p', { class: 'quiet' }, 'Lahiri ayanamsa, as in India’s national calendar. Some texts name other stars.')));
+    h('div', { class: 'dial-words' }, name, hindi, when, what, h('div', { class: 'button-row' }, tale), back)));
   close.onclose = () => scene.stop();
   paint();
   void scene.ready().catch(() => {}).then(() => { if (dial.isConnected) scene.start(); });

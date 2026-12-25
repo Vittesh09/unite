@@ -51,7 +51,7 @@ export function nightFacts(m: Moment): NightFacts {
   if (birth) {
     // The quarter lasts about six hours, so a birth time that is a little out can matter.
     const close = [-20, 20].some((minutes) => birthStar(new Date(at.getTime() + minutes * 60_000)).quarter !== quarter);
-    notes.push(close ? 'The quarter changed within 20 minutes of this time, so check it against the birth record.' : 'By tradition a name begins with this sound. Families differ, so ask yours.');
+    if (close) notes.push('The quarter changed within 20 minutes of this time, so check it against the birth record.');
   }
   return { title, facts, notes };
 }

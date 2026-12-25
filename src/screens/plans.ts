@@ -5,14 +5,14 @@ import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
 import { buy, checkPro, enterCode, hasPass, PASS, PLANS, priceOf, SELLING, STORE, storePrices, takesCode, whyNot } from '../pro/access';
 import { canWatchAd, watchAd } from '../pro/ads';
+import { FEATURES, type Feature } from '../pro/features';
 import { toast } from '../ui/toast';
 import { openTray } from '../ui/tray';
 
-/** Four to take in at a glance. The rest is met where it is used. */
-const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'All of Explore'], ['bell', 'More reminders'], ['picture', 'No label on posters']];
+const INCLUDED: [IconName, string][] = [['sky', 'Full sky walk'], ['planet', 'All of Explore'], ['satellites', 'Station passes'], ['scope', 'Telescope'], ['bell', 'More reminders'], ['picture', 'No label on posters']];
 
 /** `then` is what the person was trying to open. It carries on once they have Pro. */
-export function openPlans(reason?: string, then?: () => void) {
+export function openPlans(wanted?: Feature, then?: () => void) {
   let chosen: string = PLANS[0].id;
   const note = h('p', { class: 'error', role: 'alert' });
   const prices = new Map<string, HTMLElement>();
@@ -48,7 +48,8 @@ export function openPlans(reason?: string, then?: () => void) {
     if (await enterCode(code.value)) done('Everything is open for 30 days.'); else note.textContent = 'That code isn’t right.';
   } }, h('div', { class: 'field' }, h('label', { for: 'review-code' }, 'Access code'), code), h('button', { type: 'submit', class: 'button button-line' }, 'Open'));
   const close = openTray('Unite Pro',
-    reason ? h('p', { class: 'lead' }, reason) : null,
+    wanted ? h('p', { class: 'lead' }, FEATURES[wanted].title) : null,
+    wanted && FEATURES[wanted].picture ? h('img', { class: 'plans-look', src: `images/pro/${wanted}.webp`, alt: '' }) : null,
     h('ul', { class: 'included' }, INCLUDED.map(([name, what]) => h('li', {}, icon(name), what))),
     ...(!SELLING || pro ? [h('p', {}, SELLING ? 'You have Unite Pro.' : 'Free for everyone for now.')] : [
       hasPass() ? h('p', {}, `Open until ${formatDay(new Date(passUntil))}`) : null,

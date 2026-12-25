@@ -21,8 +21,8 @@ export function bell(event: SkyEvent) {
   const key = bellKey(event);
   const isOn = () => isCovered(event) || getState().bells.includes(key);
   const button = iconButton('bell', `Remind me: ${event.title}`, () => {
-    if (isCovered(event)) toast('This one is already on. Change that in Settings, under Notifications.');
-    else withPro('Get a reminder before it happens', () => void turn());
+    if (isCovered(event)) toast('Already on, in Notifications');
+    else withPro('reminder', () => void turn());
   }, 'bell');
   const paint = () => button.setAttribute('aria-pressed', String(isOn()));
   async function turn() {

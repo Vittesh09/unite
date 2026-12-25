@@ -83,7 +83,6 @@ export function openEclipse() {
     h('p', {}, 'Never look at the Sun without eclipse glasses marked ISO 12312-2, even when most of it is covered. Sunglasses, X-ray film and smoked glass don’t protect your eyes.'),
     h('p', {}, 'No glasses? With your back to the Sun, let it shine through a small hole in a card. Look at the crescent on the ground, never through the hole.'),
     findButton('Find the Sun in the sky', () => openInSky({ target, time: e.peak })),
-    elsewhere,
-    h('p', { class: 'quiet' }, 'Times are in your phone’s time zone.'));
+    elsewhere);
   requestAnimationFrame(paint);
 }

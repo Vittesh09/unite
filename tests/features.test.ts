@@ -99,7 +99,7 @@ describe('figures and Explore', () => {
 describe('Pro', () => {
   it('is open to everyone until selling is switched on', () => {
     let ran = false;
-    withPro('', () => { ran = true; });
+    withPro('walk', () => { ran = true; });
     expect(hasPro() && ran).toBe(true);
   });
   it('gives older saves the new settings', () => {

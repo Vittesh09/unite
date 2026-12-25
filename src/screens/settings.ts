@@ -1,106 +1,81 @@
 import catalogueLicence from '../data/d3-celestial-licence.txt?raw';
-import { h } from '../lib/dom';
-import { openWelcome } from '../lib/open-sky';
-import { locateDevice, useCity } from '../lib/location';
+import { h, icon, type Child } from '../lib/dom';
+import { outLink } from '../lib/browser';
 import { formatDay } from '../lib/format';
 import { openAlerts } from './alerts';
 import { openReceipts } from './framed';
+import { openPlace } from './place';
 import { SITE } from '../lib/site';
-import { getState, isValidPlace, placeLabel, update } from '../lib/store';
-import { FORECASTER } from '../pro/clouds';
-import { hasPass, SELLING, showPlans } from '../pro/access';
-import { pickCity } from '../ui/city-picker';
-import { lastRun, playIntro } from '../ui/intro';
-import { lineButton, switchRow } from '../ui/list';
+import { getState, placeLabel, subscribe, update } from '../lib/store';
+import { cloudBetween, FORECASTER, FORECAST_SENDS, loadClouds } from '../pro/clouds';
+import { canSwitchPro, hasPass, hasPro, SELLING, showPlans, switchPro } from '../pro/access';
+import { canFrame } from '../pro/orders';
+import { switchRow } from '../ui/list';
 import { openPanel } from '../ui/panel';
-import { toast } from '../ui/toast';
+import { HOUR_MS } from '../astro/ephemeris';
 
-export function openSettings(at?: 'clouds') {
-  const { place, nightMode, clouds } = getState();
-  const forecast = switchRow('Cloud forecast', `Counts clouds in the night score. Sends your area, to about 10 km, ${FORECASTER === 'Open-Meteo' ? 'to' : 'through our relay to'} ${FORECASTER}`, clouds, (on) => update({ clouds: on }));
-  const field = (name: string, label: string, value: number, hint: string) => {
-    const input = h('input', { name, id: name, inputmode: 'text', value, required: true, autocomplete: 'off', 'aria-describedby': `${name}-hint` });
-    return { input, el: h('div', { class: 'field' }, h('label', { for: name }, label), input, h('small', { id: `${name}-hint` }, hint)) };
+/** A topic: its name, then its rows together on a panel of their own. */
+const group = (name: string, ...rows: Child[]) => h('section', {}, h('h2', {}, name), h('ul', { class: 'settings-group' }, rows));
+const row = (name: string, value: Child, onclick: () => void) => h('li', {}, h('button', { type: 'button', class: 'settings-row', onclick }, h('span', {}, name), h('span', { class: 'settings-value' }, value), icon('next')));
+const linkRow = (name: string, url: string) => h('li', {}, outLink(url, { class: 'settings-row' }, h('span', {}, name), h('span'), icon('leave')));
+
+/** The switch, and what came of it: tonight's clouds, or a way to try again. */
+function cloudRow() {
+  const state = h('div', { class: 'settings-state', role: 'status' });
+  const el = h('li', {}, switchRow('Cloud forecast', FORECAST_SENDS, getState().clouds, (on) => { update({ clouds: on }); void paint(); }), state);
+  let asked = 0;
+  async function paint() {
+    const mine = ++asked;
+    const { clouds, place } = getState();
+    if (!clouds) { state.replaceChildren(); return; }
+    state.replaceChildren('Checking…');
+    const found = await loadClouds(place);
+    if (mine !== asked) return;
+    const now = new Date();
+    const cover = found && cloudBetween(found.data, now, new Date(now.getTime() + 3 * HOUR_MS));
+    state.replaceChildren(...(cover == null ? ['Couldn’t get the forecast', h('button', { type: 'button', class: 'link', onclick: () => void paint() }, 'Try again')]
+      : [`${Math.round(cover * 100)}% cloud over the next 3 hours`]));
+  }
+  void paint();
+  return { el, paint };
+}
+
+const openCredits = () => openPanel('Credits', h('div', { class: 'credits' },
+  h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened. In Explore, Venus is shown by radar, and the colours of Mercury and Neptune are stronger than in life.'),
+  h('p', {}, 'Vikram on the Moon, seen by the Pragyan rover: ISRO, Chandrayaan-3 gallery, isro.gov.in, cropped. Perseverance and Ingenuity on Mars: NASA/JPL-Caltech/MSSS, PIA24542, cropped. Falcon 9 carrying cargo to the space station: NASA/John Kraus, NHQ20261013_admin_0003, cropped. Southern India and Sri Lanka at night: NASA, ISS075-E-301042, cropped. Unite is an independent app. It isn’t connected with or endorsed by ISRO, NASA, SpaceX or any company it names.'),
+  h('p', {}, `Satellite orbits: CelesTrak. Launches and headlines: Launch Library 2 and Spaceflight News by The Space Devs, with each story credited to its publisher. Weather: ${FORECASTER}, CC BY 4.0${FORECASTER === 'Open-Meteo' ? '' : ', hours filled in between'}. Names of towns: GeoNames, CC BY 4.0, shortened. Night lights: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.`),
+  h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
+  h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
+  h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0). Its views are drawn from measurements and models, with depth squeezed to fit. They aren’t photos.'),
+  h('p', {}, 'Bortle scores are estimates from NASA’s 2016 night lights. Nakshatras use the Lahiri ayanamsa, as in India’s national calendar.')));
+
+export function openSettings() {
+  const forecast = cloudRow();
+  const where = h('span');
+  const paintPlace = () => { where.textContent = placeLabel(getState().place); };
+  paintPlace();
+  const plans = h('ul', { class: 'settings-group' });
+  const paintPlans = () => {
+    const { pro, passUntil } = getState();
+    const [name, value] = !SELLING ? ['What’s in Pro', ''] : pro ? ['You have Pro', ''] : hasPass() ? ['Your 7-day pass', `Until ${formatDay(new Date(passUntil))}`] : ['See the plans', ''];
+    plans.replaceChildren(...[row(name, value, () => showPlans()),
+      canFrame() ? row('Orders and receipts', '', openReceipts) : null,
+      canSwitchPro ? h('li', {}, switchRow('Pro unlocked (test only)', null, hasPro(), switchPro)) : null].filter((li) => li !== null));
   };
-  const lat = field('lat', 'Latitude', place.lat, 'North is positive, −90 to 90');
-  const lon = field('lon', 'Longitude', place.lon, 'East is positive, −180 to 180');
-  const error = h('p', { class: 'error', role: 'alert' });
-  const parse = (input: HTMLInputElement) => (input.value.trim() ? Number(input.value.trim().replace('−', '-').replace(',', '.')) : NaN);
+  paintPlans();
+  const alerts = h('span');
+  const paintAlerts = () => { alerts.textContent = Object.values(getState().alerts).some(Boolean) ? 'On' : 'Off'; };
+  paintAlerts();
 
-  const city = h('button', { type: 'button', id: 'city', class: 'field-pick', 'aria-haspopup': 'dialog', onclick: () => pickCity('Your city', (found) => {
-    useCity(found);
-    close();
-    toast(`Using ${found.name}`);
-  }) }, place.source === 'manual' && place.name ? place.name : 'Choose a city');
-
-  const close = openPanel('Settings',
-    h('h2', {}, 'Location'),
-    h('p', {}, place.source === 'default'
-      ? `Using ${placeLabel(place)} until you choose a place. Rise and set times depend on it.`
-      : `Using ${placeLabel(place)}. ${clouds ? 'Only your rough area leaves this phone, for the cloud forecast.' : 'It stays on this device.'}`),
-    h('button', {
-      type: 'button', class: 'button button-primary',
-      onclick: async (event: Event) => {
-        const button = event.currentTarget as HTMLButtonElement;
-        button.disabled = true;
-        const found = await locateDevice();
-        button.disabled = false;
-        if (found) {
-          close();
-          toast(`Using ${placeLabel(getState().place)}`);
-        } else error.textContent = 'Your location isn’t available. Allow location access in your phone’s settings, or enter it below.';
-      },
-    }, 'Use my location'),
-    h('div', { class: 'field' }, h('label', { for: 'city' }, 'Or pick a city'), city),
-    h('details', {}, h('summary', {}, 'Enter coordinates instead'), h('form', {
-      class: 'place-form', novalidate: true,
-      onsubmit: (event: Event) => {
-        event.preventDefault();
-        const next = { lat: parse(lat.input), lon: parse(lon.input) };
-        if (!isValidPlace(next.lat, next.lon)) {
-          error.textContent = 'Enter a latitude from −90 to 90 and a longitude from −180 to 180.';
-          return;
-        }
-        update({ place: { ...next, source: 'manual' } });
-        close();
-        toast('Location saved');
-      },
-    }, lat.el, lon.el, h('button', { type: 'submit', class: 'button' }, 'Save location'))),
-    error,
-    h('p', { class: 'quiet' }, 'Times are shown in your phone’s time zone.'),
-
-    h('h2', {}, 'Nights'), forecast,
-
-    h('h2', {}, 'Notifications'),
-    h('ul', { class: 'event-list' }, lineButton(null, 'Satellites, events and launches', Object.values(getState().alerts).some(Boolean) ? 'On' : 'Off', openAlerts)),
-
-    h('h2', {}, 'Display'),
-    h('label', { class: 'switch-row' },
-      h('span', {}, 'Red night mode', h('small', {}, 'Keeps your eyes adjusted to the dark')),
-      h('input', {
-        type: 'checkbox', class: 'switch', role: 'switch', checked: nightMode,
-        onchange: (event: Event) => update({ nightMode: (event.target as HTMLInputElement).checked }),
-      })),
-
-    h('h2', {}, 'Unite Pro'),
-    h('ul', { class: 'event-list' }, lineButton(null, !SELLING ? 'What’s in Pro' : getState().pro ? 'You have Pro' : hasPass() ? 'Your 7-day pass' : 'See the plans', !SELLING ? 'Free while it’s being built' : getState().pro ? 'Thank you' : hasPass() ? `Until ${formatDay(new Date(getState().passUntil))}` : 'Or restore a purchase', () => showPlans()),
-      lineButton(null, 'Orders and receipts', 'No sign-in needed', openReceipts)),
-
-    h('h2', {}, 'About'),
-    h('ul', { class: 'event-list' }, lineButton(null, 'Watch the opening', 'Stars, then the Unite sign', () => {
-      close();
-      document.querySelector('.tonight')?.scrollTo(0, 0);
-      void playIntro(true);
-    }), lineButton(null, 'See the introduction', 'Three short steps', () => openWelcome())),
-    lastRun() ? h('p', { class: 'quiet' }, `Test version. Last opening: ${lastRun()}.`) : null,
-    h('p', { class: 'button-row' }, h('a', { class: 'link', href: `${SITE}/privacy`, target: '_blank', rel: 'noopener noreferrer' }, 'Privacy'), h('a', { class: 'link', href: `${SITE}/support`, target: '_blank', rel: 'noopener noreferrer' }, 'Help and contact')),
-    h('p', { class: 'quiet' }, 'The sky works offline. News, launches and clouds need a connection.'),
-    h('details', {}, h('summary', {}, 'Credits and notices'),
-      h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened.'),
-      h('p', {}, 'Vikram on the Moon, seen by the Pragyan rover: ISRO, Chandrayaan-3 gallery, isro.gov.in, cropped. Perseverance and Ingenuity on Mars: NASA/JPL-Caltech/MSSS, PIA24542, cropped. Neither agency has endorsed Unite.'),
-      h('p', {}, `Satellite orbits: CelesTrak. Launches and headlines: The Space Devs, with each story credited to its publisher. Weather: ${FORECASTER}, CC BY 4.0${FORECASTER === 'Open-Meteo' ? '' : ', hours filled in between'}. Names of towns: GeoNames, CC BY 4.0, shortened. Night lights: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.`),
-      h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type), SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
-      h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
-      h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0).')));
-  if (at) forecast.scrollIntoView({ block: 'center' });
+  const close = openPanel('Settings', h('div', { class: 'settings' },
+    group('Your sky', row('Location', where, () => openPlace()), forecast.el),
+    group('App', row('Notifications', alerts, openAlerts),
+      h('li', {}, switchRow('Red night mode', null, getState().nightMode, (on) => update({ nightMode: on })))),
+    h('section', {}, h('h2', {}, 'Unite Pro'), plans),
+    group('About', linkRow('Privacy', `${SITE}/privacy`), linkRow('Help and contact', `${SITE}/support`), row('Credits', '', openCredits))));
+  close.onclose = subscribe((_, changed) => {
+    if (changed.has('place')) { paintPlace(); void forecast.paint(); }
+    if (changed.has('alerts')) paintAlerts();
+    if (changed.has('pro') || changed.has('passUntil') || changed.has('reviewUntil')) paintPlans();
+  });
 }

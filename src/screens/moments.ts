@@ -10,7 +10,7 @@ import { hasPro, SELLING, withPro } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
 import { asPoster, forget, keep, KINDS, knowsTime, momentDay, momentTime, savedFor, UNKNOWN_TIME, type Kind, type Moment } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
-import { drawPoster, isDaytime, madeWith, STYLES, type StyleName } from '../pro/poster';
+import { drawPoster, madeWith, STYLES, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
 import { rail, railItem } from '../ui/rail';
 import { sharePrint, shareWallpaper } from '../ui/keepsake';
@@ -18,6 +18,7 @@ import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
 import { makeRewind, REWIND_LENGTH } from '../ui/rewind';
 import { toast } from '../ui/toast';
+import { proMark } from '../ui/pro-mark';
 import { framed, openFrame, openFramed } from './framed';
 
 const HERE = 'Where I am now';
@@ -59,7 +60,7 @@ export function momentsSection() {
   const posters = kinds.map((kind) => {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
     return { canvas, el: h('button', { type: 'button', class: 'sample', onclick: () => openForm(kind) },
-      h('span', { class: 'poster-stage' }, canvas), h('strong', {}, KINDS[kind].name), h('span', {}, 'Make yours')) };
+      h('span', { class: 'poster-stage' }, canvas), h('strong', {}, KINDS[kind].name)) };
   });
   const yours = h('div', { class: 'your-nights', hidden: true });
   const paintYours = () => {
@@ -113,8 +114,7 @@ function openForm(kind: Kind, night?: Date) {
       void playRewind(night).then((seen) => { if (seen) openMoment(keep(night)); });
     },
   }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field('Time, if known', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
-  h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky'),
-  h('p', { class: 'quiet is-wide' }, kind === 'baby' ? 'The name and birth details stay on your phone.' : 'The real stars, worked out for that minute and place.')));
+  h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky')));
 }
 
 /** Plays the rewind over everything. False if it was backed out of, so the form is still there. */
@@ -169,7 +169,7 @@ function openMoment(moment: Moment) {
   const note = h('p', { class: 'quiet moment-note', 'aria-live': 'polite' });
   const styles = h('div', { class: 'swatches', role: 'group', 'aria-label': 'Colours' });
   const deal = h('div', { class: 'moment-deal' });
-  const label = h('button', { type: 'button', class: 'link', onclick: () => withPro('Posters without “Made with Unite”', () => {}) }, 'Remove “Made with Unite”');
+  const label = h('button', { type: 'button', class: 'link', onclick: () => withPro('posters', () => {}) }, 'Remove “Made with Unite”', proMark());
   const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
   const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names });
 
@@ -247,7 +247,7 @@ function openMoment(moment: Moment) {
     canvas.width = next.width;
     canvas.height = next.height;
     canvas.getContext('2d')!.drawImage(next, 0, 0);
-    note.textContent = knowsTime(m) && isDaytime(momentTime(m), m.place) ? 'It was light at this hour. These stars were up there, hidden by the day.' : '';
+    note.textContent = '';
   }
   const paintStyles = () => styles.replaceChildren(...(Object.keys(STYLES) as StyleName[]).map((name) => h('button', {
     type: 'button', 'aria-pressed': String(name === m.style), onclick: () => { change({ style: name }); paintStyles(); },

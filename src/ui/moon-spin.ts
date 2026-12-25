@@ -16,7 +16,7 @@ export function spinningMoon(site?: MoonSite) {
     yaw -= dx * 0.4;
     pitch = Math.max(-85, Math.min(85, pitch + dy * 0.4));
     const lon = ((yaw + 180) % 360 + 360) % 360 - 180;
-    side.textContent = Math.abs(lon) < 90 ? 'Near side, the half we always see. Drag to turn it.' : 'Far side, never seen from Earth';
+    side.textContent = Math.abs(lon) < 90 ? 'Near side' : 'Far side';
     moon.turn(yaw, pitch);
     if (!site || !pin) return;
     const [lat, turn, tilt] = [site.lat * RAD, (site.lon - yaw) * RAD, pitch * RAD];

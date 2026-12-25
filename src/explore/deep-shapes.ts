@@ -331,15 +331,15 @@ function planetary(form: string, ratio: number, seed: number): Cloud {
 }
 
 /** `code` is a shape as written in scripts/explore/deep-sky.txt. */
-export function deepShape(code: string, ratio: number, seed: number): { cloud: () => Cloud; pitch?: number; turns: boolean; own: boolean } {
+export function deepShape(code: string, ratio: number, seed: number): { cloud: () => Cloud; pitch?: number; turns: boolean } {
   const kind = code.slice(0, 2);
   const rest = code.slice(2);
-  if (kind === 'x:') return { cloud: () => OWN[rest](seed, ratio), turns: ['m87', 'sombrero', 'cena', 'cigar'].includes(rest), own: true, ...(rest === 'sombrero' ? { pitch: 6 } : {}) };
-  if (kind === 'gc') return { cloud: () => globular(0.07 + Number(rest) * 0.013, seed), turns: true, own: false };
-  if (kind === 'oc') return { cloud: () => cluster(rest[0], rest[1] === 'o', seed), turns: true, own: false };
-  if (kind === 'sp') return { cloud: () => spiral(rest[0], rest.includes('B'), Number(rest.at(-1)), seed), pitch: Math.min(76, leaning(ratio)), turns: true, own: false };
-  if (kind === 's0') return { cloud: () => lens(seed), pitch: Math.min(76, leaning(ratio)), turns: true, own: false };
-  if (kind === 'el') return { cloud: () => elliptical(ratio, seed), turns: true, own: false };
-  if (kind === 'ir') return { cloud: () => irregular(rest === 'B', ratio, seed), turns: false, own: false };
-  return { cloud: () => planetary(rest, ratio, seed), turns: false, own: false };
+  if (kind === 'x:') return { cloud: () => OWN[rest](seed, ratio), turns: ['m87', 'sombrero', 'cena', 'cigar'].includes(rest), ...(rest === 'sombrero' ? { pitch: 6 } : {}) };
+  if (kind === 'gc') return { cloud: () => globular(0.07 + Number(rest) * 0.013, seed), turns: true };
+  if (kind === 'oc') return { cloud: () => cluster(rest[0], rest[1] === 'o', seed), turns: true };
+  if (kind === 'sp') return { cloud: () => spiral(rest[0], rest.includes('B'), Number(rest.at(-1)), seed), pitch: Math.min(76, leaning(ratio)), turns: true };
+  if (kind === 's0') return { cloud: () => lens(seed), pitch: Math.min(76, leaning(ratio)), turns: true };
+  if (kind === 'el') return { cloud: () => elliptical(ratio, seed), turns: true };
+  if (kind === 'ir') return { cloud: () => irregular(rest === 'B', ratio, seed), turns: false };
+  return { cloud: () => planetary(rest, ratio, seed), turns: false };
 }

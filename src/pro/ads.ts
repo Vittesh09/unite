@@ -5,13 +5,13 @@
 import { DAY_MS } from '../astro/ephemeris';
 import { getState, update } from '../lib/store';
 import { practiceAd } from '../ui/practice-ad';
-import { hasPro, STORE } from './access';
+import { hasPro } from './access';
 
 /** Once a week, so it is a taste of Pro and the 7-day pass is still worth having. */
 const EVERY = 7 * DAY_MS;
 
-/** Plays one ad and says whether it was watched to the end. A live build has none until an ad network is connected here. */
-const play: (() => Promise<boolean>) | null = STORE === 'practice' ? practiceAd : null;
+/** Plays one ad and says whether it was watched to the end. There is none until an ad network is connected here. VITE_ADS=practice tries out the way in. */
+const play: (() => Promise<boolean>) | null = import.meta.env.VITE_ADS === 'practice' ? practiceAd : null;
 
 export const canWatchAd = (now = Date.now()) => !!play && !hasPro() && now - getState().adSeen >= EVERY;
 

@@ -2,9 +2,9 @@ import type { Place } from '../explore/places';
 import { tonight } from '../explore/when';
 import { h } from '../lib/dom';
 import { getState } from '../lib/store';
-import { hasPro } from '../pro/access';
 import { findByName } from '../sky/catalogue';
 import { openTray } from '../ui/tray';
+import { proMark } from '../ui/pro-mark';
 
 const ZODIAC = new Set(['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpius', 'Sagittarius', 'Capricornus', 'Aquarius', 'Pisces']);
 const fold = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -18,7 +18,7 @@ export function openFinder(title: string, places: Place[], pick: (place: Place, 
     const isDeep = place.group === 'deep';
     const words = fold(`${place.name} ${object.name} ${object.alias ?? ''} ${object.type} ${place.line}`);
     return { place, object, words, row: h('li', {}, h('button', { type: 'button', onclick: () => pick(place, close) },
-      h('span', {}, h('strong', {}, place.name), h('small', {}, isDeep ? object.type : place.line)), place.pro && !hasPro() ? h('b', {}, 'Pro') : null)) };
+      h('span', {}, h('strong', {}, place.name), h('small', {}, isDeep ? object.type : place.line)), place.pro ? proMark() : null)) };
   // What is open comes first, then what is easiest to see.
   }).sort((a, b) => Number(!!a.place.pro) - Number(!!b.place.pro) || (a.place.group === 'deep' ? 'EDBT'.indexOf(a.place.see ?? 'E') - 'EDBT'.indexOf(b.place.see ?? 'E') : a.place.name.localeCompare(b.place.name)));
   type Row = (typeof rows)[number];

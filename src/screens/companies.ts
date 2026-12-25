@@ -1,9 +1,9 @@
-/** SpaceX, and the private companies building rockets and satellites in India. Names only: their logos and pictures are theirs. */
+/** SpaceX, and the private companies building rockets and satellites in India. No logos, and the pictures are NASA's own. */
 import { leaves, outLink } from '../lib/browser';
 import { h } from '../lib/dom';
 import { loadCompanyNews, loadSpacexUpcoming, spacexNews } from '../space/news';
 import { openPanel } from '../ui/panel';
-import { launchSection, newsSection } from './agency';
+import { agencyPhoto, launchSection, newsSection } from './agency';
 
 const COMPANIES = [
   ['Skyroot', 'Rockets, Hyderabad', 'https://skyroot.in/newsroom'],
@@ -13,12 +13,12 @@ const COMPANIES = [
 ] as const;
 
 export const openSpacex = () => openPanel('SpaceX',
+  agencyPhoto('images/falcon-9.webp', 'A Falcon 9 rocket climbing at night', 'NASA/John Kraus'),
   launchSection('Next launches', loadSpacexUpcoming, null),
-  newsSection('News', spacexNews, 'spacex'),
-  h('p', { class: 'quiet' }, 'Unite is an independent app and isn’t connected with SpaceX.'));
+  newsSection('News', spacexNews, 'spacex'));
 
 export const openCompanies = () => openPanel('India’s space companies',
+  agencyPhoto('images/india-night.webp', 'The lights of southern India and Sri Lanka from the space station', 'NASA'),
   newsSection('News', loadCompanyNews, 'india'),
   h('section', {}, h('h2', {}, 'From the companies'), h('ul', { class: 'event-list' }, COMPANIES.map(([name, what, url]) =>
-    h('li', {}, outLink(url, { class: 'event' }, h('span', { class: 'event-text' }, h('strong', {}, name), h('span', {}, what)), leaves()))))),
-  h('p', { class: 'quiet' }, 'Unite is an independent app and isn’t connected with these companies.'));
+    h('li', {}, outLink(url, { class: 'event' }, h('span', { class: 'event-text' }, h('strong', {}, name), h('span', {}, what)), leaves()))))));

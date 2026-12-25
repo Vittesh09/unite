@@ -1,22 +1,16 @@
-import meetups from '../data/meetups.json';
 import { DAY_MS, moonInfo } from '../astro/ephemeris';
 import { upcomingSkyEvents, type SkyEvent } from '../astro/sky-events';
 import { h, icon } from '../lib/dom';
 import { formatDay, formatTime } from '../lib/format';
-import { getState, update } from '../lib/store';
+import { getState } from '../lib/store';
 import { bell } from '../ui/bells';
+import { proMark } from '../ui/pro-mark';
 import { drawMoon } from '../ui/moon-disc';
 import { openPanel } from '../ui/panel';
 import { openEclipse } from './eclipse';
-import { toast } from '../ui/toast';
-
-export type Meetup = (typeof meetups)[number];
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const month = new Intl.DateTimeFormat(undefined, { month: 'short' });
-
-export const upcomingMeetups = (all: Meetup[], now: Date) =>
-  all.filter((m) => new Date(m.when) > now).sort((a, b) => Date.parse(a.when) - Date.parse(b.when));
 
 export const dateBlock = (date: Date) => h('time', { class: 'date-block', datetime: date.toISOString() },
   h('strong', {}, date.getDate()), h('span', {}, month.format(date)),
@@ -44,7 +38,7 @@ export function eventArt(event: SkyEvent) {
   return h('span', { class: 'meteors' }, h('i'), h('i'), h('i'));
 }
 
-export interface EventActions { openSkyEvent(event: SkyEvent): void; openSkyAt(time: Date): void }
+export interface EventActions { openSkyEvent(event: SkyEvent): void }
 
 /** What tapping an event does. The solstices have nothing to point at. */
 export const openEvent = (event: SkyEvent, { openSkyEvent }: EventActions) => {
@@ -56,57 +50,13 @@ export const openEvent = (event: SkyEvent, { openSkyEvent }: EventActions) => {
 const monthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
 export function openEvents(actions: EventActions) {
-  const list = h('div', { class: 'events-body' });
-  let tab: 'sky' | 'meetups' = 'sky';
-
-  const tabs = h('div', { class: 'segments', role: 'group', 'aria-label': 'Kind of event' },
-    (['sky', 'meetups'] as const).map((key) => h('button', {
-      type: 'button', 'data-key': key, onclick: () => { tab = key; render(); },
-    }, key === 'sky' ? 'In the sky' : 'Meetups')));
-
   const eventRow = (event: SkyEvent) => h('li', { class: 'event-with-bell' },
     h('button', { type: 'button', class: 'event', onclick: () => openEvent(event, actions) }, h('time', { class: 'date-block', datetime: event.date.toISOString() }, h('strong', {}, event.date.getDate()), h('span', {}, weekday.format(event.date))),
       h('span', { class: 'event-text' }, h('strong', {}, event.title), h('span', {}, event.short)), h('span', { class: 'event-art' }, eventArt(event))),
     bell(event));
 
-  function openMeetup(meetup: Meetup) {
-    const date = new Date(meetup.when);
-    const isSaved = () => getState().savedMeetups.includes(meetup.id);
-    const save = h('button', { type: 'button', class: 'button button-primary' });
-    const paint = () => { save.textContent = isSaved() ? 'Remove from saved' : 'Save this meetup'; };
-    save.onclick = () => {
-      const saved = getState().savedMeetups.filter((id) => id !== meetup.id);
-      if (!isSaved()) saved.push(meetup.id);
-      update({ savedMeetups: saved });
-      paint();
-      toast(isSaved() ? 'Saved on this phone. Contact the host to book a place.' : 'Removed');
-    };
-    paint();
-    const fact = (label: string, value: string) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
-    openPanel(meetup.title,
-      h('p', { class: 'lead' }, meetup.description),
-      h('dl', { class: 'facts' }, fact('When', `${formatDay(date)}, ${formatTime(date)}`), fact('Length', meetup.duration),
-        fact('Where', meetup.place), fact('Host', meetup.host), fact('Price', meetup.priceLabel), fact('Group size', `Up to ${meetup.capacity}`)),
-      h('p', {}, meetup.skyHint),
-      h('div', { class: 'button-row' }, save, h('button', { type: 'button', class: 'button', onclick: () => actions.openSkyAt(date) }, 'Open sky for this night')));
-  }
-
-  function render() {
-    const now = new Date();
-    const coming = upcomingMeetups(meetups, now);
-    // The switch only earns its place when there is a meetup to show.
-    tabs.hidden = !coming.length;
-    if (!coming.length) tab = 'sky';
-    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === tab)));
-    if (tab === 'sky') {
-      const months = new Map<string, SkyEvent[]>();
-      upcomingSkyEvents(now, getState().place).forEach((e) => { const key = monthYear.format(e.date); months.set(key, [...months.get(key) ?? [], e]); });
-      list.replaceChildren(...[...months].map(([name, events]) => h('section', {}, h('h2', {}, name), h('ul', { class: 'event-list' }, events.map(eventRow)))));
-      return;
-    }
-    list.replaceChildren(h('ul', { class: 'event-list' }, coming.map((m) => row(new Date(m.when), m.title, `${formatTime(new Date(m.when))} at ${m.place}`, () => openMeetup(m)))));
-  }
-
-  render();
-  openPanel('Events', tabs, list);
+  const months = new Map<string, SkyEvent[]>();
+  upcomingSkyEvents(new Date(), getState().place).forEach((e) => { const key = monthYear.format(e.date); months.set(key, [...months.get(key) ?? [], e]); });
+  openPanel('Events', h('div', { class: 'events-body' },
+    [...months].map(([name, events], i) => h('section', {}, h('h2', { class: 'month' }, name, i ? null : h('span', { class: 'month-bells' }, icon('bell'), proMark())), h('ul', { class: 'event-list' }, events.map(eventRow))))));
 }

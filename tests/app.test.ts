@@ -4,7 +4,6 @@ import { bodyDirection, moonInfo, sunAltitude } from '../src/astro/ephemeris';
 import { goBack, pushBack } from '../src/lib/back';
 import { restore } from '../src/lib/store';
 import { catalogue, constellations, findByName, search } from '../src/sky/catalogue';
-import { upcomingMeetups } from '../src/screens/events';
 
 const mumbai = { lat: 19.076, lon: 72.8777 };
 
@@ -48,11 +47,6 @@ describe('navigation', () => {
 });
 
 describe('events', () => {
-  it('hides past meetups and sorts the rest', () => {
-    const meetup = (id: string, when: string) => ({ id, when }) as Parameters<typeof upcomingMeetups>[0][number];
-    const all = [meetup('late', '2027-02-01T00:00:00Z'), meetup('past', '2026-01-01T00:00:00Z'), meetup('soon', '2027-01-01T00:00:00Z')];
-    expect(upcomingMeetups(all, new Date('2026-12-21T00:00:00Z')).map((m) => m.id)).toEqual(['soon', 'late']);
-  });
   it('opens the sky when the target is up and it is dark', () => {
     const noonEvent = new Date('2026-12-27T07:00:00Z');
     const time = bestViewing(noonEvent, mumbai, (at) => bodyDirection('Jupiter', at, mumbai));

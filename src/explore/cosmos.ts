@@ -73,7 +73,6 @@ export class Cosmos {
   private morph = 1;
   private yaw = 0;
   private pitch = 0;
-  private sway = 0;
   private speed = 0;
   private held = false;
   private touched = false;
@@ -136,16 +135,22 @@ export class Cosmos {
     this.stars = place.stars ? setOut(place) : [];
     this.changed = performance.now();
     this.yaw = 0;
-    this.sway = 0;
     this.speed = 0;
     this.touched = false;
-    this.pitch = (place.pitch ?? (place.globe ? 9 : 0)) * RAD;
+    this.pitch = this.level;
     this.open = false;
+    this.el.classList.remove('is-still');
     this.el.setAttribute('aria-label', `${place.name} in 3D. Drag, or use the arrow keys, to turn it.`);
     this.upload();
   }
 
-  lookInside(open: boolean) { this.open = open; this.sway = 0; }
+  /** The layers are cut to be read from the front, so it is held still there until it is closed. */
+  lookInside(open: boolean) {
+    this.open = open;
+    this.speed = 0;
+    if (open) this.pitch = this.level;
+    this.el.classList.toggle('is-still', open);
+  }
 
   start() {
     if (this.running) return;
@@ -157,10 +162,13 @@ export class Cosmos {
     this.running = 0;
   }
 
+  /** How far it is tipped to begin with. */
+  private get level() { return (this.place?.pitch ?? (this.place?.globe ? 9 : 0)) * RAD; }
+
   private turnBy(dx: number, dy: number) {
+    if (this.open) return;
     this.touched = true;
-    if (this.open) this.sway = Math.max(-0.55, Math.min(0.55, this.sway + dx * 0.006));
-    else this.yaw += dx * 0.008;
+    this.yaw += dx * 0.008;
     this.pitch = Math.max(-1.2, Math.min(1.35, this.pitch + dy * 0.006));
   }
 
@@ -177,7 +185,7 @@ export class Cosmos {
       if (!el.hasPointerCapture(event.pointerId)) return;
       const dx = event.clientX - x;
       this.turnBy(dx, event.clientY - y);
-      this.speed = this.speed * 0.6 + dx * 0.008 * 60 * 0.4;
+      this.speed = this.open ? 0 : this.speed * 0.6 + dx * 0.008 * 60 * 0.4;
       [x, y] = [event.clientX, event.clientY];
     });
     const release = () => { this.held = false; };
@@ -258,7 +266,7 @@ export class Cosmos {
     const uniforms: Uniforms = {
       uFrame: frame, uKind: kind, uCell: cell, uDistance: DISTANCE, uFocus: FOCUS, uRadius: radius, uPixel: 1.4 / half, uShown: shown,
       uCut: this.cut < 0.004 ? 0 : this.cut, uTime: time % 1000, uTurn: turn, uAir: air, uSun: SUN,
-      uSpin: fromRows(...flip(spin)), uTilt: fromRows(...flip(times(turnX(this.pitch * 0.7), turnY(this.sway)))),
+      uSpin: fromRows(...flip(spin)), uTilt: fromRows(...flip(turnX(this.pitch * 0.7))),
       uLayers: layers.length, uCore: layers[layers.length - 1].to,
       uDepth: new Float32Array(pad(layers.map((l) => l.to))), uHeat: new Float32Array(pad(layers.map((l) => l.color)).flat()),
       uAtlas: 0, uMap: 1,
@@ -309,7 +317,7 @@ export class Cosmos {
   private paintLayers({ globe }: Place, project: (v: Vec3) => { x: number; y: number }, shown: number, width: number, height: number) {
     const { ink } = this;
     const { layers, radius } = globe!;
-    const pose = times(turnX(this.pitch * 0.7), turnY(this.sway));
+    const pose = turnX(this.pitch * 0.7);
     const reach = Math.min(width, height) / 2;
     ink.globalAlpha = shown;
     ink.textBaseline = 'alphabetic';
