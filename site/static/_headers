@@ -1,11 +1,21 @@
+# no-transform keeps Cloudflare from adding its visitor counter to the pages, which promise no tracking.
 /*
+  Cache-Control: public, no-transform
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+/
+  Cache-Control: max-age=0, must-revalidate
+/support
+  Cache-Control: max-age=0, must-revalidate
+/privacy
+  Cache-Control: max-age=0, must-revalidate
+/terms
+  Cache-Control: max-age=0, must-revalidate
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: max-age=31536000, immutable
 /images/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: max-age=604800
 /sky/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: max-age=604800
