@@ -101,7 +101,7 @@ describe('when to see it', () => {
   it('gives the best months when it is in the daytime sky', () => {
     expect(whenToSee(findByName('Scorpius')!, evening, mumbai)).toMatch(/^Not up tonight\. Best \w+ to \w+\.$/);
     expect(bestMonths(findByName('Orion')!.ra)).toBe('December to March');
-    expect(bestMonths(findByName('Scorpius')!.ra)).toMatch(/^(May|June) to (July|August)$/);
+    expect(bestMonths(findByName('Scorpius')!.ra)).toBe('June to September');
   });
   it.each([mumbai, { lat: 51.5, lon: 0 }, { lat: -33.9, lon: 18.4 }])('agrees with Astro Walk at %o', (place) => {
     for (const name of ['Orion', 'Taurus', 'Pleiades (M45)', 'Crux', 'Andromeda Galaxy (M31)']) {

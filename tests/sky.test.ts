@@ -66,4 +66,17 @@ it('draws both halves of Serpens and spells names out', () => {
   expect(halves[0].lines).not.toEqual(halves[1].lines);
   expect(findByName('Andromeda Galaxy (M31)')).not.toBeNull();
 });
+it('measures a constellation from its stars, and keeps the label for its name', () => {
+  const orion = constellations.find((c) => c.name === 'Orion')!;
+  expect(orion.dec).toBeLessThan(9);
+  expect(orion.label).toEqual({ ra: 84, dec: 13 });
+  for (const c of constellations) {
+    const vec = (ra: number, dec: number) => [Math.cos(dec * Math.PI / 180) * Math.cos(ra * Math.PI / 180), Math.cos(dec * Math.PI / 180) * Math.sin(ra * Math.PI / 180), Math.sin(dec * Math.PI / 180)];
+    const middle = vec(c.ra, c.dec);
+    // Every star lies on the same side of the sky as the middle, also across 0 h and at the poles. Hydra, the longest, reaches 66° from it.
+    for (const line of c.lines) for (let i = 0; i < line.length; i += 2) {
+      expect(vec(line[i], line[i + 1]).reduce((sum, v, k) => sum + v * middle[k], 0), c.name).toBeGreaterThan(0.4);
+    }
+  }
+});
 it('shows fainter stars as you zoom in', () => expect(limitingMagnitude(10)).toBeGreaterThan(limitingMagnitude(75)));

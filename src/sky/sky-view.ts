@@ -37,6 +37,7 @@ interface Label { text: string; at: Point; dx: number; font: string; color: stri
 interface Flight { from: Direction & { fov: number }; to: Direction & { fov: number }; start: number; ms: number }
 
 const constellationVectors = constellations.map((c) => equatorialVector(c));
+const nameVectors = constellations.map((c) => equatorialVector(c.label));
 const starVectors = namedStars.map((s) => equatorialVector(s));
 const deepSkyVectors = deepSky.map((d) => equatorialVector(d));
 
@@ -676,7 +677,7 @@ export class SkyView {
     }
     if (layers.lines) {
       constellations.forEach((c, i) => {
-        const at = place(constellationVectors[i]);
+        const at = place(nameVectors[i]);
         if (at) list.push({
           text: layers.hindi && c.hindi ? c.hindi : c.name, at, dx: 0, object: c, letterSpacing: layers.hindi ? '0px' : '0.6px',
           font: `400 15px ${family}`, color: day > 0.3 ? '#e4edff' : '#a9c1f5', alpha: Math.min(1, 0.38 + this.focus[i]),
