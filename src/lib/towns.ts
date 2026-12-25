@@ -45,6 +45,22 @@ export function placeName(spot: LatLon): string | null {
 /** The largest towns within reach of a spot, larger ones first. Empty before the list is read. */
 export const townsNear = (spot: LatLon, km: number, most: number): Town[] => (towns ?? []).filter((t) => distanceKm(spot, t) < km).slice(0, most);
 
+const SPLIT = [', USA', ', UK', ', Canada', ', Australia'];
+/** India's regions are its states, and four other large countries are split too. */
+export const countryOf = ({ region, zone }: Pick<Town, 'region' | 'zone'>) => (SPLIT.some((s) => region.endsWith(s)) ? region.split(', ').pop()! : zone === 'Asia/Kolkata' ? 'India' : region);
+
+/** The country a spot is in, going by the nearest town. Near a border, one that shares the phone's time zone goes first. Null before the list is read. */
+export function countryAt(spot: LatLon, here: boolean): string | null {
+  let best: Town | null = null;
+  let nearest = Infinity;
+  for (const town of towns ?? []) {
+    const km = distanceKm(spot, town) + (here && town.zone !== homeZone ? 60 : 0);
+    if (km < nearest) [best, nearest] = [town, km];
+  }
+  return best && countryOf(best);
+}
+export const townsIn = (country: string): Town[] => (towns ?? []).filter((t) => countryOf(t) === country);
+
 /** What to offer before anything is typed: the largest towns that share the phone's time zone. */
 export const suggestedTowns = (most = 40): (Omit<Town, 'region' | 'size'> & Partial<Town>)[] => (homeZone === 'Asia/Kolkata' ? cities.slice(0, 32) : (towns ?? []).filter((t) => t.zone === homeZone).slice(0, most));
 

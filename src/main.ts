@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import '@fontsource-variable/anek-latin/standard.css';
 import '@fontsource-variable/anek-devanagari/standard.css';
+import './styles/inter.css';
 import './styles/base.css';
 import './styles/screens.css';
 import './styles/sky.css';
@@ -13,7 +14,7 @@ import { readClock } from './lib/clock';
 import { followDevice, nameDevice } from './lib/location';
 import { setOpened } from './lib/opened';
 import { h, icon, type IconName } from './lib/dom';
-import { setExploreOpener, setSkyOpener, setWelcomeOpener } from './lib/open-sky';
+import { setExploreOpener, setSkyOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
 import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
@@ -25,7 +26,7 @@ import { homeScreen } from './screens/home';
 import { newsScreen } from './screens/news';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
-import { checkPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
+import { checkPro, hasPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
 import { onAlertTap, planAlerts } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
@@ -43,7 +44,7 @@ let releaseTab = () => {};
 
 void nameDevice();
 const sky = skyScreen(() => show(under));
-const eventActions = { openSkyEvent, openSkyAt: (time: Date) => openSky({ time }) };
+const eventActions = { openSkyEvent };
 const home = homeScreen({
   openSky: ({ time, target }) => openSky({ time, target: target ? findByName(target) : null }),
   openEvent: (event) => openEvent(event, eventActions),
@@ -114,7 +115,6 @@ function startWelcome() {
   // The sky needs a place, so that is the first thing asked for afterwards.
   void welcome().then((whole) => { if (whole && getState().place.source === 'default') openPlace(true); });
 }
-setWelcomeOpener(() => { closePanels(); show('home'); startWelcome(); });
 
 function openSkyEvent({ date, target }: Pick<SkyEvent, 'date' | 'target'>) {
   const object: SkyObject | null = typeof target === 'string' ? findByName(target)
@@ -128,6 +128,12 @@ function openSkyEvent({ date, target }: Pick<SkyEvent, 'date' | 'target'>) {
 const applyNightMode = () => document.documentElement.classList.toggle('night', getState().nightMode);
 subscribe((_, changed) => { if (changed.has('nightMode')) applyNightMode(); });
 applyNightMode();
+
+/** Hides the Pro marks for someone who has it. A pass can run out while Unite is closed or in the background. */
+const applyPro = () => document.documentElement.classList.toggle('has-pro', hasPro());
+subscribe(applyPro);
+document.addEventListener('visibilitychange', applyPro);
+applyPro();
 // Reminders depend on where you are and on fresh orbits.
 subscribe((_, changed) => { if (changed.has('place')) void planAlerts(); });
 onOrbits(() => void planAlerts());

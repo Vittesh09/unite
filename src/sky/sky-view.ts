@@ -88,6 +88,10 @@ export class SkyView {
   private calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   onSelect: (object: SkyObject | null) => void = () => {};
+  /** Two taps in one place. Answers false when it had nothing to bring closer. */
+  onZoom: () => boolean = () => false;
+  /** Whether something is being looked at from near. A single tap then waits, in case it is the first of two. */
+  isClose: () => boolean = () => false;
   /** The person took hold of the sky. */
   onGrab: () => void = () => {};
 
@@ -317,6 +321,9 @@ export class SkyView {
     const [az, alt] = this.aimAt(object, fov);
     this.fly({ az, alt, fov });
   }
+
+  /** How wide the view is, or will be once it has got to where it is going. */
+  get goal() { return this.flight?.to.fov ?? this.camera.fov; }
 
   zoomTo(fov: number) { this.fly({ az: this.camera.az, alt: this.camera.alt, fov }); }
 
@@ -810,6 +817,7 @@ export class SkyView {
     const fingers = new Map<number, Point>();
     let moved = 0;
     let lastTap = { time: 0, x: 0, y: 0 };
+    let waiting = 0;
     let last = { time: 0, az: 0, alt: 0 };
     const at = (event: PointerEvent | WheelEvent): Point => {
       const box = canvas.getBoundingClientRect();
@@ -879,15 +887,23 @@ export class SkyView {
       }
       if (event.type === 'pointercancel') return;
       const point = at(event);
-      if (time - lastTap.time < 320 && Math.hypot(point.x - lastTap.x, point.y - lastTap.y) < 30) {
+      if (event.timeStamp - lastTap.time < 340 && Math.hypot(point.x - lastTap.x, point.y - lastTap.y) < 40) {
+        window.clearTimeout(waiting);
+        lastTap.time = 0;
+        if (this.onZoom()) return;
         const to = toDirection(camera.unproject(point));
         this.following = false;
         this.fly({ ...to, fov: Math.max(MIN_FOV, camera.fov / 2.5) });
-        lastTap.time = 0;
         return;
       }
-      lastTap = { time, ...point };
-      this.onSelect(this.pick(point));
+      // By when the finger lifted, since a busy phone can be late to hear of it.
+      lastTap = { time: event.timeStamp, ...point };
+      const chosen = this.selected && camera.project(this.toHorizon(this.eqOf(this.selected)));
+      // A tap on what is chosen means that, not a star inside it. From near, the stars inside can be chosen too.
+      const same = !this.isClose() && chosen && Math.hypot(chosen.x - point.x, chosen.y - point.y) < TAP_RADIUS;
+      const found = same ? this.selected : this.pick(point);
+      if (this.isClose()) waiting = window.setTimeout(() => this.onSelect(found), 340);
+      else this.onSelect(found);
     };
     canvas.addEventListener('pointerup', lift);
     canvas.addEventListener('pointercancel', lift);

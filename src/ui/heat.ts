@@ -27,8 +27,18 @@ export function heatGlow(at: LatLon) {
   return h('span', { class: 'heat-stage', 'aria-hidden': 'true' }, canvas, h('i'));
 }
 
-/** The nine steps, with this place's lit. `you` marks a second one, to compare. */
-export function bortleScale(score: number, you?: number | null) {
+const swatch = (color: number[]) => h('i', { style: { background: `rgb(${color.join(' ')})` } });
+
+/** A place's score, under a bar in its colour from the scale. */
+export const bortleTag = (score: number) => h('span', { class: 'bortle-tag' }, swatch(HEAT[score - 1]), `Bortle ${score}`);
+
+/** The nine steps to choose from, with one lit. `you` marks a second one, to compare. */
+export const bortlePicker = (score: number, pick: (score: number) => void, you?: number | null) =>
+  h('div', { class: 'bortle-scale is-picker', role: 'group', 'aria-label': 'Places by Bortle score' }, ...HEAT.map((color, i) =>
+    h('button', { type: 'button', class: i + 1 === score ? 'is-here' : '', 'aria-label': `Bortle ${i + 1}`, 'aria-pressed': String(i + 1 === score), onclick: () => pick(i + 1) }, swatch(color), i + 1, you === i + 1 && you !== score ? h('small', {}, 'You') : null)));
+
+/** The nine steps, with this place's lit. */
+export function bortleScale(score: number) {
   return h('span', { class: 'bortle-scale', role: 'img', 'aria-label': `${score} on a scale from 1, the darkest, to 9` }, ...HEAT.map((color, i) =>
-    h('span', { class: i + 1 === score ? 'is-here' : '' }, h('i', { style: { background: `rgb(${color.join(' ')})` } }), i + 1, you === i + 1 && you !== score ? h('small', {}, 'You') : null)));
+    h('span', { class: i + 1 === score ? 'is-here' : '' }, swatch(color), i + 1)));
 }

@@ -7,7 +7,7 @@ import { openPhoneSettings } from '../lib/phone-settings';
 import { getState, placeLabel } from '../lib/store';
 import { toast } from '../ui/toast';
 import { openTray } from '../ui/tray';
-import { openSettings } from './settings';
+import { openCoordinates } from './coordinates';
 
 /** `first` is right after the welcome, when nothing has been chosen yet. */
 export function openPlace(first = false) {
@@ -67,7 +67,7 @@ export function openPlace(first = false) {
     const found = box.value.trim() ? searchTowns(box.value) : suggestedTowns();
     list.replaceChildren(...found.map(row));
     none.replaceChildren(...(found.length ? [] : [h('p', { class: 'quiet' }, 'Not in the list'),
-      h('button', { type: 'button', class: 'button button-line', onclick: () => { close(); openSettings(); } }, 'Enter coordinates')]));
+      h('button', { type: 'button', class: 'button button-line', onclick: () => { close(); openCoordinates(); } }, 'Enter coordinates')]));
   }
 
   paint();
@@ -77,7 +77,7 @@ export function openPlace(first = false) {
   city.hidden = !first;
   box.hidden = first;
   const close = openTray(first ? 'Where are you?' : 'Your location',
-    first ? h('p', { class: 'quiet' }, 'The sky is different everywhere.') : null, inUse, h('div', { class: 'place-ask' }, here, city, said), box, none, list);
+    inUse, h('div', { class: 'place-ask' }, here, city, said), box, none, list);
   close.onclose = () => { open = false; document.removeEventListener('visibilitychange', returned); };
 
   function done(message: string) {

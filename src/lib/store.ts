@@ -16,7 +16,7 @@ export interface Layers { lines: boolean; milkyway: boolean; atmosphere: boolean
 export interface Sighting { id: string; date: string; object: string; place: string; notes: string }
 export interface Alerts { stations: boolean; events: boolean; launches: boolean }
 
-interface Saved { place: Place; layers: Layers; nightMode: boolean; savedMeetups: string[]; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean;
+interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean;
   /** The least important sky event to send a notification for. */
   alertLevel: Priority;
   moments: Moment[];
@@ -42,7 +42,6 @@ const DEFAULTS: Saved = {
   place: { lat: home.lat, lon: home.lon, source: 'default' },
   layers: { lines: true, milkyway: true, atmosphere: true, ground: true, dsos: true, grid: false, hindi: false, satellites: true, figures: true },
   nightMode: false,
-  savedMeetups: [],
   welcomed: false,
   walkSeen: false,
   log: [],

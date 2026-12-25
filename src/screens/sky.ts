@@ -12,16 +12,20 @@ import { nextStep, seenWith, worthFinding } from '../sky/guide';
 import { directionOf, equatorialOf, passageOf } from '../sky/object';
 import { stateOf } from '../space/satellites';
 import { Pointing } from '../sky/pointing';
+import { MIN_FOV } from '../render/sky-camera';
 import { SkyView } from '../sky/sky-view';
 import { FREE_STOPS, hush, noteFor, planWalk, say } from '../sky/walk';
-import { hasPro, showPlans, withPro } from '../pro/access';
+import { withPro } from '../pro/access';
 import { objectArt } from '../ui/object-art';
+import { liftCard } from '../ui/lift';
 import { timeRuler } from '../ui/time-ruler';
 import { slideIn, slideOut } from '../ui/slide';
 import { toast } from '../ui/toast';
-import { openObjectDetail } from './object-detail';
+import { proMark } from '../ui/pro-mark';
+import { objectDetail } from './object-detail';
 import { keepNight } from './moments';
-import { openLog, openTelescope } from './pro-tools';
+import { openLog } from './sightings';
+import { openTelescope } from './telescope';
 
 const LAYERS: [keyof Layers, string, IconName][] = [
   ['lines', 'Lines', 'lines'], ['figures', 'Figures', 'figures'], ['milkyway', 'Milky Way', 'milkyway'],
@@ -48,6 +52,12 @@ export function skyScreen(onExit: () => void) {
   } }, timeText, headingText, backToNow);
   const reticle = h('button', { type: 'button', class: 'reticle', hidden: true });
   const card = h('section', { class: 'object-card glass', hidden: true, 'aria-live': 'polite' });
+  const lift = liftCard(card, {
+    fill: () => (selected ? objectDetail(selected) : []),
+    close: () => clearSelection(),
+    // The time stays in view above it.
+    room: () => el.clientHeight - timeButton.getBoundingClientRect().bottom - 28 - parseFloat(getComputedStyle(card.parentElement!).paddingBottom),
+  });
   const sheet = h('section', { class: 'sheet glass', hidden: true, role: 'dialog', tabindex: '-1' });
   const tonightButton = h('button', { type: 'button', class: 'button sky-prompt', hidden: true });
   const followButton = h('button', { type: 'button', class: 'button sky-prompt', hidden: true, onclick: () => void follow() }, icon('point'), 'Follow my phone');
@@ -115,7 +125,12 @@ export function skyScreen(onExit: () => void) {
     view.setLayers(layers);
     view.setScene(skyTime(), place);
     view.lookAt({ az: place.lat < 0 ? 0 : 180, alt: 17 });
-    view.onSelect = (object) => (object ? select(object, false) : clearSelection());
+    view.onSelect = (object) => {
+      if (!object) clearSelection();
+      else if (object !== selected || !cardOpen) select(object, false);
+    };
+    view.onZoom = () => { if (selected) zoomTo(selected); else if (view!.goal < 30) view!.zoomTo(WIDE_FOV); else return false; return true; };
+    view.isClose = () => !!selected && isClose(selected);
     // Dragging means wanting to look around by hand, so let go of the phone's direction.
     view.onGrab = () => { if (pointing.active) { setPointing(false); paintControls(); } };
     stage.append(view.el);
@@ -193,6 +208,7 @@ export function skyScreen(onExit: () => void) {
     aimed = null;
     reticle.replaceChildren();
     if (!on) pointing.stop();
+    if (selected && cardOpen && !walk && cardUp !== null) paintActions(selected, cardUp);
     // Nobody touches a phone held up to the sky, and it would soon go dark.
     keepAwake(on);
   }
@@ -237,8 +253,6 @@ export function skyScreen(onExit: () => void) {
     };
     welcome.replaceChildren(
       h('h2', {}, 'Hold your phone up to the sky'),
-      h('p', {}, 'The screen shows what’s in that direction, and moves as you do.'),
-      h('p', {}, 'To find something, tap the search icon at the top. An arrow leads you to it.'),
       h('button', { type: 'button', class: 'button button-primary', onclick: () => done(true) }, 'Start'),
       h('button', { type: 'button', class: 'link', onclick: () => done(false) }, 'Look around by hand'));
     welcomeOpen = true;
@@ -282,9 +296,8 @@ export function skyScreen(onExit: () => void) {
   }
 
   const actions = h('div', { class: 'object-actions' });
-  let zoomed = false;
+  /** The one thing to do next, at the very bottom. Everything else is a gesture away. */
   function paintActions(object: SkyObject, up: boolean) {
-    const close = zoomFov(object);
     const { place } = getState();
     const main = !up && !object.norad && known?.passage.rise
       ? h('button', {
@@ -293,40 +306,24 @@ export function skyScreen(onExit: () => void) {
       }, 'Show when it’s up')
       : up && canFollow && !pointing.active && object.name !== 'Sun'
         ? h('button', { type: 'button', class: 'button button-primary', onclick: () => void follow() }, icon('point'), 'Guide me to it') : null;
-    const zoom = close ? h('button', {
-      type: 'button', class: main ? 'plain' : 'button button-primary',
-      onclick: () => {
-        zoomed = !zoomed;
-        // A hand-held phone is too shaky for a close-up.
-        if (pointing.active) setPointing(false);
-        view!.select(object);
-        view!.flyTo(object, zoomed ? close : FIND_FOV[object.kind]);
-        paintActions(object, up);
-      },
-    }, zoomed ? 'Zoom out' : 'Zoom in') : null;
-    const lead = main ?? zoom;
-    const more = h('button', { type: 'button', class: lead ? 'plain' : 'button button-primary', onclick: () => openObjectDetail(object) }, 'Details');
-    const quietly = [more, zoom].filter((b): b is HTMLButtonElement => !!b && b !== lead && (b !== more || !!lead));
-    actions.replaceChildren(lead ?? more, ...(quietly.length || object.name !== 'Sun' ? [h('div', { class: 'object-more' }, quietly, object.name === 'Sun' ? null : seenButton(object))] : []));
+    actions.hidden = !main;
+    actions.replaceChildren(...(main ? [main] : []));
   }
 
-  /** One tap adds it to the log, and another takes it out again. */
-  function seenButton(object: SkyObject) {
-    const today = () => getState().log.find((s) => s.object === object.name && !daysBetween(new Date(s.date), new Date()));
-    const button = h('button', { type: 'button', class: 'plain', onclick: () => {
-      const entry = today();
-      const { log, place } = getState();
-      update({ log: entry ? log.filter((s) => s !== entry) : [{ id: crypto.randomUUID(), date: new Date().toISOString(), object: object.name, place: placeLabel(place), notes: '' }, ...log] });
-      paint();
-      toast(entry ? 'Taken out of your sightings' : 'Added to your sightings');
-    } });
-    const paint = () => {
-      const on = !!today();
-      button.replaceChildren(...(on ? [icon('check'), 'Seen'] : ['Seen it?']));
-      button.setAttribute('aria-pressed', String(on));
-    };
-    paint();
-    return button;
+  /** Goes back to following the phone after a close-up that let go of it. */
+  let followAgain = false;
+  const isClose = (object: SkyObject) => view!.goal < closeFov(object) * 1.25;
+  /** Two taps on something bring it close, and two more go back out. */
+  function zoomTo(object: SkyObject) {
+    const sky = view!;
+    const out = isClose(object);
+    if (out && followAgain) { followAgain = false; void follow(true); return; }
+    followAgain = false;
+    // A hand-held phone is too shaky for a close-up.
+    if (!out && pointing.active) { setPointing(false); followAgain = true; }
+    sky.flyTo(object, out ? FIND_FOV[object.kind] : closeFov(object));
+    if (!walk) showSelected(object);
+    paintControls();
   }
 
   function describe(object: SkyObject): string {
@@ -337,12 +334,12 @@ export function skyScreen(onExit: () => void) {
     return `${object.type} in ${constellationAt(equatorialOf(object, skyTime(), getState().place))}`;
   }
 
-  function zoomFov(object: SkyObject): number | null {
-    if (object.name === 'Sun') return null;
+  /** How near to come: the whole of it, with a little sky around. */
+  function closeFov(object: SkyObject): number {
     const radius = view!.radiusOf(object);
-    if (radius) return radius * (object.name === 'Saturn' ? 13 : object.name === 'Jupiter' ? 26 : 6);
+    if (radius) return Math.max(MIN_FOV, radius * (object.name === 'Saturn' ? 13 : object.name === 'Jupiter' ? 26 : 6));
     if (object.kind === 'deep-sky') return Math.max(1.5, Math.min(12, object.size! / 60 * 5));
-    return null;
+    return object.kind === 'constellation' ? 55 : 12;
   }
 
   const spoken = (object: SkyObject) => object.name.replace(/ \(.*/, '');
@@ -359,14 +356,12 @@ export function skyScreen(onExit: () => void) {
   function nextStop() {
     if (!walk) return;
     if (walk.at + 1 >= walk.stops.length) {
-      const seen = walk.stops.length;
       clearSelection();
-      toast(`That’s the walk. You’ve met ${seen} things in tonight’s sky.`);
       return;
     }
-    if (walk.at + 1 >= FREE_STOPS && !hasPro()) { showPlans('Walk the whole sky, every night'); return; }
-    walk.at += 1;
-    select(walk.stops[walk.at], true);
+    const { stops, at } = walk;
+    const on = () => { walk = { stops, at: at + 1 }; select(stops[at + 1], true); };
+    if (at + 1 >= FREE_STOPS) withPro('walk', on); else on();
   }
 
   function paintStop(object: SkyObject) {
@@ -384,7 +379,7 @@ export function skyScreen(onExit: () => void) {
         h('div', { class: 'object-text' }, h('h2', { class: 'walk-name' }, spoken(object))), aloud, iconButton('close', 'End the walk', clearSelection)),
       facts, h('p', { class: 'walk-note' }, noteFor(object)),
       h('div', { class: 'object-actions' },
-        h('button', { type: 'button', class: 'button button-primary', onclick: nextStop }, last ? 'Finish' : 'Next stop'),
+        h('button', { type: 'button', class: 'button button-primary', onclick: nextStop }, last ? 'Finish' : 'Next stop', !last && at + 1 >= FREE_STOPS ? proMark() : null),
         canFollow && !pointing.active ? h('div', { class: 'object-more' }, h('button', { type: 'button', class: 'plain', onclick: () => void follow() }, 'Use my phone')) : null));
     // By hand the sky has already travelled there, so there is no moment of finding to wait for.
     if (!pointing.active) say(`${spoken(object)}. ${noteFor(object) ?? ''}`);
@@ -396,7 +391,7 @@ export function skyScreen(onExit: () => void) {
     closeSheet();
     selected = object;
     guide.classList.remove('is-found');
-    zoomed = false;
+    followAgain = false;
     sky.select(object);
     // While the phone is followed the arrow leads there. Otherwise the sky travels to it.
     if (!pointing.active) {
@@ -406,6 +401,7 @@ export function skyScreen(onExit: () => void) {
     showSelected(object);
     if (!cardOpen) {
       cardOpen = true;
+      lift.reset();
       raise(card);
       releaseCard = pushBack(clearSelection);
     }
@@ -416,14 +412,16 @@ export function skyScreen(onExit: () => void) {
     reticle.hidden = true;
     cardUp = null;
     card.classList.toggle('is-walk', !!walk);
-    if (walk) { paintCardFacts(object); paintStop(object); return; }
+    lift.fresh();
     paintCardFacts(object);
+    if (walk) { paintStop(object); return; }
     paintActions(object, cardUp ?? true);
     card.replaceChildren(
+      lift.grip,
       h('div', { class: 'object-main' }, objectArt(object),
-        h('div', { class: 'object-text' }, h('h2', {}, object.name), h('p', {}, describe(object))),
+        h('div', { class: 'object-text', onclick: lift.toggle }, h('h2', {}, object.name), h('p', {}, describe(object))),
         iconButton('close', 'Close', clearSelection)),
-      facts, warning, actions);
+      facts, warning, lift.fold, actions);
   }
 
   function clearSelection() {
@@ -431,7 +429,9 @@ export function skyScreen(onExit: () => void) {
     hush();
     releaseCard();
     releaseCard = () => {};
-    if (selected && view && view.camera.fov < 8) view.zoomTo(50);
+    if (selected && view && view.goal < 15) view.zoomTo(50);
+    followAgain = false;
+    lift.end();
     selected = null;
     cardOpen = false;
     lower(card);
@@ -457,7 +457,7 @@ export function skyScreen(onExit: () => void) {
   function openSheet(kind: 'search' | 'layers' | 'time') {
     closeSheet();
     if (kind !== 'time') clearSelection();
-    else { cardOpen = false; lower(card); releaseCard(); releaseCard = () => {}; }
+    else { cardOpen = false; lift.end(); lower(card); releaseCard(); releaseCard = () => {}; }
     const [title, body] = { search: searchSheet, layers: layersSheet, time: timeSheet }[kind]();
     sheet.setAttribute('aria-label', title);
     sheet.className = `sheet glass sheet-${kind}`;
@@ -540,7 +540,7 @@ export function skyScreen(onExit: () => void) {
   }
 
   function layersSheet(): [string, HTMLElement] {
-    const link = (name: IconName, label: string, open: () => void) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, icon(name), h('span', {}, label), icon('next')));
+    const link = (name: IconName, label: string, open: () => void, pro = false) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, icon(name), h('span', {}, label), pro ? proMark() : null, icon('next')));
     return ['View', h('div', { class: 'view-sheet' },
       h('ul', {},
         choice('camera', 'Camera', () => !!view?.cameraOn, setCamera),
@@ -551,7 +551,7 @@ export function skyScreen(onExit: () => void) {
       h('ul', {},
         link('picture', 'Make a poster', () => keepNight(skyTime())),
         link('night', 'Sightings', openLog),
-        link('scope', 'Telescope', () => withPro('Plan a night with your telescope', openTelescope))))];
+        link('scope', 'Telescope', () => withPro('telescope', openTelescope), true)))];
   }
 
   function timeSheet(): [string, HTMLElement] {
@@ -610,7 +610,7 @@ export function skyScreen(onExit: () => void) {
         const night = plan.dark?.start ?? plan.sunset;
         if (night && night > new Date()) {
           update({ time: night });
-          toast('It’s still light, so this is tonight’s sky.');
+          toast('Tonight’s sky');
         }
       } else if (time !== undefined) update({ time });
       if (canFollow && !target) {
@@ -631,7 +631,7 @@ export function skyScreen(onExit: () => void) {
       refreshHud();
       if (!askedForLocation && getState().place.source === 'default') {
         askedForLocation = true;
-        void locateDevice().then((found) => { if (!found) toast(`Showing the sky over ${placeLabel(getState().place)}. Set your location in Settings.`); });
+        void locateDevice().then((found) => { if (!found) toast(`Showing the sky over ${placeLabel(getState().place)}`); });
       }
     },
     leave() {

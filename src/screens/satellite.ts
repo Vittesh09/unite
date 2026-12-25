@@ -24,6 +24,24 @@ export const passLine = (norad: number, pass: Pass) => {
 export const passRow = (norad: number, pass: Pass) => lineButton(dateBlock(pass.start), `${relativeDay(pass.start)} at ${formatTime(pass.start)}`, passLine(norad, pass),
   () => openInSky({ time: pass.start, target: findByName(satelliteById(norad).name) }));
 
+/** The same in short, for the card in Astro Walk. */
+export function satelliteDetail(norad: number): HTMLElement[] {
+  const satellite = satelliteById(norad);
+  const { place } = getState();
+  const now = new Date();
+  const station = isStation(norad);
+  const state = stateOf(norad, now, place);
+  const high = !!state && state.height > 30_000;
+  const passes = high ? [] : findPasses(orbit(norad), place, now, station ? 10 : 2).filter((p) => p.visible || !station).slice(0, 3);
+  return [
+    h('p', {}, satellite.about),
+    ...(passes.length ? [h('ul', { class: 'event-list' }, passes.map((pass) => passRow(norad, pass)))] : []),
+    h('dl', { class: 'facts' },
+      high ? fact('By eye', 'Too faint') : null,
+      state ? fact('Height above Earth', `${Math.round(state.height).toLocaleString()} km`) : null,
+      fact('Run by', satellite.owner))];
+}
+
 export function openSatellite(norad: number) {
   const satellite = satelliteById(norad);
   const { place } = getState();
@@ -40,13 +58,11 @@ export function openSatellite(norad: number) {
     h('p', { class: 'lead' }, direction),
     findButton('Find it in the sky', () => openInSky({ time: null, target: findByName(satellite.name) })),
     fixed
-      ? h('p', {}, 'It stays in about the same part of your sky, too faint to see by eye.')
+      ? h('p', {}, 'Too faint to see by eye.')
       : [h('h2', {}, station ? 'When you can see it' : 'Next passes'),
         passes.length ? h('ul', { class: 'event-list' }, passes.map((pass) => passRow(norad, pass)))
-          : h('p', {}, station ? 'None in the next 10 days. Check again next week.' : 'None in the next two days.'),
-        h('p', { class: 'quiet' }, station ? 'Look for a bright, steady star that glides and doesn’t blink.' : 'Most need binoculars and a dark sky.')],
-    h('details', {}, h('summary', {}, 'More'), h('p', {}, satellite.about), live,
-      h('p', { class: 'quiet' }, `Orbit measured on ${formatDay(orbitEpoch())}. Times drift after a week or two.`)));
+          : h('p', {}, station ? 'None in the next 10 days.' : 'None in the next two days.')],
+    h('details', {}, h('summary', {}, 'More'), h('p', {}, satellite.about), live));
 
   whileShown(live, 1000, () => {
     const state = stateOf(norad, new Date(), place);
@@ -56,6 +72,7 @@ export function openSatellite(norad: number) {
     live.replaceChildren(fact('Distance from you', `${Math.round(state.range).toLocaleString()} km`),
       fact('Height above Earth', `${Math.round(state.height).toLocaleString()} km`),
       fact('Light', state.sunlit ? 'In sunlight' : 'In Earth’s shadow'),
-      fact('Run by', satellite.owner));
+      fact('Run by', satellite.owner),
+      fact('Orbit measured', formatDay(orbitEpoch())));
   });
 }

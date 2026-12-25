@@ -1,20 +1,17 @@
-import { bestViewing } from '../astro/night';
 import { Cosmos } from '../explore/cosmos';
 import { PLACES, type Place } from '../explore/places';
 import { BEST, bestHere, whenToSee } from '../explore/when';
 import { h, icon, iconButton, type IconName } from '../lib/dom';
-import { openInSky } from '../lib/open-sky';
 import { hasPro, withPro } from '../pro/access';
 import { getState } from '../lib/store';
 import { findByName, type SkyObject } from '../sky/catalogue';
-import { directionOf } from '../sky/object';
-import { findButton } from '../ui/find';
 import { quotesFooter } from '../ui/quotes';
+import { proMark } from '../ui/pro-mark';
 import { openFinder } from './explore-finder';
 import { indianSky } from './indian-sky';
 
 const GROUPS: [Place['group'], string, IconName][] = [['planets', 'Planets', 'planet'], ['deep', 'Deep sky', 'galaxy'], ['stars', 'Constellations', 'lines']];
-const REASON = { planets: '', deep: 'Open 200 more deep-sky wonders', stars: 'Fly through all 88 constellations' };
+const FEATURE = { planets: 'inside', deep: 'deep', stars: 'stars' } as const;
 
 /** The long lists are only fetched when someone goes looking for more. */
 let more: Place[] = [];
@@ -35,22 +32,15 @@ export function exploreScreen() {
   const title = h('h1', { class: 'display' });
   const line = h('p', { class: 'explore-line' });
   const all = h('button', { type: 'button', class: 'explore-all glass', onclick: () => void findMore() });
-  const hero = h('div', { class: 'explore-hero' }, stage, all, findButton('Find it in the sky', findIt),
-    iconButton('back', 'Previous', () => void step(-1), 'explore-step is-back'), iconButton('next', 'Next', () => void step(1), 'explore-step is-next'),
-    h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, line));
-  // The row sits right under the view. The view keeps its height, so nothing below it moves from one thing to the next.
+  const hero = h('div', { class: 'explore-hero' }, stage, all,
+    iconButton('back', 'Previous', () => void step(-1), 'explore-step is-back'), iconButton('next', 'Next', () => void step(1), 'explore-step is-next'));
+  const head = h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, line);
+  // The view keeps its height, so nothing below it moves from one thing to the next.
   const el = h('main', { class: 'screen explore', 'aria-label': 'Explore' },
-    hero, groups, body, quotesFooter());
+    hero, groups, head, body, quotesFooter());
   let cosmos: Cosmos | null = null;
   let place = PLACES[0];
   let inside = false;
-
-  function findIt() {
-    const target = findByName(place.sky);
-    const { place: here } = getState();
-    if (!target) return;
-    openInSky({ target, time: place.name === 'Sun' ? null : bestViewing(new Date(), here, (at) => directionOf(target, at, here)) });
-  }
 
   const tabs = GROUPS.map(([key, label, sign]) => h('button', { type: 'button', 'data-key': key, onclick: () => show(PLACES.find((p) => p.group === key)!) }, icon(sign), label));
   groups.append(...tabs);
@@ -64,7 +54,7 @@ export function exploreScreen() {
     if (group === 'planets') return;
     const list = (await loadMore()).filter((p) => p.group === group);
     openFinder(group === 'stars' ? 'Constellations' : 'Deep sky', list, (picked, close) => {
-      if (picked.pro) withPro(REASON[group], () => { close(); go(picked); });
+      if (picked.pro) withPro(FEATURE[group], () => { close(); go(picked); });
       else { close(); go(picked); }
     });
   }
@@ -75,16 +65,14 @@ export function exploreScreen() {
       type: 'button', class: 'link', 'aria-pressed': String(inside),
       onclick: () => {
         const turn = () => { inside = !inside; cosmos?.lookInside(inside); paint(); };
-        if (place.name === 'Moon') turn(); else withPro('See inside every planet', turn);
+        if (place.name === 'Moon') turn(); else withPro('inside', turn);
       },
-    }, inside ? 'Close it up' : 'Look inside') : null;
+    }, inside ? 'Close it up' : 'Look inside', place.name === 'Moon' ? null : proMark()) : null;
     title.textContent = place.name;
     title.dataset.long = String(place.name.length > 18 ? 2 : place.name.length > 11 ? 1 : 0);
     line.textContent = place.line;
     all.hidden = place.group === 'planets';
     hero.classList.toggle('has-more', !all.hidden);
-    // The names of the layers need the room.
-    hero.classList.toggle('is-inside', inside);
     all.replaceChildren(icon('search'), place.group === 'stars' ? 'All 88' : 'See more');
     all.setAttribute('aria-label', place.group === 'stars' ? 'All 88 constellations' : 'More of the deep sky');
     const months = place.facts.find(([label]) => label === BEST)?.[1];
@@ -93,10 +81,7 @@ export function exploreScreen() {
       h('p', { class: 'explore-when' }, whenToSee(findByName(place.sky)!, new Date(), getState().place, best?.includes(' to ') ? best : undefined)),
       look,
       h('dl', { class: 'trio' }, place.facts.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, label === BEST ? best! : value)))),
-      h('details', { class: 'explore-more', open: inside }, h('summary', {}, `More about ${place.name.startsWith('The ') ? place.name.replace('The', 'the') : ['Moon', 'Sun'].includes(place.name) ? `the ${place.name}` : place.name}`), h('p', {}, place.about), h('p', { class: 'quiet' }, inside ? place.globe!.caution
-        : place.group === 'stars' ? 'ly means light years. Depth is squeezed to fit, and the farthest distances are uncertain.'
-          : place.group === 'deep' ? place.note ?? 'Drawn with particles from its known shape. It isn’t a photo.'
-            : ['Moon', 'Sun', 'Saturn'].includes(place.name) ? '' : 'One side is from spacecraft pictures. The far side is filled in to match.')),
+      h('p', { class: 'explore-about' }, place.about),
       place.group === 'stars' ? indianSky() : null].filter((c): c is HTMLElement => !!c));
   }
 
@@ -109,7 +94,7 @@ export function exploreScreen() {
   }
 
   function show(next: Place) {
-    if (next.pro) withPro(REASON[next.group], () => go(next));
+    if (next.pro) withPro(FEATURE[next.group], () => go(next));
     else go(next);
   }
 

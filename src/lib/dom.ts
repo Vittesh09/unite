@@ -23,6 +23,7 @@ export function append(el: Element, children: Child[]) {
 }
 
 const ICONS = {
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.8 5.8 0 0 0 6.5 9.3 4.65 4.65 0 0 0 7 18.5z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',

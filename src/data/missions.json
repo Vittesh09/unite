@@ -14,7 +14,7 @@
       "story": "NISAR carries one radar from NASA and one from ISRO, sharing a 12-metre dish. It maps nearly all of Earth’s land and ice every 12 days and can notice the ground moving by centimetres.",
       "facts": [["Launched", "30 July 2025 on GSLV"], ["Height", "747 km"], ["Repeats", "Every 12 days"]], "norad": 65053 },
     { "name": "Gaganyaan", "when": "Next", "state": "Preparing", "line": "India’s first crewed spaceflight",
-      "story": "Gaganyaan will carry Indian astronauts to low Earth orbit and bring them back to a splashdown at sea. Uncrewed test flights come first. See the launch list for the latest expected dates.",
+      "story": "Gaganyaan will carry Indian astronauts to low Earth orbit and bring them back to a splashdown at sea. Uncrewed test flights come first.",
       "facts": [["Rocket", "Human-rated LVM3"], ["Orbit", "About 400 km"], ["Planned crew", "Up to three"]] },
     { "name": "XPoSat", "when": "January 2024", "state": "Working", "line": "Studies black holes and neutron stars",
       "story": "XPoSat measures the direction in which X-rays vibrate, a clue to what happens close to black holes and neutron stars.",

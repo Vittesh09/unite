@@ -17,7 +17,7 @@
 .sky-top .icon, .toolbar .icon { filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.6)); }
 .sky-top .icon { width: 28px; height: 28px; }
 .sky-time { display: grid; justify-items: center; min-width: 160px; min-height: 48px; padding: 2px 12px; border-radius: 16px; line-height: 1.2; text-align: center; text-shadow: var(--shade); }
-.sky-time strong { font-size: 2rem; font-weight: 350; font-stretch: 112%; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+.sky-time strong { font-size: 2rem; font-weight: 350; font-family: var(--title); font-stretch: 112%; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
 .sky-time span { font-size: 1rem; }
 .sky-time .sky-back { margin-top: 6px; font-weight: 600; }
 
@@ -32,6 +32,19 @@
 .tool .icon { width: 27px; height: 27px; }
 
 .object-card { padding: 16px; border-radius: 28px; }
+/* Pulled up it unfolds, so its handle is as wide as a thumb and the button stays at the very bottom. */
+.object-card:has(> .card-grip) { padding-top: 0; touch-action: pan-x; }
+.card-grip { display: grid; place-items: center; width: 100%; height: 28px; margin-bottom: 2px; }
+.card-grip::before { content: ''; width: 40px; height: 5px; border-radius: 3px; background: var(--haze); opacity: 0.7; }
+.card-fold { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.card-fold::-webkit-scrollbar { display: none; }
+.card-fold > p { padding-top: 2px; }
+.card-fold > .facts { margin: 8px 0 0; padding-bottom: 20px; }
+.card-fold > .event-list { margin-top: 8px; }
+.fold-buttons { display: flex; gap: 10px; margin: 14px 0 6px; }
+.fold-buttons .button { flex: 1; }
+.is-settling { transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.3, 1); }
+.is-settling > .card-fold { transition: height 0.28s cubic-bezier(0.25, 0.8, 0.3, 1); }
 /* Words that can be tapped, as tall as a button but without its edge. */
 .plain { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 8px; border-radius: 12px; font-weight: 600; white-space: nowrap; }
 .plain .icon { width: 20px; height: 20px; }
@@ -135,7 +148,7 @@
 .walk-steps { display: flex; gap: 4px; margin-bottom: 8px; }
 .walk-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
 .walk-steps .is-done { background: var(--red-light); }
-.walk-name { font-size: 1.75rem; font-weight: 250; font-stretch: 125%; }
+.walk-name { font-size: 1.75rem; font-weight: 250; font-family: var(--title); font-stretch: 125%; }
 .is-walk .object-where { margin: 6px 0 12px; }
 .walk-note { max-height: 9.2em; margin: 0 2px 14px; overflow-y: auto; }
 .aloud[aria-pressed='true'] { background: var(--moonlight); color: #10131d; }

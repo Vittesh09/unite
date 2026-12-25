@@ -75,9 +75,9 @@ export function openIsro() {
     const now = new Date();
     const up = isro.map((s) => ({ s, alt: stateOf(s.norad, now, place)?.alt ?? -90 })).filter((x) => x.alt > 0).sort((a, b) => b.alt - a.alt);
     above.replaceChildren(
-      h('p', { class: 'summary' }, `${up.length} of the ${isro.length} followed here ${up.length === 1 ? 'is' : 'are'} above your horizon.`),
+      h('p', { class: 'summary' }, up.length ? `${up.length} Indian satellite${up.length === 1 ? ' is' : 's are'} above you now` : 'None above you right now'),
       h('ul', { class: 'event-list' }, up.slice(0, 3).map(({ s }) => satelliteLine(s))),
-      h('button', { type: 'button', class: 'button', onclick: () => openPanel('ISRO satellites', h('ul', { class: 'event-list' }, isro.map(satelliteLine)), h('p', { class: 'quiet' }, 'A selection of working and well-known satellites, not every one India has launched. Orbits from CelesTrak.')) }, 'All satellites'));
+      h('button', { type: 'button', class: 'button', onclick: () => openPanel('ISRO satellites', h('ul', { class: 'event-list' }, isro.map(satelliteLine))) }, 'All satellites'));
   }
 
   openPanel('ISRO',
@@ -87,7 +87,6 @@ export function openIsro() {
     h('section', {}, h('h2', {}, 'Missions'), rail('ISRO missions', data.missions.map((m) => railItem(null, m.name, m.state, () => openMission(m), 'is-wide')))),
     h('section', {}, h('h2', {}, 'Rockets, side by side'), rockets()),
     newsSection('News', loadNews, 'india', 'https://www.isro.gov.in/', 'ISRO’s website'),
-    h('section', {}, h('h2', {}, 'The journey'), rail('ISRO’s journey', data.milestones.map(([year, line]) => h('div', { class: 'spot' }, h('b', {}, year), h('span', {}, line))))),
-    h('p', { class: 'quiet' }, 'Unite is an independent app and isn’t connected with ISRO.'));
+    h('section', {}, h('h2', {}, 'The journey'), rail('ISRO’s journey', data.milestones.map(([year, line]) => h('div', { class: 'spot' }, h('b', {}, year), h('span', {}, line))))));
   whileShown(above, 15_000, fillAbove);
 }

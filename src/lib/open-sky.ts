@@ -8,7 +8,3 @@ export const setSkyOpener = (open: typeof sky) => { sky = open; };
 export const openInSky = (options: SkyOptions) => sky(options);
 export const setExploreOpener = (open: typeof explore) => { explore = open; };
 export const openInExplore = (name: string) => explore(name);
-
-let startWelcome = () => {};
-export const setWelcomeOpener = (open: () => void) => { startWelcome = open; };
-export const openWelcome = () => startWelcome();

@@ -4,6 +4,7 @@ import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
 import { DAY_MS } from '../astro/ephemeris';
 import { homeZone } from '../lib/home';
 import { getState, update } from '../lib/store';
+import type { Feature } from './features';
 
 /**
  * How buying works in this build, set by VITE_STORE when it is made.
@@ -42,14 +43,14 @@ export async function enterCode(code: string, hash = REVIEW_HASH): Promise<boole
   return true;
 }
 
-let openPlans: (reason?: string, then?: () => void) => void = () => {};
+let openPlans: (wanted?: Feature, then?: () => void) => void = () => {};
 export const setPlansOpener = (open: typeof openPlans) => { openPlans = open; };
-export const showPlans = (reason?: string) => openPlans(reason);
+export const showPlans = () => openPlans();
 
 /** Runs `then` for people with Pro. Everyone else sees the plans, and carries on to `then` once they have it. */
-export function withPro(reason: string, then: () => void) {
+export function withPro(wanted: Feature, then: () => void) {
   if (hasPro()) then();
-  else openPlans(reason, then);
+  else openPlans(wanted, then);
 }
 
 /** Only Google reports a state, and 1 means the payment went through. */
@@ -71,6 +72,10 @@ export async function storePrices(): Promise<Map<string, string>> {
 
 /** What the store asks for it. Until that is known, the rupee price, but only for someone in India. */
 export const priceOf = (found: Map<string, string>, item: { id: string; price: string }) => found.get(item.id) ?? (STORE === 'practice' || homeZone === 'Asia/Kolkata' ? item.price : '');
+
+/** For trying both sides in a test build. The builds for the stores never have it. */
+export const canSwitchPro = STORE === 'practice';
+export const switchPro = (on: boolean) => update({ pro: on, passUntil: 0, adUntil: 0, reviewUntil: 0 });
 
 export type Bought = 'paid' | 'waiting' | 'cancelled' | 'failed';
 

@@ -6,6 +6,9 @@ import { getJson, loadLive } from '../lib/live';
 const RELAY = import.meta.env.VITE_FORECAST as string | undefined;
 export const FORECASTER = RELAY ? 'MET Norway' : 'Open-Meteo';
 
+/** What leaves the phone, said wherever it can be turned on. */
+export const FORECAST_SENDS = `Sends your area, to about 10 km, ${RELAY ? 'through our relay to' : 'to'} ${FORECASTER}`;
+
 export interface Clouds { hours: number[]; cover: (number | null)[] }
 
 /** One decimal is about 10 km: enough for weather, and no more of someone's place than is needed. */

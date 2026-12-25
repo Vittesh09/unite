@@ -4,7 +4,6 @@
  */
 import { SITE } from '../lib/site';
 import { getState, update } from '../lib/store';
-import { STORE } from './access';
 import type { Size } from './order-code';
 
 export { posterCode, readCode, rupees, SIZES, sizeOf, type Size } from './order-code';
@@ -14,9 +13,9 @@ export const FRAME_RATIO = Math.SQRT2;
 /** Someone went to the order page. The app is not told whether they paid, so it must never say that they did. */
 export interface Frame { moment: string; title: string; size: Size; price: number; opened: number; code: string }
 
-/** Set VITE_ORDERS=open only once the order server is live. Otherwise only a practice build offers frames. */
+/** Set VITE_ORDERS=open only once the order server is live. Until then nothing in Unite mentions frames. */
 const OPEN = import.meta.env.VITE_ORDERS === 'open';
-export const canFrame = () => OPEN || STORE === 'practice';
+export const canFrame = () => OPEN;
 
 /** The poster sits after the #, the part of an address that browsers keep to themselves. */
 export const pageFor = (size: Size, code: string, open = OPEN) => (open ? `${SITE}/order?size=${size}#${code}` : null);

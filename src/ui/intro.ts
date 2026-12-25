@@ -6,8 +6,7 @@
 import { h } from '../lib/dom';
 import { moonDrawn } from '../lib/opened';
 import { getState } from '../lib/store';
-import { STORE } from '../pro/access';
-import { player, type Run } from './opening-player';
+import { player } from './opening-player';
 import { ease, FULL, out, SHORT, type View } from './opening-scene';
 
 const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
@@ -24,12 +23,6 @@ function look(): View {
       : { x: 0, y: height * 0.15, radius: width * 0.4, angle: 0 },
   };
 }
-
-/** For test versions: how the last opening went on this phone. */
-export const lastRun = () => (STORE === 'practice' ? localStorage.getItem('unite.opening') : null);
-const note = ({ frames, late, worst, usual, cost, ratio }: Run) => {
-  if (STORE === 'practice') localStorage.setItem('unite.opening', `${frames} frames, ${late} late, longest ${Math.round(worst)} ms, usual ${usual.toFixed(1)} ms, drawing ${cost.toFixed(1)} ms at ${ratio.toFixed(2)}`);
-};
 
 /** Plays at every fresh start, in full on the first visit. A tap skips it. Resolves once the app is in view. */
 export async function playIntro(full: boolean): Promise<void> {
@@ -81,8 +74,7 @@ export async function playIntro(full: boolean): Promise<void> {
     await Promise.race([Promise.all(playing.map((animation) => animation.ready)).catch(() => {}), wait(1500)]);
     // One that hangs, or never gets going, gives way to the app.
     const stuck = wait(1000).then(() => (film!.shown() < 3 ? null : wait(AT.end * 1000 - 600).then(() => null)));
-    const run = await Promise.race([film.go(), stuck]);
-    if (run) note(run);
+    await Promise.race([film.go(), stuck]);
   }
 
   await Promise.race([perform().catch(() => { /* The app simply opens without it. */ }), skipped]);

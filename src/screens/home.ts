@@ -7,7 +7,7 @@ import { h, icon, iconButton } from '../lib/dom';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { opened } from '../lib/opened';
 import { getState, placeLabel, subscribe } from '../lib/store';
-import { hasPro, withPro } from '../pro/access';
+import { withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
@@ -19,11 +19,15 @@ import { drawMoon } from '../ui/moon-disc';
 import { moonTime } from '../ui/moon-time';
 import { openPanel } from '../ui/panel';
 import { quotesFooter } from '../ui/quotes';
+import { bortleTag } from '../ui/heat';
+import { offerClouds } from '../ui/cloud-tray';
 import { rail, railItem, sectionHead } from '../ui/rail';
+import { proMark } from '../ui/pro-mark';
 import { openAlerts } from './alerts';
-import { bortleAt, loadDarkness } from '../pro/darkness';
+import { bortleAt } from '../pro/darkness';
+import { byScore, darkSpots, loadSpots } from '../pro/spots';
 import { darkEntry } from './dark-entry';
-import { DARKER, darkSpots, openDarkPlaces } from './dark-places';
+import { openDarkPlaces } from './dark-places';
 import { openEclipse } from './eclipse';
 import { eventArt } from './events';
 import { openNakshatras } from './indian-sky';
@@ -55,6 +59,7 @@ export function homeScreen(actions: HomeActions) {
   const stage = h('div', { class: 'moon-stage' });
   const line = h('h1', {});
   const where = h('p', { class: 'hero-where' });
+  const cloudy = h('div', { class: 'hero-cloud' });
   // These rows stay in place while the night changes, so they keep where they were scrolled to.
   const nights = rail('Choose a night', [], 'nights');
   const nightsHead = h('div');
@@ -69,7 +74,7 @@ export function homeScreen(actions: HomeActions) {
   const chosen = h('h2');
   const moments = momentsSection();
   const el = h('main', { class: 'screen tonight', 'aria-label': 'Home' }, top, stage,
-    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where),
+    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where, cloudy),
     moments.el, up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), bortle, coming, quotesFooter());
 
   /** When, how dark and where: everything about a night and the ones around it. */
@@ -79,15 +84,17 @@ export function homeScreen(actions: HomeActions) {
       h('section', {}, chosen, facts),
       h('section', {}, h('h2', {}, 'The Moon ahead'), phases),
       darker,
-      h('button', { type: 'button', class: 'button button-wide', onclick: () => withPro('Catch the space station overhead', openPasses) }, 'Space station passes')));
+      h('button', { type: 'button', class: 'button button-wide', onclick: () => withPro('passes', openPasses) }, 'Space station passes', proMark())));
 
-  const showDarker = () => openDarkPlaces();
+  const showDarker = () => void openDarkPlaces();
 
   let now = new Date();
   let days = 0;
   let plan: NightPlan;
   let moonPath: ReturnType<typeof bodyPassage>;
   let clouds: Clouds | null = null;
+  /** Asked for, and it didn't come. */
+  let cloudless = false;
   let week: Outlook[] = [];
   let later = 0;
   let turn = 0;
@@ -113,13 +120,14 @@ export function homeScreen(actions: HomeActions) {
   /** One answer to "should I go out?", in two words and a time. The numbers behind it are in the plan. */
   function renderAnswer() {
     const night = (week[days] as Outlook | undefined) ?? outlook(scoreNight(now, days, getState().place), clouds);
-    const cloudy = night.cloud != null && night.cloud > 0.7;
+    const covered = night.cloud != null && night.cloud > 0.7;
     const said = tonightLine(now, days, getState().place, formatTime);
     // Right now has its weekday. The evening ahead is Tonight, and any other night has its date.
     const day = said.live || (!days && !said.time) ? longDay.format(now) : days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : 'Tonight';
     date.textContent = said.time ? `${day}, ${formatTime(said.time)}` : day;
-    line.textContent = cloudy ? 'Clouds are in the way' : said.title;
-    where.textContent = cloudy ? '' : said.where;
+    line.textContent = covered ? 'Clouds are in the way' : said.title;
+    where.textContent = covered ? '' : said.where;
+    renderCloud(night.cloud);
     const { rise, set } = moonPath;
     chosen.textContent = label(days);
     const { name, lit } = plan.moon;
@@ -136,10 +144,19 @@ export function homeScreen(actions: HomeActions) {
     nights.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === days)));
   }
 
+  /** How much of the chosen night is under cloud, or the button that brings the forecast. */
+  function renderCloud(cover: number | null) {
+    const button = (text: string, onclick: () => void) => h('button', { type: 'button', class: 'button button-line', onclick }, icon('cloud'), text);
+    const now = !getState().clouds ? button('Add clouds', offerClouds)
+      : cloudless ? button('Try clouds again', () => void fillClouds())
+        : cover == null ? null : h('p', {}, icon('cloud'), `${Math.round(cover * 100)}% cloud`);
+    if (cloudy.textContent !== (now?.textContent ?? '')) cloudy.replaceChildren(...(now ? [now] : []));
+  }
+
   function renderNights() {
     const { place, clouds: wanted } = getState();
     week = outlooks(now, place, clouds);
-    nightsHead.replaceChildren(sectionHead('Two weeks ahead', wanted ? undefined : 'Add clouds', () => openSettings('clouds')));
+    nightsHead.replaceChildren(sectionHead('Two weeks ahead', wanted ? undefined : 'Add clouds', offerClouds));
     renderBest();
     nights.replaceChildren(...week.map((n, i) => {
       const at = new Date(now.getTime() + i * DAY_MS);
@@ -183,8 +200,8 @@ export function homeScreen(actions: HomeActions) {
     const items = plan.tracks.slice(1).map(planetItem);
     if (pass) {
       items.push(railItem(h('span', { class: 'rail-glyph' }, icon('satellites')), 'Space station',
-        hasPro() ? [sentence(compassPoint(pass.from.az)), h('br'), formatTime(pass.start)] : 'Passes over',
-        () => withPro('Catch the space station overhead', () => actions.openSky({ time: pass.start, target: satelliteById(ISS).name }))));
+        [sentence(compassPoint(pass.from.az)), h('br'), formatTime(pass.start)],
+        () => actions.openSky({ time: pass.start, target: satelliteById(ISS).name })));
     }
     up.replaceChildren(sectionHead(days ? 'Up that night' : 'Up tonight'),
       items.length ? rail('What is up', items) : h('p', { class: 'quiet' }, 'No bright planets this night'));
@@ -218,20 +235,20 @@ export function homeScreen(actions: HomeActions) {
 
   function renderBortle() {
     // The plan has the score too, and may have been filled in first.
-    void loadDarkness().then(() => {
-      const entry = darkEntry(showDarker);
+    void loadSpots().then(() => {
+      const entry = darkEntry();
       bortle.replaceChildren(...(entry ? [sectionHead('How dark is your sky?'), entry] : []));
       renderAnswer();
     }).catch(() => bortle.replaceChildren());
   }
 
   function renderDarker() {
-    darker.replaceChildren(sectionHead('Darker skies', 'See all', showDarker),
-      rail('Dark places nearby', darkSpots(getState().place).slice(0, 6).map((p, i) => {
-        const [name, region] = p.name.split(', ');
-        return h('button', { type: 'button', class: 'spot', onclick: () => { if (i) withPro(DARKER, () => openDarkPlaces(p.name)); else openDarkPlaces(); } },
-          h('b', {}, Math.round(p.km).toLocaleString(), h('small', {}, 'km')), h('strong', {}, name), h('span', {}, region ?? ''), i && !hasPro() ? h('span', { class: 'alert-pro' }, 'Pro') : null);
-      })));
+    void loadSpots().then(() => {
+      const spots = byScore(darkSpots(getState().place, 6));
+      darker.replaceChildren(...(spots.length ? [sectionHead('Darker skies', 'See all', showDarker),
+        rail('Dark places nearby', spots.map((p) => h('button', { type: 'button', class: 'spot', onclick: () => openDarkPlaces(p.name) },
+          h('b', {}, Math.round(p.km).toLocaleString(), h('small', {}, 'km')), h('strong', {}, p.name), h('span', {}, p.region), bortleTag(p.bortle))))] : []));
+    }).catch(() => darker.replaceChildren());
   }
 
   function renderNight() {
@@ -247,6 +264,7 @@ export function homeScreen(actions: HomeActions) {
     const live = wanted ? await loadClouds(place) : null;
     if (getState().place !== place) return;
     clouds = live?.data ?? null;
+    cloudless = !!wanted && !clouds;
     renderNights();
     renderAnswer();
   }
@@ -271,7 +289,7 @@ export function homeScreen(actions: HomeActions) {
   }
 
   subscribe((_, changed) => {
-    if (changed.has('place')) { clouds = null; reset(); moments.draw(); return; }
+    if (changed.has('place')) { clouds = null; cloudless = false; reset(); moments.draw(); return; }
     if (changed.has('clouds')) void fillClouds();
     if (changed.has('alerts') || changed.has('bells')) renderComing();
     if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); renderDarker(); }

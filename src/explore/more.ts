@@ -40,10 +40,9 @@ function fromFigure({ name, line, about, joins, stars }: Figure): Place {
 const MEMBERS: Record<string, number> = { 'x:pair': 2, 'x:four': 4, 'x:hanger': 10 };
 function fromDeep([sky, name, shape, ly, see, line, ratio, size]: DeepRow, i: number): Place {
   const type = findByName(sky)!.type;
-  const { cloud, pitch, turns, own } = deepShape(shape, ratio, 1000 + i * 17);
+  const { cloud, pitch, turns } = deepShape(shape, ratio, 1000 + i * 17);
   return {
     name, sky, group: 'deep', line, about: KIND[type], pro: true, cloud, pitch, turns, see,
-    note: own ? 'Drawn with particles from its known shape. It isn’t a photo.' : 'Drawn from its kind, tilt and size. It isn’t a photo.',
     facts: ly ? [['Away', `${lightYears(ly)} light years`], ['Across', `About ${lightYears(Math.max(1, two(ly * size / 3437.75)))} light year${two(ly * size / 3437.75) > 1 ? 's' : ''}`], ['See it with', SEE[see]]]
       : [['Stars', String(MEMBERS[shape])], ['Together', 'Only by chance'], ['See it with', SEE[see]]],
   };
