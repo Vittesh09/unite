@@ -1,5 +1,5 @@
 import { App } from '@capacitor/app';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import '@fontsource-variable/anek-latin/standard.css';
 import '@fontsource-variable/anek-devanagari/standard.css';
 import './styles/inter.css';
@@ -16,6 +16,7 @@ import { setOpened } from './lib/opened';
 import { h, icon, type IconName } from './lib/dom';
 import { setExploreOpener, setSkyOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
+import { startWidgets } from './lib/widgets';
 import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
 import { openPlans } from './screens/plans';
@@ -49,6 +50,7 @@ const home = homeScreen({
   openSky: ({ time, target }) => openSky({ time, target: target ? findByName(target) : null }),
   openEvent: (event) => openEvent(event, eventActions),
   showEvents: () => openEvents(eventActions),
+  showNews: () => show('news'),
 });
 const explore = exploreScreen();
 const news = newsScreen();
@@ -60,15 +62,28 @@ setGivenListener((id) => {
 });
 setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name); });
 
+/** Plays an icon's short movement, from the start each time. */
+function play(sign: SVGSVGElement) {
+  sign.classList.remove('is-moving');
+  void sign.getBoundingClientRect();
+  sign.classList.add('is-moving');
+}
+const walkIcon = icon('sky');
+
 const tabBar = h('div', { class: 'tab-bar clear-glass' }, h('i', { class: 'tab-mark' }), TABS.map(([tab, label, name]) =>
   h('button', { type: 'button', 'data-tab': tab, onclick: () => show(tab) }, icon(name), h('span', {}, label))));
 const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, tabBar,
-  h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'home' ? home.skyTime() : undefined }) }, icon('sky')));
+  h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'home' ? home.skyTime() : undefined }) }, walkIcon));
 // With very large text the words may not fit side by side. The icons then stand alone, and screen readers still say the names.
 const fitTabs = () => {
   tabBar.classList.remove('is-tight');
   tabBar.classList.toggle('is-tight', tabBar.scrollWidth > tabBar.clientWidth || [...tabBar.querySelectorAll('span')].some((s) => s.scrollWidth > s.parentElement!.clientWidth));
 };
+// As the finger lands, so it is under way before the page changes.
+dock.addEventListener('pointerdown', (e) => {
+  const sign = (e.target as Element).closest('button')?.querySelector<SVGSVGElement>('.icon');
+  if (sign) play(sign);
+});
 new ResizeObserver(fitTabs).observe(dock);
 void document.fonts?.ready.then(fitTabs);
 
@@ -76,7 +91,8 @@ const pages = { home: home.el, explore: explore.el, news: news.el, sky: sky.el }
 const { bring, go } = pager([home.el, explore.el, news.el], sky.el);
 
 function show(tab: Tab, options?: SkyOptions) {
-  if (current === 'sky' && tab !== 'sky') sky.leave();
+  // Astro Walk covers its own button as it opens, so that icon moves again on the way back.
+  if (current === 'sky' && tab !== 'sky') { sky.leave(); play(walkIcon); }
   if (current === 'explore') explore.leave();
   if (current === 'news') news.leave();
   releaseTab();
@@ -177,5 +193,5 @@ void playIntro(firstVisit).then(() => {
 
 if (Capacitor.getPlatform() === 'android') {
   void App.addListener('backButton', () => { if (!goBack()) void App.exitApp(); });
-  registerPlugin<{ refresh(): Promise<void> }>('MoonWidget').refresh().catch(() => {});
+  startWidgets();
 }

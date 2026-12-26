@@ -3,13 +3,14 @@ import { leaves, outLink } from '../lib/browser';
 import { h, icon } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import type { Live } from '../lib/live';
-import { allNews, brief, indiaNews, loadNasaNews, spacexNews, type Article } from '../space/news';
+import { allNews, brief, indiaNews, loadNasaNews, olderNews, spacexNews, type Article } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
 import { openPanel } from '../ui/panel';
 
-const FILTERS = { all: 'All', india: 'India', nasa: 'NASA', spacex: 'SpaceX' };
-export type Filter = keyof typeof FILTERS;
-const LOAD: Record<Filter, () => Promise<Live<Article[]> | null>> = { all: allNews, india: indiaNews, nasa: loadNasaNews, spacex: spacexNews };
+/** Everything, or only one agency's when opened from its own page. */
+const TITLE = { all: 'News', india: 'News from India', nasa: 'NASA news', spacex: 'SpaceX news' };
+export type Filter = keyof typeof TITLE;
+const LOAD: Record<Filter, () => Promise<Live<Article[]> & { next?: string | null } | null>> = { all: allNews, india: indiaNews, nasa: loadNasaNews, spacex: spacexNews };
 
 function card(a: Article, first: boolean) {
   const words = brief(a.summary);
@@ -42,7 +43,38 @@ export function openNews(filter: Filter = 'all', from?: string) {
   let slots: HTMLElement[] = [];
   let stories: Article[] = [];
   let at = -1;
-  let asked = 0;
+  let older: string | null = null;
+  let fetching = false;
+  let missed = false;
+  const slotFor = (a: Article, i: number) => h('article', { class: 'news-slot', 'aria-label': a.title, 'aria-posinset': i + 1, 'aria-setsize': -1 });
+  const end = h('div', { class: 'news-slot news-end' });
+  function paintEnd() {
+    if (older) {
+      end.replaceChildren(...(missed ? [h('h2', {}, 'No connection'), h('button', { type: 'button', class: 'button button-line', onclick: () => { missed = false; paintEnd(); void more(); } }, 'Try again')]
+        : [h('p', { class: 'quiet', role: 'status' }, 'Loading news…')]));
+    } else {
+      end.replaceChildren(h('h2', {}, stories.length ? 'You’re all caught up' : 'No stories yet'),
+        h('button', { type: 'button', class: 'button button-line', onclick: () => { if (stories.length) { go(0); feed.focus({ preventScroll: true }); } else void show(); } }, stories.length ? 'Back to the top' : 'Try again'));
+    }
+  }
+  /** Older stories join at the end, well before it comes into view. */
+  async function more() {
+    if (fetching || missed || !older) return;
+    fetching = true;
+    try {
+      const got = await olderNews(older);
+      older = got.next;
+      const have = new Set(stories.flatMap((a) => [a.url, a.title]));
+      const fresh = got.stories.filter((a) => !have.has(a.url) && !have.has(a.title));
+      const added = fresh.map((a, i) => slotFor(a, stories.length + i));
+      stories.push(...fresh);
+      slots.splice(-1, 0, ...added);
+      end.before(...added);
+    } catch { missed = true; }
+    fetching = false;
+    paintEnd();
+    draw(true);
+  }
 
   /** Fills the story in view and one each side. The others keep their place, empty. */
   function draw(again = false) {
@@ -57,6 +89,7 @@ export function openNews(filter: Filter = 'all', from?: string) {
       else if (!near) slot.replaceChildren();
       if (near) fit(slot, stories[i]);
     });
+    if (at >= stories.length - 6) void more();
   }
   const go = (to: number) => slots[Math.max(0, Math.min(slots.length - 1, to))]?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
@@ -79,33 +112,27 @@ export function openNews(filter: Filter = 'all', from?: string) {
     go(at + step);
   });
 
-  async function show(next: Filter) {
-    const mine = ++asked;
-    filter = next;
-    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === filter)));
+  async function show() {
     offline.hidden = true;
     slots = [];
     feed.replaceChildren(h('p', { class: 'news-wait quiet', role: 'status' }, 'Loading news…'));
     const live = await LOAD[filter]();
-    if (mine !== asked) return;
-    const again = () => h('button', { type: 'button', class: 'button button-line', onclick: () => void show(filter) }, 'Try again');
+    const again = () => h('button', { type: 'button', class: 'button button-line', onclick: () => void show() }, 'Try again');
     if (!live) { feed.replaceChildren(h('div', { class: 'news-wait' }, h('h2', {}, 'No connection'), again())); return; }
     offline.replaceChildren(h('span', {}, 'Saved stories'), again());
     offline.hidden = live.fresh;
-    stories = live.data;
+    stories = [...live.data];
+    older = live.next ?? null;
+    missed = false;
     at = -1;
-    slots = stories.map((a, i) => h('article', { class: 'news-slot', 'aria-label': a.title, 'aria-posinset': i + 1, 'aria-setsize': stories.length }));
-    slots.push(h('div', { class: 'news-slot news-end' }, h('h2', {}, stories.length ? 'You’re all caught up' : 'No stories yet'),
-      stories.length ? h('button', { type: 'button', class: 'button button-line', onclick: () => { go(0); feed.focus({ preventScroll: true }); } }, 'Back to the top') : again()));
+    slots = [...stories.map(slotFor), end];
+    paintEnd();
     feed.replaceChildren(...slots);
     feed.scrollTop = Math.max(0, stories.findIndex((a) => a.url === from)) * feed.clientHeight;
     from = undefined;
     draw();
   }
 
-  const tabs = h('div', { class: 'news-tabs', role: 'group', 'aria-label': 'Which news' },
-    Object.entries(FILTERS).map(([key, label]) => h('button', { type: 'button', 'data-key': key, onclick: () => void show(key as Filter) }, label)));
-  openPanel('News', h('div', { class: 'news' }, tabs, offline, feed));
-  void show(filter);
+  openPanel(TITLE[filter], h('div', { class: 'news' }, offline, feed));
+  void show();
 }
-

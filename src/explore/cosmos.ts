@@ -300,7 +300,7 @@ export class Cosmos {
       ink.arc(s.x, s.y, size * 3.2, 0, 7);
       ink.fill();
       if (!s.named) continue;
-      ink.font = `500 15px ${FONT}`;
+      ink.font = `500 14px ${FONT}`;
       const w = Math.max(ink.measureText(s.name).width, 60);
       // Names near the right edge go on the other side.
       const x = s.x + size + 7 + w > this.el.clientWidth - 8 ? s.x - size - 7 - w : s.x + size + 7;
@@ -350,7 +350,7 @@ export class Cosmos {
       ink.arc(at.x, at.y, 3.2, 0, 7);
       ink.fill();
       ink.fillText(layer.name, edge, y);
-      ink.font = `400 15px ${FONT}`;
+      ink.font = `400 14px ${FONT}`;
       ink.fillStyle = '#a9afc0';
       ink.fillText(layer.note, edge, y + 18);
     });
