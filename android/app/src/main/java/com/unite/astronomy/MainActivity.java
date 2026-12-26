@@ -3,6 +3,7 @@ package com.unite.astronomy;
 import android.os.Bundle;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.unite.astronomy.widget.UniteWidget;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -12,6 +13,6 @@ public class MainActivity extends BridgeActivity {
         // Theme.SplashScreen stays forever unless installSplashScreen runs.
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
-        MoonPhaseWidgetProvider.refreshAll(this);
+        UniteWidget.refreshAll(this);
     }
 }

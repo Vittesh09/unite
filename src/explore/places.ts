@@ -13,6 +13,7 @@ export interface Place {
   group: 'planets' | 'deep' | 'stars';
   line: string;
   about: string;
+  /** What never changes. `factsOf` adds the rest. */
   facts: [string, string][];
   cloud: () => Cloud;
   globe?: Globe;
@@ -35,7 +36,7 @@ const CORE: Color = [1, 0.62, 0.2];
 export const PLACES: Place[] = [
   { name: 'Moon', sky: 'Moon', group: 'planets', line: 'The only other world people have walked on', cloud: () => planet([0.8, 0.8, 0.82], 1),
     about: 'It formed about 4.5 billion years ago, most likely from the wreck of a giant collision with the young Earth. It still moves about 3.8 cm farther away each year.',
-    facts: [['Across', '3,474 km'], ['Away', '384,400 km'], ['One day', '29.5 days']],
+    facts: [['One trip round Earth', '27.3 days'], ['Across', '3,474 km'], ['Age', '4.5 billion years']],
     globe: { kind: 2, cell: [0, 0], radius: 1, tilt: 2, air: [0, 0, 0], layers: [
       { name: 'Crust', note: 'About 40 km thick', to: 1, color: ROCK }, { name: 'Mantle', note: 'Solid rock', to: 0.972, color: [0.24, 0.17, 0.14] },
       { name: 'Part-melted rock', note: 'About 480 km out', to: 0.29, color: MANTLE }, { name: 'Iron core', note: 'About 1,400 °C', to: 0.19, color: MELT }] } },
@@ -47,39 +48,39 @@ export const PLACES: Place[] = [
       { name: 'Core', note: '15 million °C', to: 0.25, color: [1, 0.86, 0.5] }] } },
   { name: 'Mercury', sky: 'Mercury', group: 'planets', line: 'The smallest planet, with a giant heart', cloud: () => planet([0.75, 0.66, 0.55], 0.84),
     about: 'By day it is hot enough to melt lead, and by night it drops to −180 °C. Its iron core fills most of the planet.',
-    facts: [['Across', '4,879 km'], ['One year', '88 days'], ['Moons', 'None']],
+    facts: [['Length of year', '88 days'], ['Age', '4.5 billion years']],
     globe: { kind: 0, cell: [0, 0], radius: 0.84, tilt: 0, air: [0, 0, 0], layers: [
       { name: 'Crust', note: 'About 35 km thick', to: 1, color: ROCK }, { name: 'Mantle', note: 'A thin shell of rock', to: 0.98, color: MANTLE },
       { name: 'Liquid iron', note: 'Makes its magnetic field', to: 0.83, color: MELT }, { name: 'Solid core', note: 'About half its width', to: 0.42, color: CORE }] } },
   { name: 'Venus', sky: 'Venus', group: 'planets', line: 'The brightest planet, and the hottest', cloud: () => planet([1, 0.72, 0.35], 0.95),
     about: 'Under thick acid clouds the ground stays near 465 °C day and night. In the sky it is brilliant white.',
-    facts: [['Across', '12,104 km'], ['One day', '243 days'], ['Surface', '465 °C']],
+    facts: [['Length of year', '225 days'], ['Age', '4.5 billion years']],
     globe: { kind: 0, cell: [1, 0], radius: 0.95, tilt: 3, air: [0.7, 0.48, 0.22], layers: [
       { name: 'Crust', note: 'Volcanic rock', to: 1, color: ROCK }, { name: 'Mantle', note: 'Slowly churning rock', to: 0.99, color: MANTLE }, { name: 'Iron core', note: 'Probably still liquid', to: 0.52, color: MELT }] } },
   { name: 'Mars', sky: 'Mars', group: 'planets', line: 'A cold desert that once had rivers', cloud: () => planet([1, 0.42, 0.22], 0.9),
     about: 'The volcano Olympus Mons is more than twice as high as Everest. India reached Mars orbit on its first try in 2014.',
-    facts: [['Across', '6,779 km'], ['One day', '24 h 37 min'], ['Moons', '2']],
+    facts: [['Length of year', '687 days'], ['Age', '4.5 billion years']],
     globe: { kind: 0, cell: [2, 0], radius: 0.9, tilt: 25, air: [0.5, 0.26, 0.17], layers: [
       { name: 'Crust', note: 'About 50 km thick', to: 1, color: [0.42, 0.22, 0.15] }, { name: 'Mantle', note: 'Solid rock', to: 0.985, color: MANTLE },
       { name: 'Liquid core', note: 'Iron with lighter elements', to: 0.5, color: MELT }, { name: 'Solid centre', note: 'Reported in 2025', to: 0.18, color: CORE }] } },
   { name: 'Jupiter', sky: 'Jupiter', group: 'planets', line: 'More massive than all the others together', cloud: () => planet([0.95, 0.76, 0.55], 1.02),
     about: 'The Great Red Spot is a storm wider than Earth. Binoculars show four of its moons as tiny stars in a row.',
-    facts: [['Across', '139,820 km'], ['One day', '9 h 56 min'], ['Year', '11.9 years']],
+    facts: [['Length of year', '11.9 years'], ['Age', '4.5 billion years']],
     globe: { kind: 1, cell: [3, 0], radius: 1.02, tilt: 3, turn: 0.2, air: [0.36, 0.28, 0.2], layers: [
       { name: 'Hydrogen gas', note: 'Thickens into liquid', to: 1, color: [0.55, 0.4, 0.28] }, { name: 'Metallic hydrogen', note: 'Conducts electricity', to: 0.82, color: [0.36, 0.34, 0.5] }, { name: 'Fuzzy core', note: 'About 20,000 °C', to: 0.42, color: MELT }] } },
   { name: 'Saturn', sky: 'Saturn', group: 'planets', line: 'Rings of ice, thinner than a house is tall', cloud: () => planet([0.95, 0.82, 0.58], 0.6), pitch: 14,
     about: 'The rings are mostly water ice, from grains to house-sized lumps. They stretch about 280,000 km across, yet in most places they are only about ten metres thick.',
-    facts: [['Across', '116,460 km'], ['One day', '10 h 33 min'], ['Year', '29.4 years']],
+    facts: [['Length of year', '29.4 years'], ['Age', '4.5 billion years']],
     globe: { kind: 4, cell: [0, 0], radius: 0.6, tilt: 20, air: [0.3, 0.25, 0.16], layers: [
       { name: 'Hydrogen gas', note: 'Thickens into liquid', to: 1, color: [0.55, 0.45, 0.3] }, { name: 'Metallic hydrogen', note: 'With raining helium', to: 0.78, color: [0.36, 0.34, 0.48] }, { name: 'Spread-out core', note: 'Ice, rock and gas mixed', to: 0.58, color: MELT }] } },
   { name: 'Uranus', sky: 'Uranus', group: 'planets', line: 'The planet that rolls on its side', cloud: () => planet([0.6, 0.92, 0.95], 0.94),
     about: 'It leans over by 98°, so each pole gets about 42 years of daylight and then 42 of night. Only one spacecraft has ever visited, Voyager 2 in 1986.',
-    facts: [['Across', '50,724 km'], ['Year', '84 years'], ['Lean', '98°']],
+    facts: [['Length of year', '84 years'], ['Age', '4.5 billion years']],
     globe: { kind: 5, cell: [1, 1], radius: 0.94, tilt: 82, air: [0.45, 0.85, 0.9], layers: [
       { name: 'Hydrogen and helium', note: 'With a little methane', to: 1, color: [0.22, 0.42, 0.46] }, { name: 'Hot “ices”', note: 'Water, ammonia, methane', to: 0.8, color: [0.12, 0.28, 0.42] }, { name: 'Rocky core', note: 'About 5,000 °C', to: 0.24, color: MELT }] } },
   { name: 'Neptune', sky: 'Neptune', group: 'planets', line: 'Found with maths before a telescope', cloud: () => planet([0.3, 0.48, 1], 0.94),
     about: 'Its winds pass 2,000 km/h, the fastest known on any planet here.',
-    facts: [['Across', '49,244 km'], ['Year', '165 years'], ['Found', '1846']],
+    facts: [['Length of year', '165 years'], ['Age', '4.5 billion years']],
     globe: { kind: 5, cell: [2, 1], radius: 0.94, tilt: 28, air: [0.25, 0.42, 1], layers: [
       { name: 'Hydrogen and helium', note: 'With a little methane', to: 1, color: [0.14, 0.24, 0.5] }, { name: 'Hot “ices”', note: 'Water, ammonia, methane', to: 0.83, color: [0.1, 0.17, 0.4] }, { name: 'Rocky core', note: 'About 5,000 °C', to: 0.28, color: MELT }] } },
 

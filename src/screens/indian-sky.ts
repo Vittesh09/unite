@@ -1,11 +1,12 @@
 /** The Indian sky: the Moon's 27 nakshatras on a dial that turns, and the stories told over the real stars. */
 import texts from '../data/sky-stories.json';
-import { DAY_MS, moonInfo } from '../astro/ephemeris';
+import { constellationAt, DAY_MS, moonInfo } from '../astro/ephemeris';
 import { bestViewing } from '../astro/night';
-import { SIGNS } from '../indian/art';
+import { SIGNS, SIGNS_SMALL } from '../indian/signs';
 import { look, Scene } from '../indian/scene';
+import { LORE, natureOf, rulerOf } from '../indian/nakshatra-lore';
 import { STORIES, type SkyStory } from '../indian/stories';
-import { h, iconButton } from '../lib/dom';
+import { h, icon, iconButton } from '../lib/dom';
 import { formatTime } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
 import { getState } from '../lib/store';
@@ -14,6 +15,7 @@ import { findByName } from '../sky/catalogue';
 import { directionOf } from '../sky/object';
 import { drawMoon } from '../ui/moon-disc';
 import { findButton } from '../ui/find';
+import { fact } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { rail } from '../ui/rail';
 
@@ -84,12 +86,19 @@ export function moonRoad(now: Date) {
 const STORY_FOR: Record<string, string> = { Rohini: 'Rohini', Krittika: 'Krittika', Mrigashira: 'Mriga' };
 const svg = (name: string, props: Record<string, string>) => { const el = document.createElementNS('http://www.w3.org/2000/svg', name); Object.entries(props).forEach(([k, v]) => el.setAttribute(k, v)); return el; };
 
+/** One nakshatra's sign, to stand beside its name. */
+export function signOf(index: number) {
+  const el = svg('svg', { viewBox: '0 0 100 100', class: 'sign', 'aria-hidden': 'true' });
+  el.append(svg('path', { d: SIGNS_SMALL[index] }));
+  return el;
+}
+
 /** The 27 signs round a ring, the first at the top. */
 function ring(order: number[]) {
   const wheel = svg('g', { class: 'dial-ring' });
   order.forEach((index, i) => {
     const slot = svg('g', { transform: `rotate(${i * 360 / 27}) translate(0 -160)`, 'data-i': String(i) });
-    slot.append(svg('rect', { x: '-19', y: '-24', width: '38', height: '48', fill: 'transparent' }), svg('path', { d: SIGNS[index], transform: 'scale(0.28) translate(-50 -50)' }));
+    slot.append(svg('rect', { x: '-19', y: '-24', width: '38', height: '48', fill: 'transparent' }), svg('path', { d: SIGNS_SMALL[index], transform: 'scale(0.28) translate(-50 -50)' }));
     wheel.append(slot);
   });
   const el = svg('svg', { viewBox: '-200 -200 400 400', 'aria-hidden': 'true' });
@@ -97,7 +106,8 @@ function ring(order: number[]) {
   return { el, wheel };
 }
 
-export function openNakshatras() {
+/** Opens on tonight's, or on the one named. */
+export function openNakshatras(first?: number) {
   const now = new Date();
   const road = moonRoad(now);
   const { el: face, wheel } = ring(road.map((r) => r.index));
@@ -109,14 +119,22 @@ export function openNakshatras() {
   const name = h('h2');
   const hindi = h('p', { class: 'dial-hindi', lang: 'hi' });
   const when = h('p', { class: 'dial-when' });
-  const what = h('p', { class: 'quiet' });
+  const about = h('p', { class: 'dial-about' });
+  const lore = h('dl', { class: 'facts' });
+  const sky = h('dl', { class: 'facts' });
   const find = findButton('', () => showTonight(chosen.n.star));
   const tale = h('button', { type: 'button', class: 'button button-line' }, 'Watch its story');
   const back = h('button', { type: 'button', class: 'link', onclick: () => turnTo(0) }, 'Back to tonight');
   let chosen: { n: Nakshatra; story?: SkyStory };
   tale.addEventListener('click', () => { if (chosen.story) openStory(chosen.story); });
 
-  let at = 0;
+  /** The whole list, to read through. A tap turns the dial to it, back at the top. */
+  const every = h('ul', { class: 'event-list every-nakshatra' }, NAKSHATRAS.map((n, index) => h('li', {}, h('button', { type: 'button', class: 'event', onclick: () => {
+    dial.closest('.panel')?.scrollTo({ top: 0, behavior: 'smooth' });
+    turnTo(road.findIndex((r) => r.index === index));
+  } }, signOf(index), h('span', { class: 'event-text' }, h('strong', {}, n.name), h('span', {}, LORE[index].meaning ?? n.symbol)), icon('next')))));
+
+  let at = first == null ? 0 : Math.max(0, road.findIndex((r) => r.index === first));
   let shown = -1;
   let frame = 0;
   const settle = () => ((Math.round(at) % 27) + 27) % 27;
@@ -132,7 +150,14 @@ export function openNakshatras() {
     name.textContent = n.name;
     hindi.textContent = n.hindi;
     when.textContent = i ? `The Moon arrives ${dayAndTime.format(from)}` : `The Moon is here until ${until.getTime() - now.getTime() < DAY_MS / 2 ? formatTime(until) : dayAndTime.format(until)}`;
-    what.textContent = `${n.symbol}. Its star is ${n.star}.`;
+    const { meaning, deity, about: words, month } = LORE[index];
+    about.textContent = words;
+    lore.replaceChildren(...[
+      meaning ? fact('Means', meaning) : null, fact('Symbol', n.symbol), fact('Deity', deity), fact('Ruled by', rulerOf(index)), fact('Nature', natureOf(index)),
+      month ? fact('Names the month', month) : null,
+    ].filter((row) => !!row));
+    sky.replaceChildren(fact('Star', n.star), fact('Constellation', constellationAt(findByName(n.star)!)));
+    every.childNodes.forEach((row, k) => (row.firstChild as HTMLElement).setAttribute('aria-current', String(k === index)));
     find.setAttribute('aria-label', `Find ${n.star} in the sky`);
     tale.hidden = !chosen.story;
     back.style.visibility = i ? 'visible' : 'hidden';
@@ -191,7 +216,10 @@ export function openNakshatras() {
   });
 
   const close = openPanel('Nakshatras', find, h('div', { class: 'dial-page' }, dial,
-    h('div', { class: 'dial-words' }, name, hindi, when, what, h('div', { class: 'button-row' }, tale), back)));
+    h('div', { class: 'dial-words' }, name, hindi, when, about, h('div', { class: 'button-row' }, tale), back),
+    h('section', {}, h('h2', {}, 'In Indian tradition'), lore),
+    h('section', {}, h('h2', {}, 'In the sky'), sky),
+    h('section', {}, h('h2', {}, 'All 27'), h('p', { class: 'quiet' }, 'The Moon spends about a day in each.'), every)));
   close.onclose = () => scene.stop();
   paint();
   void scene.ready().catch(() => {}).then(() => { if (dial.isConnected) scene.start(); });
@@ -199,7 +227,7 @@ export function openNakshatras() {
 
 /** Explore's row. Each picture is drawn from the story itself, once it comes into view. */
 export function indianSky() {
-  const card = (art: Element, hindi: string, name: string, open: () => void) => h('button', { type: 'button', class: 'tile is-plain', onclick: open },
+  const card = (art: Element, hindi: string, name: string, open: () => void) => h('button', { type: 'button', class: 'tile is-plain', onclick: () => open() },
     art, h('span', { class: 'tile-text' }, h('span', { lang: 'hi' }, hindi), h('strong', {}, name)));
   const { el: face } = ring(NAKSHATRAS.map((_, i) => i));
   face.classList.add('tile-dial');

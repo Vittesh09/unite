@@ -143,7 +143,7 @@ export function welcome(): Promise<boolean> {
     const steps: { stage: Node | null; title: string; text?: string; action: string }[] = [
       // The Moon behind this one is the real one on Home.
       { stage: null, title: 'Welcome to Unite', text: 'See what’s in the sky above you, find it with your phone, and keep the nights that matter.', action: 'Next' },
-      { stage: poster, title: 'Keep your nights', text: 'Bring back the sky from when you met, married or were born.', action: 'Next' },
+      { stage: poster, title: 'Save your moments', text: 'Bring back the sky from when you met, married or were born.', action: 'Next' },
       { stage: ways, title: 'Explore the sky', action: 'Start' },
     ];
 

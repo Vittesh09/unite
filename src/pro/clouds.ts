@@ -29,3 +29,6 @@ export function cloudBetween({ hours, cover }: Clouds, from: Date, to: Date): nu
   const inside = cover.filter((c, i): c is number => c != null && hours[i] >= from.getTime() - 1_800_000 && hours[i] <= to.getTime() + 1_800_000);
   return inside.length ? inside.reduce((a, b) => a + b, 0) / inside.length / 100 : null;
 }
+
+/** The same in words, as a forecaster would say it. */
+export const cloudWords = (cover: number) => (cover < 0.1 ? 'Clear sky' : cover < 0.3 ? 'Mostly clear' : cover < 0.7 ? 'Partly cloudy' : cover < 0.95 ? 'Mostly cloudy' : 'Overcast');

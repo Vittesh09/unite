@@ -1,3 +1,4 @@
+import { App } from '@capacitor/app';
 import catalogueLicence from '../data/d3-celestial-licence.txt?raw';
 import { h, icon, type Child } from '../lib/dom';
 import { outLink } from '../lib/browser';
@@ -47,7 +48,7 @@ const openCredits = () => openPanel('Credits', h('div', { class: 'credits' },
   h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
   h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
   h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0). Its views are drawn from measurements and models, with depth squeezed to fit. They aren’t photos.'),
-  h('p', {}, 'Bortle scores are estimates from NASA’s 2016 night lights. Nakshatras use the Lahiri ayanamsa, as in India’s national calendar.')));
+  h('p', {}, 'Bortle scores are estimates from NASA’s 2016 night lights. Nakshatras use the Lahiri ayanamsa, as in India’s national calendar. What is said of them is tradition, and texts differ. Their gods and natures here follow the Brihat Samhita, and the stars are ones traditionally linked to them.')));
 
 export function openSettings() {
   const forecast = cloudRow();
@@ -67,12 +68,17 @@ export function openSettings() {
   const paintAlerts = () => { alerts.textContent = Object.values(getState().alerts).some(Boolean) ? 'On' : 'Off'; };
   paintAlerts();
 
+  const version = h('span', { class: 'settings-value' });
+  const versionRow = h('li', { class: 'settings-row', hidden: true }, h('span', {}, 'Version'), version);
+  // Only the phone's app knows its own number.
+  void App.getInfo().then((info) => { version.textContent = `${info.version} (${info.build})`; versionRow.hidden = false; }, () => {});
+
   const close = openPanel('Settings', h('div', { class: 'settings' },
     group('Your sky', row('Location', where, () => openPlace()), forecast.el),
     group('App', row('Notifications', alerts, openAlerts),
       h('li', {}, switchRow('Red night mode', null, getState().nightMode, (on) => update({ nightMode: on })))),
     h('section', {}, h('h2', {}, 'Unite Pro'), plans),
-    group('About', linkRow('Privacy', `${SITE}/privacy`), linkRow('Help and contact', `${SITE}/support`), row('Credits', '', openCredits))));
+    group('About', linkRow('Privacy', `${SITE}/privacy`), linkRow('Help and contact', `${SITE}/support`), row('Credits', '', openCredits), versionRow)));
   close.onclose = subscribe((_, changed) => {
     if (changed.has('place')) { paintPlace(); void forecast.paint(); }
     if (changed.has('alerts')) paintAlerts();

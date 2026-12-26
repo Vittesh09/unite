@@ -3,7 +3,7 @@
  * Angles are degrees. Right ascension and declination are J2000 to match the star catalogue.
  */
 import {
-  AstroTime, Body, Constellation, DefineStar, Equator, HorizonFromVector, Horizon, Illumination, JupiterMoons,
+  AstroTime, Body, Constellation, DefineStar, Equator, GeoVector, HelioDistance, HorizonFromVector, Horizon, Illumination, JupiterMoons,
   Libration, MoonPhase, Observer, Rotation_EQJ_HOR, Rotation_HOR_EQJ, RotateVector, SearchHourAngle,
   RotationAxis, SearchMoonPhase, SearchRiseSet, Spherical, Vector, VectorFromSphere,
 } from 'astronomy-engine';
@@ -117,11 +117,21 @@ export function fixedPassage(target: Equatorial, from: Date, place: LatLon): Pas
   return passageOf(Body.Star1, from, place);
 }
 
-export const constellationAt = (target: Equatorial) => Constellation(target.ra / 15, target.dec).name;
+/** Four names the library writes differently from everyone else. */
+const PROPER: Record<string, string> = { Antila: 'Antlia', Bootes: 'Boötes', Camelopardis: 'Camelopardalis', 'Pisces Austrinus': 'Piscis Austrinus' };
+export function constellationAt(target: Equatorial): string {
+  const { name } = Constellation(target.ra / 15, target.dec);
+  return PROPER[name] ?? name;
+}
 
 export const bodyMagnitude = (name: BodyName, date: Date) => Illumination(Body[name], date).mag;
 
 const AU_KM = 149_597_870.7;
+
+/** From the middle of the Earth to the middle of it. */
+export const distanceFromEarthKm = (name: BodyName, date: Date) => GeoVector(Body[name], date, true).Length() * AU_KM;
+export const distanceFromSunKm = (name: BodyName, date: Date) => HelioDistance(Body[name], date) * AU_KM;
+
 const RADIUS_KM: Record<BodyName, number> = {
   Sun: 695_700, Moon: 1737.4, Mercury: 2439.7, Venus: 6051.8, Mars: 3389.5, Jupiter: 69_911, Saturn: 58_232, Uranus: 25_362, Neptune: 24_622,
 };

@@ -1,6 +1,6 @@
 /** Moments: bring back the sky of one night, watch it return, and keep it as a poster and a wallpaper. */
 import { Capacitor } from '@capacitor/core';
-import { h, icon } from '../lib/dom';
+import { h, icon, iconButton } from '../lib/dom';
 import type { City } from '../lib/cities';
 import { clockCycle } from '../lib/format';
 import { pushBack } from '../lib/back';
@@ -8,7 +8,7 @@ import { DAY_MS } from '../astro/ephemeris';
 import { getState, placeLabel, subscribe } from '../lib/store';
 import { hasPro, SELLING, withPro } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, forget, keep, KINDS, knowsTime, momentDay, momentTime, savedFor, UNKNOWN_TIME, type Kind, type Moment } from '../pro/moments';
+import { asPoster, forget, keep, KINDS, knowsTime, madeName, momentDay, momentTime, savedFor, UNKNOWN_TIME, type Kind, type Moment } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
 import { drawPoster, madeWith, STYLES, type StyleName } from '../pro/poster';
 import { fact, lineButton } from '../ui/list';
@@ -41,6 +41,16 @@ function disc(moment: Moment) {
   return canvas;
 }
 
+/** A kept night's disc is drawn once, until the night itself changes. */
+const discs = new WeakMap<Moment, HTMLCanvasElement>();
+function discOf(moment: Moment) {
+  let canvas = discs.get(moment);
+  if (!canvas) discs.set(moment, canvas = disc(moment));
+  return canvas;
+}
+
+const removeNight = (id: string) => { toast('Moment removed', forget(id)); };
+
 function blank(kind: Kind): Moment {
   const { place } = getState();
   const { words, style, sample } = KINDS[kind];
@@ -63,13 +73,24 @@ export function momentsSection() {
       h('span', { class: 'poster-stage' }, canvas), h('strong', {}, KINDS[kind].name)) };
   });
   const yours = h('div', { class: 'your-nights', hidden: true });
-  const paintYours = () => {
+  // While editing, a tap takes a night away instead of opening it.
+  let editing = false;
+  const edit = h('button', { type: 'button', class: 'link', onclick: () => { editing = !editing; paintYours(); } });
+  const row = rail('Your moments', []);
+  yours.append(h('div', { class: 'section-head' }, h('h3', {}, 'Your moments'), edit), row);
+  function paintYours() {
     const { moments } = getState();
     yours.hidden = !moments.length;
-    yours.replaceChildren(h('h3', {}, 'Your nights'), rail('Your nights', moments.map((m) =>
-      railItem(disc(m), asPoster(m).title || KINDS[m.kind].name, momentDay(m), () => openMoment(m)))));
-  };
-  const el = h('section', { class: 'moments' }, h('h2', {}, 'Bring back a night'), rail('Kinds of night', posters.map((p) => p.el), 'samples'), yours);
+    editing &&= !!moments.length;
+    edit.textContent = editing ? 'Done' : 'Edit';
+    row.replaceChildren(...moments.map((m) => {
+      const name = asPoster(m).title || madeName(m.kind);
+      const item = railItem([discOf(m), editing ? h('i', { class: 'night-off' }, icon('close')) : null], name, momentDay(m), () => (editing ? removeNight(m.id) : openMoment(m)));
+      if (editing) item.setAttribute('aria-label', `Remove ${name}, ${momentDay(m)}`);
+      return item;
+    }));
+  }
+  const el = h('section', { class: 'moments' }, h('h2', {}, 'Save your moments'), rail('Kinds of night', posters.map((p) => p.el), 'samples'), yours);
   subscribe((_, changed) => { if (changed.has('moments')) paintYours(); });
 
   return {
@@ -284,19 +305,18 @@ function openMoment(moment: Moment) {
   }
 
   let gone = false;
-  // The first tap asks, the second does it.
-  const remove: HTMLButtonElement = h('button', { type: 'button', class: 'link moment-remove', onclick: () => {
-    if (!remove.dataset.sure) { remove.dataset.sure = 'yes'; remove.textContent = 'Tap again to remove it'; return; }
-    gone = true;
+  const remove = iconButton('trash', 'Remove this moment', () => {
+    // Words still being typed are kept first, so they are there if it is brought back.
     window.clearTimeout(typing);
-    forget(m.id);
+    if (words.value !== m.title) keep({ ...m, title: words.value });
+    gone = true;
     close();
-    toast('Removed');
-  } }, 'Remove this night');
+    removeNight(m.id);
+  }, 'find-sky');
   let typing = 0;
   words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(() => change({ title: words.value }), 300); };
   names.onchange = () => change({ names: names.checked });
-  const close = openPanel(KINDS[m.kind].name,
+  const close = openPanel(madeName(m.kind), remove,
     h('div', { class: 'moment-page' },
       h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note, files, label,
         h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m) }, icon('replay'), 'Replay')),
@@ -304,8 +324,7 @@ function openMoment(moment: Moment) {
       deal,
       h('section', {}, h('h2', {}, 'Change it'),
         h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
-        h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names)),
-      remove));
+        h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
   // Pro takes the label off, also when its payment finished late.
   const stopWatching = subscribe((_, changed) => { if (changed.has('pro') || changed.has('passUntil') || changed.has('reviewUntil') || changed.has('adUntil')) { renderDeal(); void paint(); } });
   close.onclose = () => {

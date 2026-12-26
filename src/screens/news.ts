@@ -2,10 +2,10 @@
 import india from '../data/missions.json';
 import nasa from '../data/nasa.json';
 import { h, icon } from '../lib/dom';
-import { allNews, comingLaunches, launchDate, type Article } from '../space/news';
+import { allNews, comingLaunches, launchDate, type Article, type Whose } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
 import { alertSwitch } from '../ui/bells';
-import { rail, railItem } from '../ui/rail';
+import { rail, railItem, sectionHead } from '../ui/rail';
 import { tile } from '../ui/tile';
 import { openCompanies, openSpacex } from './companies';
 import { openIsro, openMission } from './isro';
@@ -16,10 +16,50 @@ import { openNews } from './news-reader';
 const world = (name?: string, crewed = false) => (name ? h('img', { src: `images/${name.toLowerCase()}.webp`, alt: '' })
   : h('span', { class: 'rail-glyph' }, icon(crewed ? 'rocket' : 'satellites')));
 
-const AGENCY = { ISRO: openIsro, NASA: openNasa };
+const AGENCY: Partial<Record<Whose, () => void>> = { ISRO: openIsro, NASA: openNasa };
 
 /** A story, opening the reader on it. Until there is one it is simply the way in. */
 const storyTile = (a?: Article) => (a ? tile(null, a.title, a.site, () => openNews('all', a.url), a.image ?? pictureFor(a), pictureFor(a)) : tile(null, 'The latest from space', null, () => openNews(), 'images/news/stars.webp'));
+
+/** Each part asks again after a while, and sooner when it didn't load. The launch service allows few questions, so it waits longer. */
+const keepFresh = (wait: number, retry: number, load: () => Promise<boolean>) => {
+  let next = 0;
+  return async (now = false) => {
+    if (!now && Date.now() < next) return;
+    next = Date.now() + wait;
+    if (!await load()) next = Date.now() + retry;
+  };
+};
+
+/** Runs `fill` now and then while the page can be seen, and at once when the internet comes back. */
+function whileSeen(fill: (now?: boolean) => void) {
+  document.addEventListener('visibilitychange', () => fill());
+  window.addEventListener('online', () => fill(true));
+  window.setInterval(() => fill(), 60_000);
+}
+
+/** A few of the latest stories, for Home. With no internet and nothing kept from before, it isn't there at all. */
+export function newsRow(page: () => HTMLElement, seeAll: () => void) {
+  const el = h('section', { hidden: true });
+  const row = rail('Latest news', [], 'tiles');
+  el.append(sectionHead('News', 'See all', seeAll), row);
+  let shown = '';
+  const load = keepFresh(10 * 60_000, 60_000, async () => {
+    const stories = await allNews();
+    if (!stories?.data.length) return false;
+    const top = stories.data.slice(0, 5);
+    const key = top.map((a) => a.url).join();
+    if (key !== shown) {
+      shown = key;
+      row.replaceChildren(...top.map(storyTile));
+      el.hidden = false;
+    }
+    return stories.fresh;
+  });
+  const fill = (now = false) => { if (!document.hidden && !page().hidden) void load(now); };
+  whileSeen(fill);
+  return { el, fill };
+}
 
 export function newsScreen() {
   const portal = (name: string, art: HTMLElement, open: () => void) => h('button', { type: 'button', class: 'portal', onclick: open }, art, h('strong', {}, name));
@@ -38,20 +78,11 @@ export function newsScreen() {
       portal('ISRO', photo('vikram'), openIsro), portal('NASA', photo('perseverance'), openNasa),
       portal('SpaceX', photo('falcon-9'), openSpacex), portal('India’s space companies', photo('india-night'), openCompanies)], 'portals')));
   let here = false;
-  /** Each part asks again after a while, and sooner when it didn't load. The launch service allows few questions, so it waits longer. */
-  const keepFresh = (wait: number, retry: number, load: () => Promise<boolean>) => {
-    let next = 0;
-    return async (now = false) => {
-      if (!now && Date.now() < next) return;
-      next = Date.now() + wait;
-      if (!await load()) next = Date.now() + retry;
-    };
-  };
   let shown = '';
   const fillStories = keepFresh(10 * 60_000, 60_000, async () => {
     const stories = await allNews();
     if (!stories?.data.length) return false;
-    const top = stories.data.slice(0, 7);
+    const top = stories.data.slice(0, 11);
     const key = top.map((a) => a.url).join();
     // Nothing moves on the page unless there is something new.
     if (key !== shown) {
@@ -63,15 +94,13 @@ export function newsScreen() {
   });
   const fillLaunches = keepFresh(30 * 60_000, 15 * 60_000, async () => {
     const coming = await comingLaunches();
-    if (coming.length) launches.replaceChildren(...coming.map((l) => h('button', { type: 'button', class: 'spot', onclick: AGENCY[l.whose] },
+    if (coming.length) launches.replaceChildren(...coming.map((l) => h(AGENCY[l.whose] ? 'button' : 'div', { type: AGENCY[l.whose] ? 'button' : null, class: 'spot', onclick: AGENCY[l.whose] },
       h('span', {}, l.whose), h('strong', {}, l.name), h('span', {}, launchDate(l)))));
     return coming.length > 0;
   });
   /** Whenever the page is in view: on arriving, on coming back to Unite, and while it stays open. */
   const fill = (now = false) => { if (here && !document.hidden) { void fillStories(now); void fillLaunches(); } };
-  document.addEventListener('visibilitychange', () => fill());
-  window.addEventListener('online', () => fill(true));
-  window.setInterval(() => fill(), 60_000);
+  whileSeen(fill);
 
   return {
     el,

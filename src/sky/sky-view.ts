@@ -680,7 +680,7 @@ export class SkyView {
         const at = place(nameVectors[i]);
         if (at) list.push({
           text: layers.hindi && c.hindi ? c.hindi : c.name, at, dx: 0, object: c, letterSpacing: layers.hindi ? '0px' : '0.6px',
-          font: `400 15px ${family}`, color: day > 0.3 ? '#e4edff' : '#a9c1f5', alpha: Math.min(1, 0.38 + this.focus[i]),
+          font: `400 14px ${family}`, color: day > 0.3 ? '#e4edff' : '#a9c1f5', alpha: Math.min(1, 0.38 + this.focus[i]),
         });
       });
     }
@@ -727,7 +727,7 @@ export class SkyView {
       const at = camera.project(toVector({ az, alt: -1.6 * Math.min(1, camera.fov / 40) }));
       if (!at) continue;
       const main = az % 90 === 0;
-      ink.font = `${main ? 600 : 400} ${main ? 20 : 15}px ${family}`;
+      ink.font = `${main ? 600 : 400} ${main ? 16 : 14}px ${family}`;
       ink.fillStyle = main ? '#ff7466' : 'rgb(255 160 148 / 0.75)';
       ink.strokeStyle = 'rgb(0 0 0 / 0.5)';
       ink.strokeText(compassShort(az), at.x, at.y + 10);

@@ -20,6 +20,9 @@ export const isAboutSpacex = (title: string) => /SpaceX|Starship|Falcon (9|Heavy
 /** Bellatrix is also a star in Orion. */
 export const isCompany = (title: string) => /Skyroot|Agnikul|Pixxel|Dhruva Space|GalaxEye|Digantara/i.test(title)
   || (/Bellatrix/i.test(title) && /Aerospace|India|raises|thruster|propulsion|VLEO|satellite|funding|startup/i.test(title));
+/** Everything else about space and astronomy is welcome. What stays out is money, politics and who runs what, and pages only for the press or for schools. */
+const DULL = /Tesla|\bxAI\b|Grok|Twitter|merger|takeover|\bIPO\b|stock\b|shares\b|valuation|lawsuit|\bsue[sd]?\b|investor|investment|funding|raises \S*\d|series [A-F]\b|revenue|earnings|acqui(res?|red|sition)|\bstake\b|\bCEO\b|Congress|Senat|House (chair|panel|committee|bill)|\bbills?\b|budget|shutdown|election|\bpolicy\b|procurement|minister|\bawards? .*contract|contracts? (award|to)|semiconductor|strategic competition|Ukrain|soldier|smuggl|sneaking|\bMOD\b|Invites? Media|Sets Coverage|Media Accreditation|Innovation Challenge|Early Stage Innovations|^Protected:|^EIC:/i;
+export const isForEveryone = (title: string) => isAboutIndia(title) || isCompany(title) || !DULL.test(title);
 const isWeb = (url: string) => /^https?:\/\//.test(url);
 
 /** NASA lets its pictures be used, but not its logo. Its picture of the day often belongs to someone else. */
@@ -34,7 +37,9 @@ const PUBLISHER: Record<string, string> = { Arstechnica: 'Ars Technica', NASASpa
 /** NASA's words are free to use. From everyone else only the headline is kept, never their summary or picture. */
 export function toArticle(r: RawArticle): Article {
   const theirs = r.news_site === 'NASA' && !/^APOD/.test(r.title);
-  return { title: r.title.trim(), url: r.url, site: PUBLISHER[r.news_site] ?? r.news_site, date: r.published_at, summary: theirs ? r.summary : '', image: theirs && mayShow(r) ? r.image_url : undefined };
+  // The picture of the day arrives as "APOD: 2026 December 22 – Stars Dance". Its own name is enough.
+  const title = r.title.trim().replace(/^APOD: \d{4} \w+ \d+ [–-] /, 'Picture of the day: ');
+  return { title, url: r.url, site: PUBLISHER[r.news_site] ?? r.news_site, date: r.published_at, summary: theirs ? r.summary : '', image: theirs && mayShow(r) ? r.image_url : undefined };
 }
 
 const SHORT = /(?:^|[\s(])(?:[A-Z]|[ap]\.m|U\.S|Dr|Mr|Mrs|Ms|St|Lt|Col|Gen|No|vs|e\.g|i\.e|approx|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/;
@@ -59,6 +64,36 @@ const stories = (key: string, minutes: number, query: Record<string, string>, wa
   const { results } = await getJson<{ results: RawArticle[] }>(`https://api.spaceflightnewsapi.net/v4/articles/?${new URLSearchParams({ ...query, ordering: '-published_at' })}`);
   return results.filter((r) => isWeb(r.url) && wanted(r.title)).map(toArticle);
 });
+
+/** One agency can publish twenty in a day. It gives way to the others, and what is out in the sky comes before office news. */
+const A_DAY = 5;
+const SKY = /planet|star\b|stars\b|galax|nebula|black hole|telescope|Hubble|Webb|\bRoman\b|Euclid|Gaia|comet|asteroid|Mars|Moon|lunar|Venus|Mercury|Jupiter|Saturn|Titan|\bSun\b|solar|eclipse|meteor|rover|astronaut|spacewalk|launch|^APOD|Picture of the day/i;
+export function balanced(list: Article[]): Article[] {
+  const kept = new Set<Article>();
+  const days = new Map<string, Article[]>();
+  for (const a of list) {
+    const key = `${a.site} ${a.date.slice(0, 10)}`;
+    days.set(key, [...days.get(key) ?? [], a]);
+  }
+  for (const day of days.values()) [...day.filter((a) => SKY.test(a.title)), ...day.filter((a) => !SKY.test(a.title))].slice(0, A_DAY).forEach((a) => kept.add(a));
+  const titles = new Set<string>();
+  return list.filter((a) => kept.has(a) && !titles.has(a.title.toLowerCase()) && !!titles.add(a.title.toLowerCase()));
+}
+/** `next` is where the older ones begin, or null when these were the last. */
+export interface Page { stories: Article[]; next: string | null }
+const PAGE = 80;
+async function page(before?: string): Promise<Page> {
+  const { results } = await getJson<{ results: RawArticle[] }>(`https://api.spaceflightnewsapi.net/v4/articles/?${new URLSearchParams({ limit: String(PAGE), ordering: '-published_at', ...(before ? { published_at_lt: before } : {}) })}`);
+  return { stories: balanced(results.filter((r) => isWeb(r.url) && isForEveryone(r.title)).map(toArticle)), next: results.length < PAGE ? null : results.at(-1)!.published_at };
+}
+const loadLatest = () => loadLive<Page>('news.all', 15 * 60_000, () => page());
+/** Every story there is, newest first. */
+export async function allNews(): Promise<Live<Article[]> & { next: string | null } | null> {
+  const live = await loadLatest();
+  return live && { ...live, data: live.data.stories, next: live.data.next };
+}
+export const olderNews = page;
+
 export const loadNews = stories('news.india', 30, { title_contains_one: TOPICS.join(','), limit: '40' }, isAboutIndia);
 export const loadNasaNews = stories('news.nasa.2', 30, { news_site: 'NASA', limit: '20' }, () => true);
 export const spacexNews = stories('news.spacex', 30, { title_contains_one: 'SpaceX,Starship,Falcon 9,Falcon Heavy,Starlink', limit: '30' }, isAboutSpacex);
@@ -73,15 +108,14 @@ export function together(lists: (Live<Article[]> | null)[]): Live<Article[]> | n
   return { data, at: new Date(Math.min(...got.map((l) => +l.at))), fresh: got.length === lists.length && got.every((l) => l.fresh) };
 }
 export const indiaNews = async () => together(await Promise.all([loadNews(), loadCompanyNews()]));
-export const allNews = async () => together(await Promise.all([loadNews(), loadCompanyNews(), loadNasaNews(), spacexNews()]));
 
 /** Agency 31 is ISRO and 121 is SpaceX, which launch their own. 44 is NASA, which mostly flies on rockets run by others. */
 const ISRO = 'lsp__id=31';
 const NASA = 'mission__agency__ids=44';
 const SPACEX = 'lsp__id=121';
 /** The service allows 15 requests an hour, so keep what it says. */
-const launches = (when: 'upcoming' | 'previous', whose: string) => async () => {
-  const { results } = await getJson<{ results: RawLaunch[] }>(`https://ll.thespacedevs.com/2.3.0/launches/${when}/?${whose}&limit=10&mode=list`);
+const launches = (when: 'upcoming' | 'previous', whose: string, limit = 10) => async () => {
+  const { results } = await getJson<{ results: RawLaunch[] }>(`https://ll.thespacedevs.com/2.3.0/launches/${when}/?${whose}&limit=${limit}&mode=list`);
   return results.map((r): Launch => {
     const [rocket, ...rest] = r.name.split(' | ');
     return { rocket: rocket.replace('LVM-3', 'LVM3'), name: rest.join(' | ') || rocket, net: r.net, precision: r.net_precision?.name ?? 'Day', status: r.status.abbrev };
@@ -89,14 +123,26 @@ const launches = (when: 'upcoming' | 'previous', whose: string) => async () => {
 };
 export const loadUpcoming = () => loadLive<Launch[]>('launches', 6 * HOUR, launches('upcoming', ISRO));
 export const loadNasaUpcoming = () => loadLive<Launch[]>('launches.nasa', 6 * HOUR, launches('upcoming', NASA));
+
+/** Whose rocket it is, by its name: the list doesn't say. */
+const ROCKETS: [Whose, RegExp][] = [
+  ['Europe', /^(Ariane|Vega|Spectrum|Miura|RFA)/i], ['Japan', /^(H3|H-?II|Epsilon|KAIROS)/i],
+  ['China', /^(Long March|Smart Dragon|Jielong|Kuaizhou|Kinetica|Ceres|Zhuque|Tianlong|Hyperbola|Gravity|Nebula|Pallas)/i],
+];
+export type Whose = 'ISRO' | 'NASA' | 'Europe' | 'Japan' | 'China';
+export const rocketOf = (rocket: string) => ROCKETS.find(([, names]) => names.test(rocket))?.[0];
+const loadWorldUpcoming = () => loadLive<Launch[]>('launches.world', 6 * HOUR, launches('upcoming', '', 50));
 export const loadSpacexUpcoming = () => loadLive<Launch[]>('launches.spacex', 6 * HOUR, launches('upcoming', SPACEX));
 export const loadPrevious = () => loadLive<Launch[]>('launched', 12 * HOUR, launches('previous', ISRO));
 
-/** What ISRO and NASA send up next, soonest first. */
-export async function comingLaunches(): Promise<(Launch & { whose: 'ISRO' | 'NASA' })[]> {
-  const [isro, nasa] = await Promise.all([loadUpcoming(), loadNasaUpcoming()]);
-  const next = (live: Live<Launch[]> | null, whose: 'ISRO' | 'NASA') => (live?.data ?? []).filter((l) => Date.parse(l.net) > Date.now()).slice(0, 4).map((l) => ({ ...l, whose }));
-  return [...next(isro, 'ISRO'), ...next(nasa, 'NASA')].sort((a, b) => Date.parse(a.net) - Date.parse(b.net));
+/** What ISRO, NASA, Europe, Japan and China send up next, soonest first. */
+export async function comingLaunches(): Promise<(Launch & { whose: Whose })[]> {
+  const [isro, nasa, world] = await Promise.all([loadUpcoming(), loadNasaUpcoming(), loadWorldUpcoming()]);
+  const next = (list: Launch[], whose: Whose, most: number) => list.filter((l) => Date.parse(l.net) > Date.now()).slice(0, most).map((l) => ({ ...l, whose }));
+  // Some payloads are kept secret, and a name with a question mark is only a guess.
+  const known = (world?.data ?? []).filter((l) => !/unknown|\?|TBD/i.test(l.name));
+  return [...next(isro?.data ?? [], 'ISRO', 4), ...next(nasa?.data ?? [], 'NASA', 4),
+    ...(['Europe', 'Japan', 'China'] as const).flatMap((whose) => next(known.filter((l) => rocketOf(l.rocket) === whose), whose, 3))].sort((a, b) => Date.parse(a.net) - Date.parse(b.net));
 }
 
 const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });

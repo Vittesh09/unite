@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { brief, comingLaunches, isAboutIndia, isAboutSpacex, isCompany, toArticle, together, type Article, type RawArticle } from '../src/space/news';
+import { allNews, balanced, brief, comingLaunches, isAboutIndia, isForEveryone, olderNews, rocketOf, isAboutSpacex, isCompany, toArticle, together, type Article, type RawArticle } from '../src/space/news';
 
 const raw = (more: Partial<RawArticle>): RawArticle => ({ title: 'A story', url: 'https://example.com/a', news_site: 'NASA', summary: 'One sentence.', published_at: '2026-12-20T10:00:00Z', image_url: 'https://www.nasa.gov/a.jpg', ...more });
 
@@ -18,6 +18,43 @@ describe('which headlines belong', () => {
   });
 });
 
+describe('the one list of everything', () => {
+  it('takes in every country and the sky, not money, politics or press notices', () => {
+    for (const yes of ['ESA to Launch European Crew Capsule Call as Early as February 2027', 'China details its path to a crewed Moon landing before 2030', 'JAXA’s MMX Enroute to Mars To Return Samples of Phobos', 'Hubble Reveals the Darker Side of Star Formation', 'Euclid breaks own quasar record by 40 million years', 'PLD Space Completes Key MIURA 5 Engine and Integrated Stage Tests',
+      'Emergency spacewalk begins to replace failed space station coolant pump', 'Gaia unveils two-billion-star map of our galaxy and beyond', 'First images from Roman space telescope unveiled', 'India’s Bellatrix raises $20 million following overseas expansion drive']) expect(isForEveryone(yes), yes).toBe(true);
+    for (const no of ['French Space Minister Surprised by Abrupt Removal of MaiaSpace CEO', 'SENATE CLEARS NASA AUTHORIZATION, NOW TO THE PRESIDENT', 'Italian Regulator Suspends Review of ICEYE’s €2 Billion Avio Takeover Bid', 'NASA Invites Media to Boeing’s Starliner Launch', 'China’s iSpace raises first batch of series E funding for reusable rocketry',
+      'What’s Happening in Space Policy December 13-19, 2026', 'Facing congressional inquiries, SpaceX details its restrictions on Starlink in Ukraine', 'NASA Awards Moon Base Transportation Engineering Support Contract']) expect(isForEveryone(no), no).toBe(false);
+  });
+  it('lets no publisher fill a day, and keeps the sky before office news', () => {
+    const a = (title: string, i: number, site = 'NASA'): Article => ({ title, url: `https://e.com/${title}${i}`, site, summary: '', date: `2026-12-18T${20 - i}:00:00Z` });
+    const list = [...Array.from({ length: 8 }, (_, i) => a(`Office note ${i}`, i)), a('Webb finds an early galaxy', 9), a('One from Europe', 10, 'ESA'), a('One from Europe', 11, 'ESA')];
+    const kept = balanced(list);
+    expect(kept.filter((s) => s.site === 'NASA')).toHaveLength(5);
+    expect(kept.map((s) => s.title)).toContain('Webb finds an early galaxy');
+    expect(kept.filter((s) => s.site === 'ESA')).toHaveLength(1);
+    expect(kept).toEqual(list.filter((s) => kept.includes(s)));
+  });
+  it('asks without a topic, and for older ones from where the last list ended', async () => {
+    const asked: URL[] = [];
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(new URL(url));
+      const full = asked.length === 1;
+      return { ok: true, json: async () => ({ results: Array.from({ length: full ? 80 : 3 }, (_, i) => raw({ title: `Star ${i}`, url: `https://e.com/${asked.length}/${i}`, news_site: `Site ${i}`, published_at: `2026-12-${String(26 - Math.floor(i / 8)).padStart(2, '0')}T10:00:00Z` })) }) };
+    });
+    const first = (await allNews())!;
+    expect(first.data).toHaveLength(80);
+    expect([...asked[0].searchParams.keys()].sort()).toEqual(['limit', 'ordering']);
+    const more = await olderNews(first.next!);
+    expect(asked[1].searchParams.get('published_at_lt')).toBe('2026-12-17T10:00:00Z');
+    expect(more).toMatchObject({ next: null });
+    vi.unstubAllGlobals();
+  });
+  it('knows whose rocket it is', () => {
+    expect(['Ariane 62', 'Vega-C', 'H3-30', 'KAIROS', 'Long March 12', 'Smart Dragon 3', 'Falcon 9 Block 5'].map(rocketOf)).toEqual(['Europe', 'Europe', 'Japan', 'Japan', 'China', 'China', undefined]);
+  });
+});
+
 describe('what may be shown', () => {
   it('keeps NASA’s words and pictures, and only the headline from others', () => {
     expect(toArticle(raw({}))).toMatchObject({ summary: 'One sentence.', image: 'https://www.nasa.gov/a.jpg' });
@@ -26,7 +63,7 @@ describe('what may be shown', () => {
   });
   it('leaves out NASA’s logo, other hosts, and the picture of the day', () => {
     for (const image_url of ['https://blogs.nasa.gov/x/nasa-logo-web-rgb.png', 'https://www.nasa.gov/x/nasa_meatball_large.jpg', 'https://notnasa.gov/a.jpg', 'http://www.nasa.gov/a.jpg', 'https://assets.science.nasa.gov/x/apod/y.jpg', undefined]) expect(toArticle(raw({ image_url })).image, image_url).toBeUndefined();
-    expect(toArticle(raw({ title: 'APOD: 2026 December 22 – Stars Dance' }))).toMatchObject({ summary: '', image: undefined });
+    expect(toArticle(raw({ title: 'APOD: 2026 December 22 – Stars Dance' }))).toMatchObject({ title: 'Picture of the day: Stars Dance', summary: '', image: undefined });
   });
 });
 
@@ -67,13 +104,13 @@ describe('several lists as one', () => {
 });
 
 describe('what launches next', () => {
-  it('puts ISRO and NASA together, soonest first, without any that have flown', async () => {
-    const saved = (key: string) => ({ launches: [['Later', 9], ['Flown', -1]], 'launches.nasa': [['Sooner', 2]] } as Record<string, [string, number][]>)[key.replace('unite.live.', '')];
+  it('puts everyone together, soonest first, without any that have flown or are secret', async () => {
+    const saved = (key: string) => ({ launches: [['Later', 9], ['Flown', -1]], 'launches.nasa': [['Sooner', 2]], 'launches.world': [['Galileo L15', 5, 'Ariane 62'], ['Unknown Payload', 1, 'Long March 4B'], ['Starlink', 1, 'Falcon 9']] } as Record<string, [string, number, string?][]>)[key.replace('unite.live.', '')];
     vi.stubGlobal('localStorage', {
-      getItem: (key: string) => JSON.stringify({ at: Date.now(), data: saved(key).map(([name, days]) => ({ name, rocket: '', net: new Date(Date.now() + days * 86_400_000).toISOString(), precision: 'Day', status: 'Go' })) }),
+      getItem: (key: string) => JSON.stringify({ at: Date.now(), data: saved(key).map(([name, days, rocket = '']) => ({ name, rocket, net: new Date(Date.now() + days * 86_400_000).toISOString(), precision: 'Day', status: 'Go' })) }),
       setItem: () => {},
     });
-    expect((await comingLaunches()).map((l) => [l.name, l.whose])).toEqual([['Sooner', 'NASA'], ['Later', 'ISRO']]);
+    expect((await comingLaunches()).map((l) => [l.name, l.whose])).toEqual([['Sooner', 'NASA'], ['Galileo L15', 'Europe'], ['Later', 'ISRO']]);
     vi.unstubAllGlobals();
   });
 });

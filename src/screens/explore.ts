@@ -1,4 +1,5 @@
 import { Cosmos } from '../explore/cosmos';
+import { factsOf } from '../explore/facts';
 import { PLACES, type Place } from '../explore/places';
 import { BEST, bestHere, whenToSee } from '../explore/when';
 import { h, icon, iconButton, type IconName } from '../lib/dom';
@@ -30,11 +31,11 @@ export function exploreScreen() {
     show(list[(list.indexOf(place) + by + list.length) % list.length]);
   };
   const title = h('h1', { class: 'display' });
-  const line = h('p', { class: 'explore-line' });
+  const action = h('div', { class: 'explore-action' });
   const all = h('button', { type: 'button', class: 'explore-all glass', onclick: () => void findMore() });
   const hero = h('div', { class: 'explore-hero' }, stage, all,
     iconButton('back', 'Previous', () => void step(-1), 'explore-step is-back'), iconButton('next', 'Next', () => void step(1), 'explore-step is-next'));
-  const head = h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, line);
+  const head = h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, action);
   // The view keeps its height, so nothing below it moves from one thing to the next.
   const el = h('main', { class: 'screen explore', 'aria-label': 'Explore' },
     hero, groups, head, body, quotesFooter());
@@ -70,18 +71,18 @@ export function exploreScreen() {
     }, inside ? 'Close it up' : 'Look inside', place.name === 'Moon' ? null : proMark()) : null;
     title.textContent = place.name;
     title.dataset.long = String(place.name.length > 18 ? 2 : place.name.length > 11 ? 1 : 0);
-    line.textContent = place.line;
+    action.replaceChildren(...(look ? [look] : []));
     all.hidden = place.group === 'planets';
     hero.classList.toggle('has-more', !all.hidden);
     all.replaceChildren(icon('search'), place.group === 'stars' ? 'All 88' : 'See more');
     all.setAttribute('aria-label', place.group === 'stars' ? 'All 88 constellations' : 'More of the deep sky');
+    const now = new Date();
     const months = place.facts.find(([label]) => label === BEST)?.[1];
     const best = months && bestHere(months, findByName(place.sky)!.dec, getState().place.lat);
     body.replaceChildren(...[
-      h('p', { class: 'explore-when' }, whenToSee(findByName(place.sky)!, new Date(), getState().place, best?.includes(' to ') ? best : undefined)),
-      look,
-      h('dl', { class: 'trio' }, place.facts.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, label === BEST ? best! : value)))),
-      h('p', { class: 'explore-about' }, place.about),
+      h('p', { class: 'explore-when' }, whenToSee(findByName(place.sky)!, now, getState().place, best?.includes(' to ') ? best : undefined)),
+      h('dl', { class: 'explore-facts' }, factsOf(place, now).map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, label === BEST ? best! : value)))),
+      h('div', { class: 'explore-about' }, h('h2', {}, 'About'), h('p', { class: 'explore-line' }, place.line), h('p', {}, place.about)),
       place.group === 'stars' ? indianSky() : null].filter((c): c is HTMLElement => !!c));
   }
 
