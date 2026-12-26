@@ -1,5 +1,6 @@
 /** Home: the menu's colour, Saturn's slow turning, and parts that fade in once. Without it the page is still whole. */
 import './page';
+import './testers';
 import { saturn } from './saturn';
 import { calm, past } from './track';
 

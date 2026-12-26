@@ -67,9 +67,9 @@ describe.skipIf(EVERYTHING)('the small website, as built', () => {
     expect(existsSync(icons) ? readdirSync(icons).sort() : []).toEqual(REAL_ICONS ? ['app-store.png', 'google-play.png'] : []);
   });
 
-  it('has nothing to fill in, and draws nothing before its styles', () => {
+  it('has nothing to fill in but the address of a tester, and draws nothing before its styles', () => {
     for (const page of built) {
-      expect(text(page)).not.toMatch(/<(input|select|textarea|form|button)\b/);
+      expect(text(page).replace(/<aside class="testers"[\s\S]*?<\/aside>/, '')).not.toMatch(/<(input|select|textarea|form|button)\b/);
       expect(text(page)).toMatch(/<link rel="stylesheet"[^>]*href="\/assets\//);
       expect(text(page)).toMatch(/<link rel="preload"[^>]*as="font"/);
     }

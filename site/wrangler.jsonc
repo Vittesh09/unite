@@ -1,0 +1,15 @@
+{
+  // The website as it is live: plain files, and a script for /testers only. Build it first with `npm run site:build`.
+  "name": "yellow-fire-0cbe",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  "routes": [{ "pattern": "unite.vittesh.com", "custom_domain": true }],
+  "assets": { "directory": "../site-dist", "not_found_handling": "404-page", "run_worker_first": ["/testers"] },
+  // Can only reach inboxes verified in this Cloudflare account. The inbox itself is the secret TO, never written here.
+  "send_email": [{ "name": "EMAIL" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }],
+  "vars": { "FROM": "testers@vittesh.com" },
+  // Requests hold someone's email address, so they are never written down.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "redact_query_string": true }
+}

@@ -13,7 +13,8 @@ export const LATER = ['moments', 'prints', 'pricing', 'refunds', 'shipping'];
 
 export const details = {
   site: SITE,
-  updated: '25 December 2026',
+  updated: '26 December 2026',
+  termsUpdated: '24 December 2026',
 
   /** Who runs Unite, as it should appear on policies. */
   owner: '',

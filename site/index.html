@@ -9,6 +9,21 @@
     <script type="module" src="/js/home.ts"></script>
   </head>
   <body class="home">
+    <!-- Shown only while testers are wanted, and until it is closed or answered. -->
+    <aside class="testers" aria-label="Testers wanted" hidden>
+      <form action="/testers" method="post">
+        <label for="tester">Help test Unite on Android</label>
+        <button class="testers-open" type="button">Join</button>
+        <div class="testers-fields">
+          <input id="tester" name="email" type="email" placeholder="Your Google Play email" autocomplete="email" maxlength="254" required />
+          <input class="testers-trap" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button type="submit">Join</button>
+        </div>
+        <p role="status">For adults. Used only to invite you. <a href="/privacy#testers">Privacy</a></p>
+      </form>
+      <button class="testers-close" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+    </aside>
+    <script>try { if (!localStorage.getItem('testers')) document.querySelector('.testers').hidden = false; } catch { document.querySelector('.testers').hidden = false; }</script>
     <!-- header -->
     <main id="main">
       <section class="rise" aria-labelledby="title">

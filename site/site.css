@@ -23,6 +23,26 @@ h2 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); font-weight: 250; font-stretch:
 .top nav a { display: grid; align-items: center; min-height: 44px; color: var(--haze); text-decoration: none; }
 .top nav a:is(:hover, [aria-current]) { color: var(--moonlight); }
 
+/* Asks for testers above everything else on the home page. On a phone the field opens when Join is pressed. */
+.testers { position: relative; padding: calc(var(--top) + 10px) 60px 10px var(--gutter); background: #fff8e7; color: #1b1d27; }
+.testers[hidden] { display: none; }
+.testers form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; }
+.testers label { font-size: 1.0625rem; font-weight: 600; }
+.testers-fields { display: flex; gap: 8px; }
+.testers input { width: 250px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #8d8778; border-radius: 12px; background: #fff; color: #1b1d27; font: inherit; }
+.testers input::placeholder { color: #66645f; opacity: 1; }
+.testers form button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #1b1d27; color: #fff8e7; font: inherit; font-weight: 600; cursor: pointer; }
+.testers form button:disabled { opacity: 0.6; }
+.testers .testers-open { display: none; }
+.testers p { color: #565866; font-size: 0.9375rem; }
+.testers p a { color: inherit; }
+.testers.is-done p { color: #1b1d27; font-size: 1.0625rem; line-height: 44px; }
+.testers :is(input, button, a):focus-visible { outline: 2px solid #a5201a; outline-offset: 2px; }
+/* People never see this one. Only programs fill it in. */
+.testers .testers-trap { position: absolute; left: -9999px; }
+.testers-close { position: absolute; top: calc(var(--top) + 10px); right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #1b1d27; cursor: pointer; }
+.testers-close svg { width: 18px; height: 18px; }
+
 /* Home: the menu lies over the page, and home.ts says when the page behind it is light. */
 .home .top { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .home .top::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -26px; background: linear-gradient(#000 74%, transparent); transition: opacity 0.4s; }
@@ -134,6 +154,15 @@ details p { padding: 0 0 22px; color: var(--haze); }
   .nights { gap: 44px; }
   .foot { grid-template-columns: minmax(0, 1fr); }
   .fan { margin: 0 -12px; }
+}
+@media (max-width: 760px) {
+  .testers form { justify-content: space-between; }
+  .testers .testers-open { display: block; }
+  .testers:not(.is-open, .is-done) :is(.testers-fields, p) { display: none; }
+  .testers.is-open .testers-open { display: none; }
+  .testers.is-open label { line-height: 44px; }
+  .testers-fields { width: calc(100% + 60px - var(--gutter)); margin-right: calc(var(--gutter) - 60px); }
+  .testers-fields input { flex: 1; }
 }
 @media (max-width: 520px) {
   .top { gap: 10px; }
