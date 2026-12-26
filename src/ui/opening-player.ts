@@ -33,12 +33,13 @@ export function player(canvas: HTMLCanvasElement, full: boolean) {
     scene.clear();
   };
 
-  const go = () => new Promise<Run>((resolve, reject) => {
+  /** `begun` is called with the first frame, so whatever goes with the picture starts at the very same moment. */
+  const go = (begun = () => {}) => new Promise<Run>((resolve, reject) => {
     const gaps: number[] = [];
     let start = 0;
     let last = 0;
     const step = (now: number) => {
-      if (!start) start = now;
+      if (!start) { start = now; begun(); }
       if (last) gaps.push(now - last);
       last = now;
       shown += 1;

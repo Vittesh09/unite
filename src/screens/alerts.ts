@@ -55,7 +55,7 @@ export function openAlerts() {
       paintLevel();
       withPro('reminders', () => set(level));
     } });
-    return h('label', { class: 'plan' }, input, h('span', {}, h('b', {}, name), h('small', {}, note)), level > 1 ? proMark() : null);
+    return h('label', { class: 'plan' }, input, h('span', {}, h('b', {}, name, level > 1 ? proMark() : null), h('small', {}, note)));
   }));
   const set = (level: Priority) => { update({ alertLevel: level }); paintLevel(); void planAlerts(); };
   const paintLevel = () => {

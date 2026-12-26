@@ -20,11 +20,11 @@ export function bestMonths(ra: number): string {
   return `${month(day - 45)} to ${month(day + 45)}`;
 }
 
-export const BEST = 'Best here';
+export const BEST = 'Best months';
 /** Those months, or why there are none from this far north or south. */
 export function bestHere(months: string, dec: number, lat: number): string {
   const most = highestEver(dec, lat);
-  return most < 5 ? 'Never rises' : most < USEFUL ? 'Always very low' : months;
+  return most < 5 ? 'None from here' : most < USEFUL ? 'Low all year' : months;
 }
 
 interface Moment { time: Date; up: [number, number, number] }

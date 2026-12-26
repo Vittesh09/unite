@@ -11,7 +11,14 @@ import { proMark } from '../ui/pro-mark';
 import { openFinder } from './explore-finder';
 import { indianSky } from './indian-sky';
 
-const GROUPS: [Place['group'], string, IconName][] = [['planets', 'Planets', 'planet'], ['deep', 'Deep sky', 'galaxy'], ['stars', 'Constellations', 'lines']];
+/** Two tabs. Constellations and the deep sky share one, taking turns, with a list to look through. */
+const TABS: [string, IconName, Place['group'][]][] = [['Planets', 'planet', ['planets']], ['Stars & galaxies', 'galaxy', ['stars', 'deep']]];
+/** Those free to see come first: Orion, then the Pleiades, and so on. */
+function inTurn(places: Place[], groups: Place['group'][]) {
+  const [first, second = []] = groups.map((group) => places.filter((p) => p.group === group && !p.pro));
+  const free = Array.from({ length: Math.max(first.length, second.length) }, (_, i) => [first[i], second[i]]).flat().filter(Boolean);
+  return [...free, ...places.filter((p) => groups.includes(p.group) && p.pro)];
+}
 const FEATURE = { planets: 'inside', deep: 'deep', stars: 'stars' } as const;
 
 /** The long lists are only fetched when someone goes looking for more. */
@@ -21,13 +28,15 @@ async function loadMore() {
   return [...PLACES, ...more];
 }
 
+const tabOf = (place: Place) => TABS.find(([, , groups]) => groups.includes(place.group))!;
+
 export function exploreScreen() {
   const stage = h('div', { class: 'explore-stage' });
   const body = h('div', { class: 'explore-body' });
   const groups = h('div', { class: 'text-tabs', role: 'group', 'aria-label': 'What to explore' });
   // With Pro the arrows go through everything. Without it they keep to what is open.
   const step = async (by: number) => {
-    const list = (hasPro() && place.group !== 'planets' ? await loadMore() : PLACES).filter((p) => p.group === place.group);
+    const list = inTurn(hasPro() && place.group !== 'planets' ? await loadMore() : PLACES, tabOf(place)[2]);
     show(list[(list.indexOf(place) + by + list.length) % list.length]);
   };
   const title = h('h1', { class: 'display' });
@@ -43,19 +52,18 @@ export function exploreScreen() {
   let place = PLACES[0];
   let inside = false;
 
-  const tabs = GROUPS.map(([key, label, sign]) => h('button', { type: 'button', 'data-key': key, onclick: () => show(PLACES.find((p) => p.group === key)!) }, icon(sign), label));
+  const tabs = TABS.map(([label, sign, groups]) => h('button', { type: 'button', onclick: () => { if (!groups.includes(place.group)) show(inTurn(PLACES, groups)[0]); } }, icon(sign), label));
   groups.append(...tabs);
 
   function paintTabs() {
-    tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === place.group)));
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(TABS[i] === tabOf(place))));
   }
 
   async function findMore() {
-    const { group } = place;
-    if (group === 'planets') return;
-    const list = (await loadMore()).filter((p) => p.group === group);
-    openFinder(group === 'stars' ? 'Constellations' : 'Deep sky', list, (picked, close) => {
-      if (picked.pro) withPro(FEATURE[group], () => { close(); go(picked); });
+    if (place.group === 'planets') return;
+    const [label, , groups] = tabOf(place);
+    openFinder(label, inTurn(await loadMore(), groups), (picked, close) => {
+      if (picked.pro) withPro(FEATURE[picked.group], () => { close(); go(picked); });
       else { close(); go(picked); }
     });
   }
@@ -74,8 +82,8 @@ export function exploreScreen() {
     action.replaceChildren(...(look ? [look] : []));
     all.hidden = place.group === 'planets';
     hero.classList.toggle('has-more', !all.hidden);
-    all.replaceChildren(icon('search'), place.group === 'stars' ? 'All 88' : 'See more');
-    all.setAttribute('aria-label', place.group === 'stars' ? 'All 88 constellations' : 'More of the deep sky');
+    all.replaceChildren(icon('search'), 'See more');
+    all.setAttribute('aria-label', 'All constellations, clusters, nebulas and galaxies');
     const now = new Date();
     const months = place.facts.find(([label]) => label === BEST)?.[1];
     const best = months && bestHere(months, findByName(place.sky)!.dec, getState().place.lat);

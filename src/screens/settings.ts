@@ -42,7 +42,7 @@ function cloudRow() {
 }
 
 const openCredits = () => openPanel('Credits', h('div', { class: 'credits' },
-  h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened. In Explore, Venus is shown by radar, and the colours of Mercury and Neptune are stronger than in life.'),
+  h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened. Planets: NASA/JPL-Caltech, with Jupiter from Cassini (Space Science Institute, PIA07782), Venus from Mariner 10 (PIA23791), Mercury from MESSENGER (Johns Hopkins APL/Carnegie Institution of Washington, PIA15160) and Neptune from Voyager 2 (PIA01492), toned to match how they look to the eye.'),
   h('p', {}, 'Vikram on the Moon, seen by the Pragyan rover: ISRO, Chandrayaan-3 gallery, isro.gov.in, cropped. Perseverance and Ingenuity on Mars: NASA/JPL-Caltech/MSSS, PIA24542, cropped. Falcon 9 carrying cargo to the space station: NASA/John Kraus, NHQ20261013_admin_0003, cropped. Southern India and Sri Lanka at night: NASA, ISS075-E-301042, cropped. Unite is an independent app. It isn’t connected with or endorsed by ISRO, NASA, SpaceX or any company it names.'),
   h('p', {}, `Satellite orbits: CelesTrak. Launches and headlines: Launch Library 2 and Spaceflight News by The Space Devs, with each story credited to its publisher. Weather: ${FORECASTER}, CC BY 4.0${FORECASTER === 'Open-Meteo' ? '' : ', hours filled in between'}. Names of towns: GeoNames, CC BY 4.0, shortened. Night lights: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.`),
   h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
@@ -61,7 +61,8 @@ export function openSettings() {
     const [name, value] = !SELLING ? ['What’s in Pro', ''] : pro ? ['You have Pro', ''] : hasPass() ? ['Your 7-day pass', `Until ${formatDay(new Date(passUntil))}`] : ['See the plans', ''];
     plans.replaceChildren(...[row(name, value, () => showPlans()),
       canFrame() ? row('Orders and receipts', '', openReceipts) : null,
-      canSwitchPro ? h('li', {}, switchRow('Pro unlocked (test only)', null, hasPro(), switchPro)) : null].filter((li) => li !== null));
+      canSwitchPro ? h('li', {}, switchRow('Pro unlocked (test only)', null, hasPro(), switchPro)) : null,
+      canSwitchPro ? row('First opening (test only)', '', () => { sessionStorage.setItem('first', '1'); location.reload(); }) : null].filter((li) => li !== null));
   };
   paintPlans();
   const alerts = h('span');

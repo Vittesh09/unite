@@ -18,15 +18,20 @@ export function openFinder(title: string, places: Place[], pick: (place: Place, 
     const isDeep = place.group === 'deep';
     const words = fold(`${place.name} ${object.name} ${object.alias ?? ''} ${object.type} ${place.line}`);
     return { place, object, words, row: h('li', {}, h('button', { type: 'button', onclick: () => pick(place, close) },
-      h('span', {}, h('strong', {}, place.name), h('small', {}, isDeep ? object.type : place.line)), place.pro ? proMark() : null)) };
-  // What is open comes first, then what is easiest to see.
-  }).sort((a, b) => Number(!!a.place.pro) - Number(!!b.place.pro) || (a.place.group === 'deep' ? 'EDBT'.indexOf(a.place.see ?? 'E') - 'EDBT'.indexOf(b.place.see ?? 'E') : a.place.name.localeCompare(b.place.name)));
+      h('span', {}, h('strong', {}, place.name, place.pro ? proMark() : null), h('small', {}, isDeep ? object.type : place.line)))) };
+  // What is open comes first, in the order the arrows go. Then constellations by name, and the deep sky by what is easiest to see.
+  }).sort((a, b) => {
+    const [p, q] = [a.place, b.place];
+    if (!p.pro || !q.pro) return Number(!!p.pro) - Number(!!q.pro);
+    if (p.group !== q.group) return p.group === 'stars' ? -1 : 1;
+    return p.group === 'deep' ? 'EDBT'.indexOf(p.see ?? 'E') - 'EDBT'.indexOf(q.see ?? 'E') : p.name.localeCompare(q.name);
+  });
   type Row = (typeof rows)[number];
 
-  const type = (...types: string[]) => ({ object }: Row) => types.includes(object.type);
+  const type = (...types: string[]) => ({ place, object }: Row) => place.group === 'deep' && types.includes(object.type);
   const chips: [string, (row: Row) => boolean][] = [['All', () => true], ['Up tonight', ({ object }) => !!tonight(object, now, here)],
-    ...(places[0].group === 'stars' ? [['Zodiac', ({ place }: Row) => ZODIAC.has(place.name)] as [string, (row: Row) => boolean]]
-      : [['Clusters', type('Star cluster', 'Globular cluster', 'Star group')], ['Nebulas', type('Nebula', 'Planetary nebula', 'Supernova remnant')], ['Galaxies', type('Galaxy')]] as [string, (row: Row) => boolean][])];
+    ['Constellations', ({ place }) => place.group === 'stars'], ['Zodiac', ({ place }) => place.group === 'stars' && ZODIAC.has(place.name)],
+    ['Clusters', type('Star cluster', 'Globular cluster', 'Star group')], ['Nebulas', type('Nebula', 'Planetary nebula', 'Supernova remnant')], ['Galaxies', type('Galaxy')]];
   let chosen = 0;
   const box = h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search', autocomplete: 'off', enterkeyhint: 'search', oninput: () => fill() });
   const list = h('ul', { class: 'finder' });

@@ -27,7 +27,7 @@ import { homeScreen } from './screens/home';
 import { newsScreen } from './screens/news';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
-import { checkPro, hasPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
+import { canSwitchPro, checkPro, hasPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
 import { onAlertTap, planAlerts } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
@@ -179,7 +179,10 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape') go
 document.body.append(home.el, explore.el, news.el, sky.el, dock);
 show('home');
 // Nothing heavy runs during the opening, so it stays smooth.
-const firstVisit = !getState().welcomed;
+// Test versions can play it again from Settings.
+const again = canSwitchPro && !!sessionStorage.getItem('first');
+sessionStorage.removeItem('first');
+const firstVisit = again || !getState().welcomed;
 setWelcoming(firstVisit);
 void playIntro(firstVisit).then(() => {
   setOpened();

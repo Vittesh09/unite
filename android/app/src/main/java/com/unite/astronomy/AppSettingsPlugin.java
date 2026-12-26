@@ -1,7 +1,9 @@
 package com.unite.astronomy;
 
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.provider.Settings;
 import android.text.format.DateFormat;
@@ -47,6 +49,15 @@ public class AppSettingsPlugin extends Plugin {
             else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             call.resolve();
         });
+    }
+
+    /** Whether to stay silent: the phone is on silent or vibrate, or the person is already listening to something. */
+    @PluginMethod
+    public void quiet(PluginCall call) {
+        AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        JSObject result = new JSObject();
+        result.put("quiet", audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || audio.isMusicActive());
+        call.resolve(result);
     }
 
     /** The 12 or 24-hour clock chosen in the phone's settings, which a web page can't see. */

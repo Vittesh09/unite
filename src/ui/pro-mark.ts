@@ -1,4 +1,4 @@
 import { h } from '../lib/dom';
 
-/** Marks what needs Pro. The page hides every mark once someone has it. */
-export const proMark = () => h('span', { class: 'pro-mark' }, 'Pro');
+/** An asterisk after what needs Pro. The tray says the rest once it is tapped. The page hides every mark once someone has it. */
+export const proMark = () => h('span', { class: 'pro-mark' }, h('span', { 'aria-hidden': 'true' }, '*'), h('span', { class: 'sr-only' }, ' Pro'));

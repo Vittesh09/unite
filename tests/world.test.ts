@@ -21,8 +21,8 @@ describe('anywhere in the world', () => {
     expect(['Asia/Calcutta', 'America/New_York', 'Europe/Kyiv', 'America/Buenos_Aires'].map(zoneOf)).toEqual(['Asia/Kolkata', 'America/New_York', 'Europe/Kiev', 'America/Argentina/Buenos_Aires']);
   });
   it('says when a constellation can’t be seen from there', () => {
-    expect(bestHere('May to August', -60, 51)).toBe('Never rises');
-    expect(bestHere('May to August', -60, 19)).toBe('Always very low');
+    expect(bestHere('May to August', -60, 51)).toBe('None from here');
+    expect(bestHere('May to August', -60, 19)).toBe('Low all year');
     expect(bestHere('May to August', -60, -33)).toBe('May to August');
   });
 });

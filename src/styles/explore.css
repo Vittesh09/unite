@@ -1,18 +1,23 @@
 /* Explore: the object is the page. Words come second, controls third. */
 .explore { padding-right: 0; padding-left: 0; background: #000; }
-.text-tabs { position: relative; z-index: 2; display: flex; justify-content: space-between; max-width: 560px; margin: 6px auto 20px; padding: 0 var(--gutter); }
-.text-tabs button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; color: var(--haze); font-size: var(--text); font-weight: 500; white-space: nowrap; }
+.text-tabs { position: relative; z-index: 2; display: flex; gap: 28px; max-width: 560px; margin: 6px auto 20px; padding: 0 var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.text-tabs::-webkit-scrollbar { display: none; }
+.text-tabs button { position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-height: 48px; color: var(--haze); font-size: var(--text); font-weight: 500; white-space: nowrap; }
 .text-tabs .icon { flex: none; width: 20px; height: 20px; }
-.text-tabs button::after { content: ''; position: absolute; bottom: 4px; width: 24px; height: 2px; border-radius: 1px; background: transparent; }
+.text-tabs button::after { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 2px; border-radius: 1px; background: transparent; }
 .text-tabs [aria-pressed='true'] { color: var(--moonlight); }
 .text-tabs [aria-pressed='true']::after { background: var(--red-light); }
 .explore-hero { position: relative; height: clamp(272px, calc(100dvh - var(--top) - var(--bottom) - 390px), 600px); }
 .explore-stage { position: absolute; inset: calc(-8px - var(--top)) 0 0; }
 .has-more > .explore-stage { top: 20px; }
 /* The name, and what to do with it, on one line. Everything below keeps to the same left edge. */
-.explore-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 560px; margin: 0 auto; padding: 0 var(--gutter); }
-.explore-title .display { min-width: 0; margin-left: -2px; }
+.explore-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; max-width: 560px; margin: 0 auto; padding: 0 var(--gutter); }
+/* Narrow phones: a slightly narrower letter keeps the name and “Look inside” side by side. */
+@media (max-width: 385px) { .explore-title .display { font-stretch: 106%; } }
+/* Large text can leave no room for both, and then the action goes below. */
+.explore-title .display { max-width: 100%; margin-left: -2px; overflow-wrap: anywhere; }
 .explore-action { flex: none; }
+.explore-action .link { font-size: var(--text); }
 .explore-action:empty { display: none; }
 .explore-title .display { font-size: var(--big); font-weight: 200; }
 .explore-title [data-long='1'] { font-stretch: 100%; }
