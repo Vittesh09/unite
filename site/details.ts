@@ -13,7 +13,7 @@ export const LATER = ['moments', 'prints', 'pricing', 'refunds', 'shipping'];
 
 export const details = {
   site: SITE,
-  updated: '24 December 2026',
+  updated: '25 December 2026',
 
   /** Who runs Unite, as it should appear on policies. */
   owner: '',
@@ -34,7 +34,7 @@ export const details = {
   playStore: '',
 
   /** Kept equal to the prices in the app by tests/site.test.ts. */
-  forever: '₹349', pass: '₹49', large: '₹1,500', small: '₹1,150',
+  forever: '₹299', pass: '₹49', large: '₹1,500', small: '₹1,150',
 };
 
 /** Before the app is out: `false` shows plain phones of our own drawing, `true` the stores' real icons, which both companies keep for apps people can already get. */

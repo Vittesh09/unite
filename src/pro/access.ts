@@ -17,7 +17,7 @@ export const SELLING = STORE === 'live' || STORE === 'practice';
 const FOREVER = 'unite_pro_lifetime';
 export const PASS = 'unite_week_pass';
 export const PLANS = [
-  { id: FOREVER, name: 'Forever', price: '₹349', every: 'once', note: 'Pay once.' },
+  { id: FOREVER, name: 'Forever', price: '₹299', every: 'once', note: 'Pay once.' },
   { id: PASS, name: '7-day pass', price: '₹49', every: 'once', note: 'For a trip. It ends by itself.' },
 ] as const;
 
