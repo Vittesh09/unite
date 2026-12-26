@@ -23,25 +23,40 @@ h2 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); font-weight: 250; font-stretch:
 .top nav a { display: grid; align-items: center; min-height: 44px; color: var(--haze); text-decoration: none; }
 .top nav a:is(:hover, [aria-current]) { color: var(--moonlight); }
 
-/* Asks for testers above everything else on the home page. On a phone the field opens when Join is pressed. */
-.testers { position: relative; padding: calc(var(--top) + 10px) 60px 10px var(--gutter); background: #fff8e7; color: #1b1d27; }
+/* Asks for testers above everything else on the home page: a slim bar that grows only to say what went wrong. */
+.testers { position: relative; padding: calc(var(--top) + 5px) 50px 5px var(--gutter); background: #fff8e7; color: #1b1d27; transition: padding 0.2s; }
 .testers[hidden] { display: none; }
-.testers form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; }
-.testers label { font-size: 1.0625rem; font-weight: 600; }
-.testers-fields { display: flex; gap: 8px; }
-.testers input { width: 250px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #8d8778; border-radius: 12px; background: #fff; color: #1b1d27; font: inherit; }
-.testers input::placeholder { color: #66645f; opacity: 1; }
-.testers form button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #1b1d27; color: #fff8e7; font: inherit; font-weight: 600; cursor: pointer; }
-.testers form button:disabled { opacity: 0.6; }
-.testers .testers-open { display: none; }
-.testers p { color: #565866; font-size: 0.9375rem; }
+.testers.is-wrong { padding-bottom: 26px; }
+.testers form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 20px; }
+.testers h2 { font-size: 0.9375rem; font-weight: 600; font-stretch: 100%; line-height: 30px; letter-spacing: 0; }
+.testers-fields { position: relative; display: flex; align-items: center; gap: 8px; }
+.testers #tester { width: 220px; min-width: 0; height: 30px; min-height: 0; padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px #857f70; color: #1b1d27; font-size: 1rem; }
+.testers #tester::placeholder { color: #625f56; opacity: 1; }
+.testers #tester:focus { outline: none; box-shadow: inset 0 -2px #1b1d27; }
+.testers #tester[aria-invalid] { box-shadow: inset 0 -2px #a5201a; }
+.testers form button { position: relative; min-height: 30px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: #1b1d27; font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+/* Easier to tap than it looks. */
+.testers form button::before { content: ''; position: absolute; inset: -7px -6px; }
+.testers p { position: absolute; top: calc(100% + 2px); left: 0; display: flex; align-items: center; gap: 6px; color: #a5201a; font-size: 0.875rem; line-height: 18px; white-space: nowrap; }
+.testers p svg { flex: none; width: 15px; height: 15px; }
 .testers p a { color: inherit; }
-.testers.is-done p { color: #1b1d27; font-size: 1.0625rem; line-height: 44px; }
-.testers :is(input, button, a):focus-visible { outline: 2px solid #a5201a; outline-offset: 2px; }
+.testers-privacy { color: #565866; font-size: 0.875rem; line-height: 30px; }
+.testers .testers-open { display: none; }
+.testers.is-done p { position: static; color: #1b1d27; font-size: 0.9375rem; line-height: 30px; }
+.testers :is(button, a):focus-visible { outline: 2px solid #a5201a; outline-offset: 2px; }
 /* People never see this one. Only programs fill it in. */
 .testers .testers-trap { position: absolute; left: -9999px; }
-.testers-close { position: absolute; top: calc(var(--top) + 10px); right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #1b1d27; cursor: pointer; }
-.testers-close svg { width: 18px; height: 18px; }
+.testers-close { position: absolute; top: calc(var(--top) - 2px); right: 4px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #1b1d27; cursor: pointer; }
+.testers-close svg { width: 16px; height: 16px; }
+
+/* Three dots over the word while the address is on its way. Without motion they stay still. */
+.testers form .is-waiting-reply { color: transparent; cursor: default; }
+.is-waiting-reply::after { content: ''; position: absolute; inset: 0; margin: auto; width: 5px; height: 5px; border-radius: 50%; color: #1b1d27; background: currentColor; box-shadow: -9px 0, 9px 0; animation: sending 1.1s linear infinite; }
+@keyframes sending {
+  0%, 100% { background: rgb(27 29 39 / 0.25); box-shadow: -9px 0 #1b1d27, 9px 0 rgb(27 29 39 / 0.25); }
+  33% { background: #1b1d27; box-shadow: -9px 0 rgb(27 29 39 / 0.25), 9px 0 rgb(27 29 39 / 0.25); }
+  66% { background: rgb(27 29 39 / 0.25); box-shadow: -9px 0 rgb(27 29 39 / 0.25), 9px 0 #1b1d27; }
+}
 
 /* Home: the menu lies over the page, and home.ts says when the page behind it is light. */
 .home .top { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -158,11 +173,12 @@ details p { padding: 0 0 22px; color: var(--haze); }
 @media (max-width: 760px) {
   .testers form { justify-content: space-between; }
   .testers .testers-open { display: block; }
-  .testers:not(.is-open, .is-done) :is(.testers-fields, p) { display: none; }
-  .testers.is-open .testers-open { display: none; }
-  .testers.is-open label { line-height: 44px; }
-  .testers-fields { width: calc(100% + 60px - var(--gutter)); margin-right: calc(var(--gutter) - 60px); }
-  .testers-fields input { flex: 1; }
+  .testers:not(.is-open, .is-done) .testers-fields { display: none; }
+  /* The field takes the place of the words, so the bar stays as slim as it was. The menu just below has the privacy page. */
+  .testers.is-open .testers-open, .testers-privacy { display: none; }
+  .testers.is-open h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .testers-fields { width: 100%; }
+  .testers #tester { flex: 1; }
 }
 @media (max-width: 520px) {
   .top { gap: 10px; }
