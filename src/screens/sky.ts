@@ -540,7 +540,7 @@ export function skyScreen(onExit: () => void) {
   }
 
   function layersSheet(): [string, HTMLElement] {
-    const link = (name: IconName, label: string, open: () => void, pro = false) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, icon(name), h('span', {}, label), pro ? proMark() : null, icon('next')));
+    const link = (name: IconName, label: string, open: () => void, pro = false) => h('li', {}, h('button', { type: 'button', class: 'view-row', onclick: open }, icon(name), h('span', {}, label, pro ? proMark() : null), icon('next')));
     return ['View', h('div', { class: 'view-sheet' },
       h('ul', {},
         choice('camera', 'Camera', () => !!view?.cameraOn, setCamera),

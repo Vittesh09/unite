@@ -11,7 +11,8 @@ body { position: relative; overflow: clip; }
 }
 .screen section { margin-top: 40px; }
 .screen section > h2 { margin-bottom: 8px; }
-.section-head { display: flex; align-items: center; justify-content: space-between; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.section-head > button { flex: none; }
 
 /* A capsule of three, and Astro Walk on its own beside it: one line, one height. The glass has no colour of its own. */
 .dock { position: fixed; z-index: 20; right: 18px; bottom: calc(var(--bottom) + 10px); left: 18px; display: flex; align-items: stretch; gap: 10px; max-width: 460px; margin: 0 auto; }
@@ -81,9 +82,9 @@ body { position: relative; overflow: clip; }
 .rail { display: flex; gap: 6px; margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 var(--gutter); scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
 .rail > * { flex: none; scroll-snap-align: start; }
-.rail-item { display: grid; align-content: start; justify-items: center; width: 118px; padding: 8px 4px; border-radius: 18px; text-align: center; line-height: 1.25; }
+.rail-item { display: grid; align-content: start; justify-items: center; width: min-content; min-width: 118px; padding: 8px 4px; border-radius: 18px; text-align: center; line-height: 1.25; }
 button.rail-item:active, .spot:active, .pick:active { background: var(--raised); }
-.rail-item.is-wide { width: 138px; }
+.rail-item.is-wide { min-width: 138px; }
 .rail-item strong { font-weight: 600; text-wrap: balance; }
 .rail-note { color: var(--haze); font-size: var(--small); text-wrap: balance; }
 .rail-art { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 8px; }
@@ -365,7 +366,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .star-mark .is-lit { border-color: var(--moonlight); background: var(--moonlight); }
 .pick .star-mark { gap: 2px; }
 .pick .star-mark i { width: 9px; height: 9px; }
-.phases .rail-item { width: 88px; }
+.phases .rail-item { min-width: 94px; }
 .phases .rail-art { width: 52px; height: 52px; }
 .phases canvas { width: 52px; height: 52px; }
 .rail-art > canvas { width: 56px; height: 56px; }
@@ -549,10 +550,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .alerts-page section > .switch-row { width: 100%; }
 .alerts-page .plans { margin: 0; }
 .alerts-page .plans legend { font-size: var(--text); font-family: var(--title); font-stretch: 112%; }
-.pro-mark { color: var(--red-light); font-size: var(--small); font-weight: 500; }
+.pro-mark { flex: none; position: relative; color: inherit; font-weight: 500; }
 .has-pro .pro-mark { display: none; }
-:is(.button, .link) > .pro-mark { margin-left: 10px; }
-.button-primary > .pro-mark { color: inherit; opacity: 0.8; }
 .alert-problems:empty { display: none; }
 .alert-problem { display: grid; justify-items: start; gap: 14px; }
 .alert-problem:empty { display: none; }

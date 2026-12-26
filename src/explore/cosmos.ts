@@ -226,7 +226,8 @@ export class Cosmos {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const [w, hgt] = [Math.round(width * dpr), Math.round(height * dpr)];
     for (const c of [this.canvas, this.overlay]) if (c.width !== w || c.height !== hgt) { c.width = w; c.height = hgt; }
-    const half = Math.min(w, hgt * 0.98) / 2;
+    // Saturn's rings need the whole width, and the tips of a tilted view a little more.
+    const half = Math.min(w * (place.name === 'Saturn' ? 0.86 : 1), hgt * 0.98) / 2;
     const frame = [w / 2 / half, hgt / 2 / half];
     const lean = turnX(this.pitch);
     const spin = times(times(lean, turnZ(-(place.globe?.tilt ?? 0) * RAD)), turnY(this.yaw));
@@ -259,7 +260,7 @@ export class Cosmos {
 
   private paintGlobe({ name, globe }: Place, shown: number, frame: number[], half: number, spin: Rows, time: number) {
     const gl = this.gl!;
-    const { kind, cell, radius, air, turn = 0, layers } = globe!;
+    const { kind, cell, radius, air, layers } = globe!;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.empty);
     bindTexture(gl, 0, this.atlas);
@@ -267,7 +268,7 @@ export class Cosmos {
     const pad = <T>(list: T[]) => Array.from({ length: 6 }, (_, i) => list[Math.min(i, list.length - 1)]);
     const uniforms: Uniforms = {
       uFrame: frame, uKind: kind, uCell: cell, uDistance: DISTANCE, uFocus: FOCUS, uRadius: radius, uPixel: 1.4 / half, uShown: shown,
-      uCut: this.cut < 0.004 ? 0 : this.cut, uTime: time % 1000, uTurn: turn, uAir: air, uSun: name === 'Saturn' ? SATURN_SUN : SUN,
+      uCut: this.cut < 0.004 ? 0 : this.cut, uTime: time % 1000, uAir: air, uSun: name === 'Saturn' ? SATURN_SUN : SUN,
       uSpin: fromRows(...flip(spin)), uTilt: fromRows(...flip(turnX(this.pitch * 0.7))),
       uLayers: layers.length, uCore: layers[layers.length - 1].to,
       uDepth: new Float32Array(pad(layers.map((l) => l.to))), uHeat: new Float32Array(pad(layers.map((l) => l.color)).flat()),

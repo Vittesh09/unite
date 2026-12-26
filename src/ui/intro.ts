@@ -7,6 +7,7 @@ import { h } from '../lib/dom';
 import { moonDrawn } from '../lib/opened';
 import { getState } from '../lib/store';
 import { player } from './opening-player';
+import { music, soundButton } from './music';
 import { ease, FULL, out, SHORT, type View } from './opening-scene';
 
 const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
@@ -36,9 +37,10 @@ export async function playIntro(full: boolean): Promise<void> {
   let skip = () => {};
   const skipped = new Promise<void>((resolve) => { skip = resolve; });
   const intro = h('button', { type: 'button', class: 'intro', 'aria-label': 'Skip opening', onclick: () => skip() }, shade, canvas, word, about);
+  const sound = full ? soundButton() : null;
   // The glass bar blurs whatever is behind it again for every frame, so it only comes in afterwards.
   document.documentElement.classList.add('opening');
-  document.body.append(intro);
+  document.body.append(intro, ...(sound ? [sound] : []));
   // The ring becomes the dial around the Moon, so the real one stays out of sight until it has landed there.
   const dial = document.querySelector<SVGElement>('.moon-dial');
   if (dial) dial.style.opacity = '0';
@@ -58,7 +60,7 @@ export async function playIntro(full: boolean): Promise<void> {
     film = player(canvas, full);
     if (!film) return;
     // The Moon's map is large. Putting it in place while the opening plays would make it stumble.
-    await Promise.race([Promise.all([moonDrawn, document.fonts?.load('250 44px "Anek Latin Variable"', 'Unite').catch(() => {})]), wait(2500)]);
+    await Promise.race([Promise.all([moonDrawn, document.fonts?.load('250 44px "Anek Latin Variable"', 'Unite').catch(() => {}), full ? music.ready() : null]), wait(2500)]);
     film.warm(look());
     window.addEventListener('resize', resized);
     const gone = (time: number) => ease(time, AT.leave, 0.35);
@@ -74,11 +76,13 @@ export async function playIntro(full: boolean): Promise<void> {
     await Promise.race([Promise.all(playing.map((animation) => animation.ready)).catch(() => {}), wait(1500)]);
     // One that hangs, or never gets going, gives way to the app.
     const stuck = wait(1000).then(() => (film!.shown() < 3 ? null : wait(AT.end * 1000 - 600).then(() => null)));
-    await Promise.race([film.go(), stuck]);
+    await Promise.race([film.go(() => { if (full) music.begin(); }), stuck]);
   }
 
   await Promise.race([perform().catch(() => { /* The app simply opens without it. */ }), skipped]);
   if (dial) dial.style.opacity = '';
+  // Skipped, or never started: the music goes straight to its quiet part.
+  if (full) music.settle();
   // The words hold still while everything fades. Only the dial goes back to being itself.
   playing.forEach((animation) => { if ((animation.effect as KeyframeEffect).target === dial) animation.cancel(); });
   intro.classList.add('is-done');

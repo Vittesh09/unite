@@ -2,7 +2,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 /** Unite's own small additions to Android. */
-export const phone = registerPlugin<{ clock(): Promise<{ hours: 12 | 24 }>; open(): Promise<void>; location(): Promise<void>; awake(options: { on: boolean }): Promise<void> }>('AppSettings');
+export const phone = registerPlugin<{ clock(): Promise<{ hours: 12 | 24 }>; open(): Promise<void>; location(): Promise<void>; awake(options: { on: boolean }): Promise<void>; quiet(): Promise<{ quiet: boolean }> }>('AppSettings');
 
 export function openPhoneSettings(page: 'app' | 'phone' = 'app') {
   if (Capacitor.getPlatform() === 'android') void (page === 'phone' ? phone.location() : phone.open()).catch(() => {});

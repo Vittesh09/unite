@@ -11,7 +11,7 @@ type StarRow = [name: string, ra: number, dec: number, mag: number, bv: number, 
 interface Figure { name: string; line: string; about: string; joins: [number, number][]; stars: StarRow[] }
 type DeepRow = [sky: string, name: string, shape: string, ly: number, see: string, line: string, ratio: number, size: number];
 
-const SEE: Record<string, string> = { E: 'Your eyes', D: 'Eyes, in a dark place', B: 'Binoculars', T: 'A telescope' };
+const SEE: Record<string, string> = { E: 'Just your eyes', D: 'From a dark place', B: 'Binoculars', T: 'A telescope' };
 const KIND: Record<string, string> = {
   'Galaxy': 'A galaxy is a huge family of stars, gas and dust. This one is far outside our own, the Milky Way.',
   'Globular cluster': 'A globular cluster is a tight ball of very old stars. They formed together long before the Sun, and still hold on to each other.',
@@ -32,7 +32,7 @@ function fromFigure({ name, line, about, joins, stars }: Figure): Place {
   const byDistance = [...stars].sort((a, b) => a[5] - b[5]);
   return {
     name, sky, group: 'stars', line, about, pro: true, cloud: drift,
-    facts: [['Nearest here', byDistance[0][0]], ['Farthest here', byDistance.at(-1)![0]], ['Best here', bestMonths(ra)]],
+    facts: [['Nearest star', byDistance[0][0]], ['Farthest star', byDistance.at(-1)![0]], ['Best months', bestMonths(ra)]],
     stars: { list: stars.map(([star, r, d, mag, bv, ly]) => ({ name: star, ra: r, dec: d, mag, bv, ly })), joins },
   };
 }
@@ -43,8 +43,8 @@ function fromDeep([sky, name, shape, ly, see, line, ratio, size]: DeepRow, i: nu
   const { cloud, pitch, turns } = deepShape(shape, ratio, 1000 + i * 17);
   return {
     name, sky, group: 'deep', line, about: KIND[type], pro: true, cloud, pitch, turns, see,
-    facts: ly ? [['Away', `${lightYears(ly)} light years`], ['Across', `About ${lightYears(Math.max(1, two(ly * size / 3437.75)))} light year${two(ly * size / 3437.75) > 1 ? 's' : ''}`], ['See it with', SEE[see]]]
-      : [['Stars', String(MEMBERS[shape])], ['Together', 'Only by chance'], ['See it with', SEE[see]]],
+    facts: ly ? [['From Earth', `${lightYears(ly)} light years`], ['Across', `About ${lightYears(Math.max(1, two(ly * size / 3437.75)))} light year${two(ly * size / 3437.75) > 1 ? 's' : ''}`], ['How to see it', SEE[see]]]
+      : [['Stars', String(MEMBERS[shape])], ['A true group', 'No, only by chance'], ['How to see it', SEE[see]]],
   };
 }
 

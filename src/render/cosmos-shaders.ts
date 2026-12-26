@@ -25,7 +25,7 @@ export const GLOBE_FRAGMENT = `
 in vec2 vAt;
 out vec4 color;
 uniform int uKind, uLayers;
-uniform float uDistance, uFocus, uRadius, uPixel, uShown, uCut, uCore, uTime, uTurn;
+uniform float uDistance, uFocus, uRadius, uPixel, uShown, uCut, uCore, uTime;
 uniform vec2 uCell;
 uniform mat3 uSpin, uTilt;
 uniform vec3 uAir;
@@ -40,8 +40,6 @@ vec3 photo(vec3 s) {
   float lon = atan(s.x, s.z);
   float fold = asin(sin(lon)) * 0.74, lat = asin(clamp(s.y, -1.0, 1.0)) * 0.8;
   vec2 p = vec2(cos(lat) * sin(fold), sin(lat));
-  float c = cos(uTurn), t = sin(uTurn);
-  p = mat2(c, t, -t, c) * p;
   return textureLod(uAtlas, (uCell + vec2(p.x, -p.y) * 0.485 + 0.5) / vec2(4.0, 2.0), 0.0).rgb;
 }
 
@@ -66,9 +64,13 @@ vec3 ground(vec3 s) {
     float bands = 0.88 + 0.07 * sin(y * 21.0) + 0.05 * sin(y * 47.0 + 1.0) + 0.05 * sin(y * 9.0);
     return mix(vec3(0.96, 0.84, 0.62), vec3(0.72, 0.62, 0.48), smoothstep(0.55, 1.0, abs(s.y))) * bands;
   }
+  if (uKind == 1) {
+    // Jupiter has a map of one side, so everything keeps its true latitude. The far side mirrors it.
+    vec2 at = vec2(asin(clamp(sin(atan(s.x, s.z)), -1.0, 1.0)), -asin(clamp(s.y, -1.0, 1.0))) / PI;
+    return textureLod(uAtlas, (uCell + at * 0.99 + 0.5) / vec2(4.0, 2.0), 0.0).rgb * 0.95;
+  }
   vec3 c = photo(s);
   if (uKind == 0) c *= 0.82 + 0.42 * fbm(s * 11.0) * (0.7 + 0.6 * noise3(s * 42.0));
-  if (uKind == 1) c *= 0.88 + 0.26 * fbm(vec3(s.x * 4.0, s.y * 26.0, s.z * 4.0) + fbm(s * 7.0) * 1.8);
   return c;
 }
 

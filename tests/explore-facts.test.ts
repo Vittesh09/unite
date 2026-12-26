@@ -16,14 +16,14 @@ describe('the facts in Explore', () => {
       for (const [label, value] of list) expect(`${label} ${value}`, p.name).not.toMatch(/undefined|NaN|Infinity/);
     }
   });
-  it('keeps each planet within its true range from the Sun', () => {
-    const range: Record<string, [number, number]> = { Mercury: [46, 70], Venus: [107, 109], Mars: [206, 250], Jupiter: [740, 817] };
-    for (const [name, [least, most]] of Object.entries(range)) {
-      const million = parseInt(facts(name)['From the Sun now'], 10);
-      expect(million, name).toBeGreaterThanOrEqual(least);
-      expect(million, name).toBeLessThanOrEqual(most);
+  it('gives a planet one distance only, since from the Sun and from Earth can be the same number', () => {
+    for (const p of PLACES.filter(({ group }) => group === 'planets')) {
+      const said = facts(p.name);
+      expect(said['From Earth now'], p.name).toMatch(/ km$/);
+      expect(said.Across, p.name).toMatch(/km$/);
+      expect(Object.keys(said).join(), p.name).not.toMatch(/Sun/);
     }
-    expect(facts('Saturn')['From the Sun now']).toMatch(/^1\.(3[5-9]|4\d|50|51) billion km$/);
+    expect(facts('Neptune').Across).toBe('49,528 km');
     expect(facts('Sun')['From Earth now']).toBe('147 million km');
   });
   it('names the brightest star and the constellation', () => {

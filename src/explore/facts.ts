@@ -1,5 +1,5 @@
 /** The four facts under everything in Explore. Distances in the solar system change by the day, so they are worked out for now. */
-import { constellationAt, distanceFromEarthKm, distanceFromSunKm, isBodyName } from '../astro/ephemeris';
+import { constellationAt, distanceFromEarthKm, isBodyName } from '../astro/ephemeris';
 import { findByName } from '../sky/catalogue';
 import type { Place, Star3D } from './places';
 
@@ -27,9 +27,7 @@ export function brightestOf({ name, stars }: Place): string {
 export function factsOf(place: Place, now: Date): [string, string][] {
   const { sky, facts, stars } = place;
   if (isBodyName(sky)) {
-    const far: [string, string][] = [['From Earth now', kilometres(distanceFromEarthKm(sky, now))]];
-    if (sky !== 'Sun' && sky !== 'Moon') far.push(['From the Sun now', kilometres(distanceFromSunKm(sky, now))]);
-    return [...far, ...facts];
+    return [['From Earth now', kilometres(distanceFromEarthKm(sky, now))], ...facts.map(([label, value]) => [label, value.replace(/^\d+(?= km$)/, (n) => Number(n).toLocaleString(undefined))] as [string, string])];
   }
   if (stars) return [...facts.slice(0, 2), ['Brightest star', brightestOf(place)], ...facts.slice(2)];
   const { ra, dec } = findByName(sky)!;

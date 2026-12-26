@@ -5,6 +5,7 @@ import { update } from '../lib/store';
 import { drawPoster } from '../pro/poster';
 import { constellations } from '../sky/catalogue';
 import { asPoster } from '../pro/moments';
+import { music } from '../ui/music';
 import { example } from './moments';
 
 /** Hides everything on Home except the Moon, so the first step can use the real one. */
@@ -122,6 +123,7 @@ export function welcome(): Promise<boolean> {
     const finish = (whole: boolean) => {
       release();
       phone.stop();
+      music.end();
       update({ welcomed: true });
       setWelcoming(false);
       el.classList.add('is-done');
