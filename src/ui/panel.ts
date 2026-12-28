@@ -18,7 +18,9 @@ export function openPanel(title: string, ...content: Child[]) {
     slideOut(panel, undefined, () => panel.remove());
     returnFocus?.focus?.({ preventScroll: true });
   }, { onclose: undefined as (() => void) | undefined });
-  const panel = h('section', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+  // News and stories fill the whole page, with the title over them.
+  const whole = ['news', 'tale'].find((name) => content.some((c) => c instanceof HTMLElement && c.classList.contains(name)));
+  const panel = h('section', { class: `panel ${whole ? `is-${whole}` : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('header', { class: 'panel-head' }, iconButton('back', 'Back', close), heading, corner),
     h('div', { class: 'panel-body' }, content.filter((c) => !corner.includes(c as HTMLElement))));
   const release = pushBack(close);

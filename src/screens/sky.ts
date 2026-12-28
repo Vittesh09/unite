@@ -238,7 +238,7 @@ export function skyScreen(onExit: () => void) {
       void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
       if (walk) say(`This is ${spoken(selected)}. ${noteFor(selected) ?? ''}`);
     }
-    guideArrow.style.rotate = `${step.turn}deg`;
+    guideArrow.style.transform = `rotate(${step.turn}deg)`;
     const text = step.found ? `There’s ${selected.name}` : step.text;
     if (guideText.textContent !== text) guideText.textContent = text;
   }

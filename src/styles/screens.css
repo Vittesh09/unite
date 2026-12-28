@@ -113,7 +113,7 @@ button.rail-item:active, .spot:active, .pick:active { background: var(--raised);
 
 /* The Moon is the page: a globe that fills the width and is swiped through the month. */
 .moon-stage { position: relative; display: grid; justify-items: center; margin-top: 28px; }
-.moon-time { position: relative; width: min(90vw, 46dvh, 420px); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.moon-time { position: relative; width: min(90vw, 46vh, 420px); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .moon-time:active { cursor: grabbing; }
 .moon-globe { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.3s; }
 .moon-globe.is-ready { opacity: 1; }
@@ -210,7 +210,7 @@ a.button { display: grid; place-items: center; color: inherit; text-decoration: 
 
 .moon-spin { position: relative; }
 .moon-pin { position: absolute; width: 12px; height: 12px; margin: -6px; border: 2px solid #fff; border-radius: 50%; background: var(--red); pointer-events: none; }
-.moon-pin span { position: absolute; bottom: 14px; left: 50%; translate: -50%; color: #fff; font-weight: 700; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 3px #000, 0 1px 2px #000; }
+.moon-pin span { position: absolute; bottom: 14px; left: 50%; transform: translate(-50%); color: #fff; font-weight: 700; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 3px #000, 0 1px 2px #000; }
 
 
 .log-form { display: grid; gap: 16px; }
@@ -228,7 +228,7 @@ textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); borde
 .portal > img { width: 156px; height: 156px; border-radius: 24px; object-fit: cover; }
 .portal strong { font-size: var(--text); font-weight: 300; font-family: var(--title); font-stretch: 118%; line-height: 1.15; }
 .agency-photo { margin: 0; }
-.agency-photo img { display: block; width: 100%; max-height: 46dvh; aspect-ratio: 1; border-radius: 24px; object-fit: cover; object-position: 50% 30%; }
+.agency-photo img { display: block; width: 100%; max-height: 46vh; aspect-ratio: 1; border-radius: 24px; object-fit: cover; object-position: 50% 30%; }
 .agency-photo figcaption { margin-top: 8px; color: var(--haze); font-size: var(--small); }
 a.button:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 a.button .icon { width: 19px; height: 19px; }
@@ -244,10 +244,10 @@ a.button .icon { width: 19px; height: 19px; }
 .tile-text strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--text); font-weight: 400; font-family: var(--title); font-stretch: 112%; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* One story fills the screen, right up under the clock. The way back and the filters lie over it. */
-.panel:has(.news) { overflow: hidden; }
-.panel:has(.news) .panel-head { position: absolute; z-index: 3; top: 0; left: 0; padding-right: 0; background: none; }
-.panel:has(.news) .panel-head h1 { text-shadow: 0 0 8px #000; }
-.panel-body:has(> .news) { display: block; width: 100%; max-width: none; height: 100%; padding: 0; }
+.panel.is-news { overflow: hidden; }
+.panel.is-news .panel-head { position: absolute; z-index: 3; top: 0; left: 0; padding-right: 0; background: none; }
+.panel.is-news .panel-head h1 { text-shadow: 0 0 8px #000; }
+.is-news > .panel-body { display: block; width: 100%; max-width: none; height: 100%; padding: 0; }
 .news { --bar: calc(var(--top) + 64px); position: relative; height: 100%; }
 .news::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--bar) + 28px); background: linear-gradient(rgb(0 0 0 / 0.78) 45%, transparent); pointer-events: none; }
 .news-offline { position: absolute; z-index: 2; top: var(--bar); right: var(--gutter); left: var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 12px; text-shadow: 0 0 8px #000; }
@@ -260,7 +260,7 @@ a.button .icon { width: 19px; height: 19px; }
 .story-text p { color: var(--moonlight); font-size: var(--text); }
 .story footer { display: flex; flex-wrap: wrap; flex: none; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; max-width: 640px; margin: auto auto 0; padding: 8px var(--gutter); }
 .story-more { align-self: center; height: 28px; color: var(--haze); animation: nudge 1.6s ease-in-out 3; }
-@keyframes nudge { 50% { translate: 0 -7px; } }
+@keyframes nudge { 50% { transform: translate(0, -7px); } }
 @media (prefers-reduced-motion: reduce) { .story-more { animation: none; } }
 .tile.is-plain, .story.is-plain { background: radial-gradient(1.5px 1.5px at 18% 12%, #fff, transparent), radial-gradient(1px 1px at 72% 9%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 27%, #fff, transparent), radial-gradient(1px 1px at 35% 22%, #fff, transparent), radial-gradient(1px 1px at 10% 38%, #fff, transparent), radial-gradient(1px 1px at 57% 17%, #fff, transparent), linear-gradient(#0a0d17 30%, #1b2338 78%, #38344a); }
 .night :is(.tile, .story).is-plain { background: linear-gradient(#0c0202 30%, #240706 78%, #3a0d0a); }
@@ -299,7 +299,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .place-said:empty, .place-none:empty { display: none; }
 .place-using { display: flex; align-items: center; gap: 10px; }
 .place-none { display: grid; justify-items: start; gap: 12px; }
-.place-cities { min-height: 62dvh; }
+.place-cities { min-height: 62vh; }
 .tray-body .lead { font-size: var(--text); color: var(--haze); }
 .tray-body .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .tray-body .plan-card { position: relative; grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 4px; min-height: 116px; padding: 12px 8px; text-align: center; }
@@ -372,7 +372,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .rail-art > canvas { width: 56px; height: 56px; }
 .rail-art .bitten-sun, .event-art .bitten-sun { display: block; }
 .meteors { position: relative; display: block; width: 56px; height: 56px; }
-.meteors i { position: absolute; top: 10px; left: 30px; width: 34px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--moonlight), transparent); rotate: -38deg; transform-origin: 0 50%; }
+.meteors i { position: absolute; top: 10px; left: 30px; width: 34px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--moonlight), transparent); transform: rotate(-38deg); transform-origin: 0 50%; }
 .meteors i:nth-child(1) { top: 40px; left: 4px; width: 46px; }
 .meteors i:nth-child(2) { top: 26px; left: 2px; width: 24px; opacity: 0.6; }
 .meteors i:nth-child(3) { top: 52px; left: 28px; width: 28px; opacity: 0.7; }
@@ -387,18 +387,18 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .story-hindi { font-size: var(--head); font-weight: 300; }
 
 /* The pictures fill their frames by different amounts, so even the globes out. */
-.rail-art img[src*='mars'], .rail-art img[src*='venus'] { scale: 0.78; }
-.rail-art img[src*='mercury'] { scale: 0.7; }
-.rail-art img[src*='neptune'] { scale: 1.08; }
-.rail-art img[src*='moon'] { scale: 0.84; }
+.rail-art img[src*='mars'], .rail-art img[src*='venus'] { transform: scale(0.78); }
+.rail-art img[src*='mercury'] { transform: scale(0.7); }
+.rail-art img[src*='neptune'] { transform: scale(1.08); }
+.rail-art img[src*='moon'] { transform: scale(0.84); }
 .is-wide .rail-glyph { width: 52px; height: 52px; }
 .is-wide .rail-glyph .icon { width: 26px; height: 26px; }
 .event-art { display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
 .event-art > img { width: 40px; height: 40px; object-fit: contain; }
 .event-art > canvas { width: 34px; height: 34px; }
 .event-art > .bitten-sun { width: 34px; height: 34px; }
-.event-art > .meteors { scale: 0.7; }
-@media (max-height: 700px) { .moon-time { width: min(80vw, 41dvh); } }
+.event-art > .meteors { transform: scale(0.7); }
+@media (max-height: 700px) { .moon-time { width: min(80vw, 41vh); } }
 .night .bitten-sun { filter: url(#night-red); }
 
 /* The first visit. Step one leaves the real Moon showing through, so it can be swiped. */
@@ -415,7 +415,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 @keyframes tour-in { from { opacity: 0; } }
 .tour-progress { display: flex; gap: 14px; margin: 0 0 6px; padding: 0; list-style: none; }
 .tour-progress svg { display: block; width: 14px; height: 14px; fill: var(--moonlight); opacity: 0.35; }
-.tour-progress .is-here svg { opacity: 1; scale: 1.25; }
+.tour-progress .is-here svg { opacity: 1; transform: scale(1.25); }
 .tour-skip { position: absolute; top: calc(var(--top) + 6px); right: calc(var(--gutter) - 10px); padding: 0 10px; }
 .tour-poster { display: block; max-width: 100%; height: 100%; max-height: 460px; min-height: 0; object-fit: contain; }
 .tour-ways { display: grid; width: 100%; max-width: 460px; height: 100%; max-height: 520px; grid-template-rows: 1fr 1fr; }
@@ -433,8 +433,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .tonight .quotes { margin-right: calc(-1 * var(--gutter)); margin-left: calc(-1 * var(--gutter)); }
 .quotes-stars svg { width: 76px; height: 45px; overflow: visible; }
 .quotes-stars polyline { fill: none; stroke: var(--haze); stroke-width: 0.6; opacity: 0.4; }
-.quotes-stars circle { fill: var(--faint); transform-box: fill-box; transform-origin: center; transition: scale 0.3s, fill 0.3s; }
-.quotes-stars .is-on { fill: var(--haze); scale: 2.1; }
+.quotes-stars circle { fill: var(--faint); transform-box: fill-box; transform-origin: center; transition: transform 0.3s, fill 0.3s; }
+.quotes-stars .is-on { fill: var(--haze); transform: scale(2.1); }
 .quotes-row { display: flex; margin-top: 28px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .quotes-row::-webkit-scrollbar { display: none; }
 .quotes-row:focus-visible { outline-offset: -2px; }
@@ -450,7 +450,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .tonight > section, .explore-body section, .news-page > section + section { margin-top: 88px; }
 .screen section h2, .news-page h1 { font-size: var(--head); font-weight: 300; font-family: var(--title); font-stretch: 118%; }
 .screen section > h2, .screen .section-head { margin-bottom: 20px; }
-.moon-time { width: min(90vw, 39dvh, 420px); }
+.moon-time { width: min(90vw, 39vh, 420px); }
 .plan-night { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .plan-night h2 { margin-bottom: 12px; }
 .plan-night .facts dd { font-weight: 600; }
@@ -460,7 +460,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 /* On a short screen the Moon gives up some room, so the words stay above the tabs. */
 @media (max-height: 700px) {
   .moon-stage { margin-top: 8px; }
-  .moon-time { width: min(90vw, 38dvh); }
+  .moon-time { width: min(90vw, 38vh); }
   .hero-line { margin-top: 0; }
   .hero-line h1 { font-stretch: 112%; }
   .hero-where { margin-top: 2px; }
@@ -538,7 +538,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 /* Filled in, the newspaper would lose its lines. */
 
 /* News: the newest story is the page's picture */
-.lead .tile { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 56dvh; }
+.lead .tile { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 56vh; }
 .news-page .tiles { margin-top: 14px; }
 .news-page .switch-row { margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .place-here.is-busy .icon { animation: none; opacity: 0.5; } }
@@ -567,9 +567,9 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .framed-pay .steps { display: grid; gap: 6px; justify-self: center; margin: 4px 0 0; padding-left: 1.4em; text-align: left; }
 
 /* A story of the sky, told over the real stars */
-.panel:has(.tale) { overflow: hidden; }
-.panel:has(.tale) .panel-head { position: absolute; z-index: 3; top: 14px; right: 0; left: 0; background: none; text-shadow: 0 0 10px #000; }
-.panel-body:has(> .tale) { display: block; width: 100%; max-width: none; height: 100%; padding: 0; }
+.panel.is-tale { overflow: hidden; }
+.panel.is-tale .panel-head { position: absolute; z-index: 3; top: 14px; right: 0; left: 0; background: none; text-shadow: 0 0 10px #000; }
+.is-tale > .panel-body { display: block; width: 100%; max-width: none; height: 100%; padding: 0; }
 .tale { position: relative; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tale > canvas { display: block; width: 100%; height: 100%; }
 .tale-marks { position: absolute; top: calc(var(--top) + 8px); right: var(--gutter); left: var(--gutter); display: flex; gap: 5px; }
@@ -581,7 +581,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 
 /* The 27 nakshatras round a ring that turns under the Moon */
 .dial-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-.dial { position: relative; width: min(100vw - 20px, 440px, 62dvh); aspect-ratio: 1; margin: 44px 0 0; justify-self: center; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dial { position: relative; width: min(100vw - 20px, 440px, 62vh); aspect-ratio: 1; margin: 44px 0 0; justify-self: center; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dial-edge { fill: none; stroke: var(--line); }
 .dial-ring path, .tile-dial path { fill: none; stroke: var(--haze); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.2s; }
@@ -591,7 +591,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .dial-sign { position: absolute; inset: 20%; fill: none; stroke: var(--moonlight); stroke-width: 0.75; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px #000); }
 .dial-sign path { stroke-dasharray: 1; animation: sketch 0.9s ease-out; }
 @keyframes sketch { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.dial-moon { position: absolute; top: -7%; left: 50%; width: 54px; height: 54px; translate: -50% -30%; border-radius: 50%; }
+.dial-moon { position: absolute; top: -7%; left: 50%; width: 54px; height: 54px; transform: translate(-50%, -30%); border-radius: 50%; }
 .dial-words { display: grid; justify-items: start; gap: 6px; }
 .dial-words h2 { font-size: var(--head); font-weight: 300; font-family: var(--title); font-stretch: 118%; line-height: 1.1; }
 .dial-hindi { font-size: var(--text); font-weight: 300; }
@@ -606,15 +606,15 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .dial-words .button-row { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .dial-sign path { animation: none; } }
 .tile > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tile-ring { position: absolute; top: -10px; left: 50%; display: grid; place-items: center; width: 104%; translate: -50%; }
+.tile-ring { position: absolute; top: -10px; left: 50%; display: grid; place-items: center; width: 104%; transform: translate(-50%); }
 .tile-ring > * { grid-area: 1 / 1; }
 .tile-ring > canvas { width: 38%; }
-.tile:has(> canvas, > .tile-ring) { background: #000; box-shadow: inset 0 0 0 1px var(--line); }
-.tile:is(:has(> canvas), :has(> .tile-ring)) .tile-text { background: linear-gradient(transparent, #000 62%); }
+.tile.is-drawn { background: #000; box-shadow: inset 0 0 0 1px var(--line); }
+.tile.is-drawn .tile-text { background: linear-gradient(transparent, #000 62%); }
 
 /* A pass of a space station, on the whole sky seen from below */
 .pass-page, .dark-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.dome { position: relative; width: min(100%, 400px, 52dvh); aspect-ratio: 1; justify-self: center; }
+.dome { position: relative; width: min(100%, 400px, 52vh); aspect-ratio: 1; justify-self: center; }
 .dome > canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
 .pass-words, .dark-words { display: grid; justify-items: start; gap: 6px; }
 .pass-words h2, .dark-words h2 { font-size: var(--head); font-weight: 300; font-family: var(--title); font-stretch: 118%; line-height: 1.1; }
@@ -623,7 +623,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .spot[aria-pressed='true'] :is(strong, span) { color: var(--moonlight); }
 
 /* One sky seen from a city and from a dark place, with a line to drag between them */
-.compare { --cut: 50%; position: relative; height: min(38dvh, 360px); margin: 0 calc(-1 * var(--gutter)); overflow: hidden; }
+.compare { --cut: 50%; position: relative; height: min(38vh, 360px); margin: 0 calc(-1 * var(--gutter)); overflow: hidden; }
 .compare-there { position: absolute; inset: 0; }
 .compare-there::after { content: ''; position: absolute; inset: 0; opacity: var(--glow, 0); background: linear-gradient(rgb(74 66 74 / 0.62), rgb(150 112 78 / 0.72)); }
 .compare-there > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -632,7 +632,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .compare-city::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(74 66 74 / 0.62), rgb(150 112 78 / 0.72)); }
 .night .compare-city::after { background: rgb(90 20 12 / 0.55); }
 .compare > i { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: var(--moonlight); pointer-events: none; }
-.compare > i::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; translate: -50% -50%; border-radius: 50%; background: var(--moonlight); color: #000; font: 600 1.25rem/1 var(--font); }
+.compare > i::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--moonlight); color: #000; font: 600 1.25rem/1 var(--font); }
 .compare > span { position: absolute; bottom: 14px; font-weight: 600; text-shadow: 0 0 8px #000, 0 0 3px #000; pointer-events: none; }
 .compare > .is-city { left: var(--gutter); }
 .compare > .is-dark { right: var(--gutter); }
@@ -648,7 +648,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .dark-entry { position: relative; display: grid; gap: 20px; width: 100%; padding: 0; text-align: left; }
 .heat-stage { position: relative; display: block; height: 260px; margin: 0 calc(-1 * var(--gutter)); }
 .heat { width: 100%; height: 100%; mask-image: radial-gradient(closest-side, #000 45%, transparent); }
-.heat-stage > i { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; background: #000; box-shadow: 0 0 8px rgb(0 0 0 / 0.7); }
+.heat-stage > i { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; background: #000; box-shadow: 0 0 8px rgb(0 0 0 / 0.7); }
 .dark-entry-words { display: grid; gap: 2px; }
 .dark-entry-words strong { font-size: var(--big); font-weight: 250; font-family: var(--title); font-stretch: 118%; line-height: 1.1; }
 .dark-near { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 14px 0; border-block: 1px solid var(--line); }
@@ -703,7 +703,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .scope-page section > .section-head { margin-bottom: 10px; }
 .scope-page .section-head h2 { font-size: var(--head); font-weight: 300; font-stretch: 118%; }
 .scope-view { display: grid; justify-items: center; padding-top: 14px; gap: 12px; color: var(--haze); font-size: var(--action); }
-.eyepiece { display: grid; place-items: center; width: min(62vw, 34dvh, 280px); aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: radial-gradient(#0b0f1c, #03040a 72%); box-shadow: 0 0 0 10px #0c0e15, 0 0 0 11px var(--line); }
+.eyepiece { display: grid; place-items: center; width: min(62vw, 34vh, 280px); aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: radial-gradient(#0b0f1c, #03040a 72%); box-shadow: 0 0 0 10px #0c0e15, 0 0 0 11px var(--line); }
 .eyepiece-moon { flex: none; width: var(--moon); height: var(--moon); transition: width 0.3s, height 0.3s; }
 .scope-warning { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .scope-page .button-line { padding: 0 18px; white-space: nowrap; }
@@ -725,5 +725,5 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .scope-group { display: grid; gap: 10px; }
 .field-unit { position: relative; }
 .field-unit > input { width: 100%; padding-right: 44px; }
-.field-unit > span { position: absolute; top: 50%; right: 14px; translate: 0 -50%; color: var(--haze); pointer-events: none; }
+.field-unit > span { position: absolute; top: 50%; right: 14px; transform: translate(0, -50%); color: var(--haze); pointer-events: none; }
 .night :is(.eyepiece-moon, .glimpse) { filter: url(#night-red); }

@@ -227,7 +227,7 @@ export function openNakshatras(first?: number) {
 
 /** Explore's row. Each picture is drawn from the story itself, once it comes into view. */
 export function indianSky() {
-  const card = (art: Element, hindi: string, name: string, open: () => void) => h('button', { type: 'button', class: 'tile is-plain', onclick: () => open() },
+  const card = (art: Element, hindi: string, name: string, open: () => void) => h('button', { type: 'button', class: 'tile is-plain is-drawn', onclick: () => open() },
     art, h('span', { class: 'tile-text' }, h('span', { lang: 'hi' }, hindi), h('strong', {}, name)));
   const { el: face } = ring(NAKSHATRAS.map((_, i) => i));
   face.classList.add('tile-dial');

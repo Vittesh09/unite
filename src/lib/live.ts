@@ -30,7 +30,14 @@ export async function loadLive<T>(key: string, maxAgeMs: number, load: () => Pro
 }
 
 export async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) throw new Error(`${response.status} from ${new URL(url).host}`);
-  return await response.json() as T;
+  // AbortSignal.timeout would do this, but older phones don't have it.
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(), 15_000);
+  try {
+    const response = await fetch(url, { signal: limit.signal });
+    if (!response.ok) throw new Error(`${response.status} from ${new URL(url).host}`);
+    return await response.json() as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }

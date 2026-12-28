@@ -63,7 +63,9 @@ function phoneDemo() {
     ctx.translate(w / 2 + sway * reach, high / 2 + Math.sin(t * 0.6) * 4);
     ctx.rotate(sway * 0.16);
     const body = new Path2D();
-    body.roundRect(-wide / 2, -tall / 2, wide, tall, wide * 0.15);
+    // Square corners where rounded ones aren't known yet.
+    if (typeof body.roundRect === 'function') body.roundRect(-wide / 2, -tall / 2, wide, tall, wide * 0.15);
+    else body.rect(-wide / 2, -tall / 2, wide, tall);
     ctx.save();
     ctx.clip(body);
     ctx.fillStyle = '#0d1530';

@@ -12,6 +12,8 @@ export interface TonightLine {
   /** What the sentence is about: this very moment, later tonight, or another night. Null when it never gets dark. */
   time: Date | null;
   live: boolean;
+  /** The sentence names its own time, as when the Moon rises. */
+  timed: boolean;
   title: string;
   /** Where to look, when that fits a few words. */
   where: string;
@@ -87,8 +89,8 @@ export function tonightLine(now: Date, offset: number, place: LatLon, formatTime
   const live = offset === 0 && sunAltitude(now, place) < -6;
   const noon = noonBefore(now, offset, place);
   const time = live ? now : evening(noon, place);
-  if (!time) return { time: null, live: false, title: lowestSun(noon, place) > -0.8 ? 'The Sun stays up all night' : 'It never gets fully dark', where: '' };
-  const say = (title: string, at?: Direction) => ({ time, live, title, where: at ? whereIs(at) : '' });
+  if (!time) return { time: null, live: false, timed: false, title: lowestSun(noon, place) > -0.8 ? 'The Sun stays up all night' : 'It never gets fully dark', where: '' };
+  const say = (title: string, at?: Direction) => ({ time, live, timed: false, title, where: at ? whereIs(at) : '' });
 
   const moon = bodyDirection('Moon', time, place);
   const moonAt = bodyEquatorial('Moon', time, place);
@@ -108,7 +110,7 @@ export function tonightLine(now: Date, offset: number, place: LatLon, formatTime
   const rise = bodyPassage('Moon', time, place).rise;
   const wait = rise ? rise.getTime() - time.getTime() : Infinity;
   const rises = (hours: number) => rise && wait > 0 && wait < hours * 60 * MINUTE && sunAltitude(rise, place) < -4;
-  const rising = () => ({ ...say(`The ${moonName(rise!)} rises at ${formatTime(rise!)}`), where: `In the ${point(bodyDirection('Moon', rise!, place).az)}` });
+  const rising = () => ({ ...say(`The ${moonName(rise!)} rises at ${formatTime(rise!)}`), timed: true, where: `In the ${point(bodyDirection('Moon', rise!, place).az)}` });
   if (lit > 0.4 && rises(1.5)) return rising();
   if (!live && lit > 0.1 && rises(9)) return rising();
   if (lit < 0.06 && !live && sunAltitude(time, place) < -9) return say('No Moon, only stars');

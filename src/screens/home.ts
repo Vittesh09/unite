@@ -126,9 +126,9 @@ export function homeScreen(actions: HomeActions) {
     const night = (week[days] as Outlook | undefined) ?? outlook(scoreNight(now, days, getState().place), clouds);
     const covered = night.cloud != null && night.cloud > 0.7;
     const said = tonightLine(now, days, getState().place, formatTime);
-    // Right now has its weekday. The evening ahead is Tonight, and any other night has its date.
-    const day = said.live || (!days && !said.time) ? longDay.format(now) : days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : 'Tonight';
-    date.textContent = said.time ? `${day}, ${formatTime(said.time)}` : day;
+    // In the dark it is about this moment. Before that it is about the evening ahead, and never a bare time, which nobody could place.
+    const day = days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : said.time ? 'Tonight' : longDay.format(now);
+    date.textContent = said.live ? 'Right now' : said.time && !said.timed && !covered ? `${day}, after dark` : day;
     line.textContent = covered ? 'Clouds are in the way' : said.title;
     // Where to look and what the sky is like, as one line.
     const sky = night.cloud == null ? '' : cloudWords(night.cloud);
