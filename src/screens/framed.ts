@@ -6,7 +6,7 @@ import { getState } from '../lib/store';
 import { asPoster, type Moment } from '../pro/moments';
 import { FRAME_RATIO, pageFor, posterCode, rememberFrame, rupees, SIZES, sizeOf, type Frame, type Size } from '../pro/orders';
 import { drawPoster } from '../pro/poster';
-import { fact, lineButton } from '../ui/list';
+import { fact, lineButton, lines, second } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { toast } from '../ui/toast';
 
@@ -75,7 +75,7 @@ export function openReceipts() {
   const { frames } = getState();
   openPanel('Orders and receipts', h('div', { class: 'moment-page' },
     h('section', {}, h('h2', {}, 'Framed prints'), frames.length
-      ? h('ul', { class: 'event-list' }, frames.map((f) => lineButton(null, f.title || 'Your night', `${sizeOf(f.size)!.name}, ${formatDay(new Date(f.opened))}`, () => openFrame(f))))
+      ? h('ul', { class: 'event-list' }, frames.map((f) => lineButton(null, f.title || 'Your night', lines(sizeOf(f.size)!.name, second(formatDay(new Date(f.opened)))), () => openFrame(f))))
       : null,
     h('p', { class: 'quiet' }, 'Razorpay emails your receipt.')),
     h('section', {}, h('h2', {}, 'Everything else'),

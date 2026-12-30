@@ -16,12 +16,13 @@ import { setOpened } from './lib/opened';
 import { h, icon, type IconName } from './lib/dom';
 import { setExploreOpener, setSkyOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
+import { feel } from './lib/touch';
 import { startWidgets } from './lib/widgets';
 import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
 import { openPlans } from './screens/plans';
 import { openPlace } from './screens/place';
-import { setWelcoming, welcome } from './screens/welcome';
+import { welcome } from './screens/welcome';
 import { skyScreen, type SkyOptions } from './screens/sky';
 import { homeScreen } from './screens/home';
 import { newsScreen } from './screens/news';
@@ -57,6 +58,7 @@ const news = newsScreen();
 setSkyOpener(openSky);
 setPlansOpener(openPlans);
 setGivenListener((id) => {
+  feel('success');
   toast(id === PASS ? 'Your 7 days of Pro have started.' : 'You have Unite Pro. Thank you.');
   window.dispatchEvent(new Event('given'));
 });
@@ -71,7 +73,7 @@ function play(sign: SVGSVGElement) {
 const walkIcon = icon('sky');
 
 const tabBar = h('div', { class: 'tab-bar clear-glass' }, h('i', { class: 'tab-mark' }), TABS.map(([tab, label, name]) =>
-  h('button', { type: 'button', 'data-tab': tab, onclick: () => show(tab) }, icon(name), h('span', {}, label))));
+  h('button', { type: 'button', 'data-tab': tab, onclick: () => { if (tab !== current) feel('tick'); show(tab); } }, icon(name), h('span', {}, label))));
 const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, tabBar,
   h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'home' ? home.skyTime() : undefined }) }, walkIcon));
 // With very large text the words may not fit side by side. The icons then stand alone, and screen readers still say the names.
@@ -127,11 +129,6 @@ function openSky(options: SkyOptions) {
   show('sky', options);
 }
 
-function startWelcome() {
-  // The sky needs a place, so that is the first thing asked for afterwards.
-  void welcome().then((whole) => { if (whole && getState().place.source === 'default') openPlace(true); });
-}
-
 function openSkyEvent({ date, target }: Pick<SkyEvent, 'date' | 'target'>) {
   const object: SkyObject | null = typeof target === 'string' ? findByName(target)
     : target ? { kind: 'point', type: 'Meteor shower', ...target } : null;
@@ -183,10 +180,11 @@ show('home');
 const again = canSwitchPro && !!sessionStorage.getItem('first');
 sessionStorage.removeItem('first');
 const firstVisit = again || !getState().welcomed;
-setWelcoming(firstVisit);
-void playIntro(firstVisit).then(() => {
+const tour = firstVisit ? welcome(home.moon) : null;
+void playIntro(firstVisit, tour?.ready).then(async () => {
   setOpened();
-  if (firstVisit) startWelcome();
+  // The sky needs a place, so that is the first thing asked for afterwards.
+  if (await tour?.begin() && getState().place.source === 'default') openPlace(true);
   // Once Home has settled, get the sky ready behind it.
   window.setTimeout(() => sky.prepare(), 1500);
   window.setTimeout(() => explore.prepare(), 5000);

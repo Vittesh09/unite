@@ -11,11 +11,13 @@ import { canFrame, rupees, SIZES } from '../pro/orders';
 import { asPoster, forget, keep, KINDS, knowsTime, madeName, momentDay, momentTime, savedFor, UNKNOWN_TIME, type Kind, type Moment } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
 import { drawPoster, madeWith, STYLES, type StyleName } from '../pro/poster';
-import { fact, lineButton } from '../ui/list';
+import { fact, lineButton, second } from '../ui/list';
 import { rail, railItem } from '../ui/rail';
 import { sharePrint, shareWallpaper } from '../ui/keepsake';
 import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
+import { openTray } from '../ui/tray';
+import { feel } from '../lib/touch';
 import { makeRewind, REWIND_LENGTH } from '../ui/rewind';
 import { toast } from '../ui/toast';
 import { proMark } from '../ui/pro-mark';
@@ -51,6 +53,15 @@ function discOf(moment: Moment) {
 
 const removeNight = (id: string) => { toast('Moment removed', forget(id)); };
 
+/** Asks before a night goes. */
+function askRemove(m: Moment, then: () => void) {
+  feel('warning');
+  const close = openTray('Remove this night?', h('div', { class: 'ask-what' }, h('strong', {}, asPoster(m).title || madeName(m.kind)), second(momentDay(m))),
+    h('div', { class: 'button-pair' },
+      h('button', { type: 'button', class: 'button button-outline', onclick: () => close() }, 'Keep it'),
+      h('button', { type: 'button', class: 'button button-danger', onclick: () => { close(); then(); } }, icon('trash'), 'Remove it')));
+}
+
 function blank(kind: Kind): Moment {
   const { place } = getState();
   const { words, style, sample } = KINDS[kind];
@@ -85,7 +96,7 @@ export function momentsSection() {
     edit.textContent = editing ? 'Done' : 'Edit';
     row.replaceChildren(...moments.map((m) => {
       const name = asPoster(m).title || madeName(m.kind);
-      const item = railItem([discOf(m), editing ? h('i', { class: 'night-off' }, icon('close')) : null], name, momentDay(m), () => (editing ? removeNight(m.id) : openMoment(m)));
+      const item = railItem([discOf(m), editing ? h('i', { class: 'night-off' }, icon('close')) : null], name, second(momentDay(m)), () => (editing ? askRemove(m, () => removeNight(m.id)) : openMoment(m)));
       if (editing) item.setAttribute('aria-label', `Remove ${name}, ${momentDay(m)}`);
       return item;
     }));
@@ -132,7 +143,7 @@ function openForm(kind: Kind, night?: Date) {
       };
       const mine = savedFor(wanted);
       const night = mine ? { ...mine, title: words.value } : wanted;
-      void playRewind(night).then((seen) => { if (seen) openMoment(keep(night)); });
+      void playRewind(night).then((seen) => { if (!seen) return; feel('firm'); openMoment(keep(night)); });
     },
   }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field('Time, if known', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
   h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky')));
@@ -287,7 +298,7 @@ function openMoment(moment: Moment) {
     } }, name);
     return button;
   };
-  const files = h('div', { class: 'moment-files' }, maker('Share poster', 'Making it…', 'button-primary', () => sharePrint(m)), maker('Wallpaper', 'Making it…', 'button-line', () => shareWallpaper(m)));
+  const files = h('div', { class: 'moment-files' }, maker('Share poster', 'Making it…', 'button-primary', () => sharePrint(m)), maker('Wallpaper', 'Making it…', 'button-outline', () => shareWallpaper(m)));
 
   function renderDeal() {
     label.hidden = !SELLING || hasPro();
@@ -305,14 +316,14 @@ function openMoment(moment: Moment) {
   }
 
   let gone = false;
-  const remove = iconButton('trash', 'Remove this moment', () => {
+  const remove = iconButton('trash', 'Remove this moment', () => askRemove({ ...m, title: words.value }, () => {
     // Words still being typed are kept first, so they are there if it is brought back.
     window.clearTimeout(typing);
     if (words.value !== m.title) keep({ ...m, title: words.value });
     gone = true;
     close();
     removeNight(m.id);
-  }, 'find-sky');
+  }), 'find-sky');
   let typing = 0;
   words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(() => change({ title: words.value }), 300); };
   names.onchange = () => change({ names: names.checked });

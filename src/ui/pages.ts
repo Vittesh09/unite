@@ -2,8 +2,8 @@
  * One page softly gives way to the next. Pages are full-screen and black, so while one fades out and the other fades in
  * nothing else shows. The cover, Astro Walk, lies over the rest: it alone fades, and the page beneath stays as it was.
  */
-const MS = 200;
-const EASE = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
+import { EASE, SOFT_MS } from './motion';
+
 const frame = () => new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); });
 
 export interface Turn {
@@ -36,7 +36,7 @@ export function pager(pages: HTMLElement[], cover: HTMLElement) {
     const animation = page.animate([
       { opacity: from, transform: `translateX(${to ? by * (1 - from) : 0}px)` },
       { opacity: to, transform: `translateX(${to ? 0 : by}px)` },
-    ], { duration: MS, easing: EASE });
+    ], { duration: SOFT_MS, easing: EASE });
     running.set(page, animation);
     return animation.finished.catch(() => {});
   }

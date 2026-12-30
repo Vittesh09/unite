@@ -41,7 +41,7 @@ export function exploreScreen() {
   };
   const title = h('h1', { class: 'display' });
   const action = h('div', { class: 'explore-action' });
-  const all = h('button', { type: 'button', class: 'explore-all glass', onclick: () => void findMore() });
+  const all = h('button', { type: 'button', class: 'explore-all underlined', onclick: () => void findMore() });
   const hero = h('div', { class: 'explore-hero' }, stage, all,
     iconButton('back', 'Previous', () => void step(-1), 'explore-step is-back'), iconButton('next', 'Next', () => void step(1), 'explore-step is-next'));
   const head = h('div', { class: 'explore-title', 'aria-live': 'polite' }, title, action);

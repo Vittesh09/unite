@@ -35,7 +35,7 @@ in vec4 aHome;
 in vec4 aSeed;
 out vec2 vAt;
 out float vLength, vLight, vWarm;
-uniform float uGather, uShutter, uStars, uRing, uOpen, uDust, uDial, uFlow, uTiltBefore, uYawBefore, uBurstBefore, uGatherTime, uSpin;
+uniform float uGather, uShutter, uStars, uRing, uDust, uFlow, uTiltBefore, uYawBefore, uBurstBefore, uGatherTime, uSpin;
 ${PLACE}
 
 vec3 place(float time, float tilt, float yaw, float burst, out float joined) {
@@ -53,14 +53,6 @@ vec3 place(float time, float tilt, float yaw, float burst, out float joined) {
   // A little loose at first, then drawn tight to the line.
   vec3 loose = fract(vec3(aSeed.y * 7.13, aSeed.x * 5.71, aSeed.y * 31.7 + aSeed.w * 17.3)) - 0.5;
   p += loose * (0.03 + 0.5 * pow(1.0 - joined, 2.0) + uDust * pow(aSeed.y, 3.0));
-  if (uOpen > 0.0) {
-    // Each star settles on the nearest tick of the Moon's dial. Every fourth tick is a night, and longer.
-    float gap = 6.2831853 / 118.0;
-    float tick = floor((atan(p.x, p.z) + uDial) / gap + 0.5);
-    float angle = tick * gap - uDial;
-    bool night = mod(tick + 118.0, 4.0) < 0.5;
-    p = mix(p, vec3(sin(angle), 0.0, cos(angle)) * mix(night ? 0.91 : 0.935, 0.96, aSeed.w), uOpen);
-  }
   return mix(home, turned(p, tilt, yaw), joined);
 }
 

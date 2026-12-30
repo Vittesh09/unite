@@ -1,7 +1,7 @@
 import { constellationAt, moonInfo, sunAltitude, type Direction } from '../astro/ephemeris';
 import { bestViewing, planNight } from '../astro/night';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { pushBack } from '../lib/back';
+import { feel } from '../lib/touch';
 import { keepAwake } from '../lib/phone-settings';
 import { h, icon, iconButton, type IconName } from '../lib/dom';
 import { compassPoint, daysBetween, formatDay, formatTime } from '../lib/format';
@@ -235,7 +235,7 @@ export function skyScreen(onExit: () => void) {
     guide.hidden = false;
     guide.classList.toggle('is-found', step.found);
     if (first) {
-      void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+      feel('firm');
       if (walk) say(`This is ${spoken(selected)}. ${noteFor(selected) ?? ''}`);
     }
     guideArrow.style.transform = `rotate(${step.turn}deg)`;

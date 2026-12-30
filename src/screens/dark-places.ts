@@ -9,6 +9,7 @@ import { bortleAt, FAINTEST, SKY_WORDS, STARS } from '../pro/darkness';
 import { bestNight, outlooks } from '../pro/outlook';
 import { byScore, countryFor, darkSpots, loadSpots, spotsScoring, type Spot } from '../pro/spots';
 import { withPro } from '../pro/access';
+import { lines } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { bortlePicker, bortleTag } from '../ui/heat';
 import { proMark } from '../ui/pro-mark';
@@ -51,11 +52,11 @@ export async function openDarkPlaces(name?: string) {
   const [city, dark] = [new Scene(0.5, eyes), new Scene(0.5, theirs)];
   const title = h('h2');
   const far = h('p');
-  const score = h('p');
+  const score = h('p', { class: 'dark-score' });
   const scale = h('div');
   const list = h('div');
   const best = h('p');
-  const note = h('p', { class: 'quiet' });
+  const note = h('p', { class: 'dark-note' });
   const there = h('span', { class: 'is-dark' });
   const links = h('div', { class: 'button-row' });
   const yours = h('span', { class: 'is-city' }, 'A big city');
@@ -103,7 +104,7 @@ export async function openDarkPlaces(name?: string) {
   function describe(name: string, bortle: number) {
     title.textContent = name;
     there.textContent = name;
-    score.textContent = `Bortle ${bortle}. ${SKY_WORDS[bortle]}, up to ${STARS[bortle].toLocaleString()} stars.`;
+    score.replaceChildren(...lines(name === `Bortle ${bortle}` ? null : `Bortle ${bortle}`, SKY_WORDS[bortle], `Up to ${STARS[bortle].toLocaleString()} stars`));
     paintScale(bortle);
     // A brighter place has fewer stars, and a glow of its own.
     theirs.faintest = bortle > 4 ? FAINTEST[bortle] : DARK;
@@ -130,8 +131,8 @@ export async function openDarkPlaces(name?: string) {
     await Promise.all([city.ready(), dark.ready()]);
     for (const scene of [city, dark]) { scene.show({ say: '', view: () => view, layers: [] }); scene.start(); }
   }
-  const words = h('div', { class: 'dark-words', 'aria-live': 'polite' }, title, score,
-    h('div', { class: 'dark-find' }, h('p', {}, 'Find a sky', proMark()), scale), far, best, note, links);
+  const words = h('div', { class: 'dark-words', 'aria-live': 'polite' }, title, far, score,
+    h('div', { class: 'dark-find' }, h('p', {}, 'Find a sky', proMark()), scale), best, note, links);
   const close = openPanel('Darker skies', h('div', { class: 'dark-page' },
     compare, list, words));
   close.onclose = () => { asked += 1; city.stop(); dark.stop(); };

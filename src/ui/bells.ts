@@ -5,6 +5,7 @@ import { withPro } from '../pro/access';
 import { askToAlert, bellKey, canAlert, isCovered, planAlerts } from '../pro/alerts';
 import type { SkyEvent } from '../astro/sky-events';
 import { switchRow } from './list';
+import { feel } from '../lib/touch';
 import { toast } from './toast';
 
 /** Asks where the person is, then carries on. */
@@ -31,6 +32,7 @@ export function bell(event: SkyEvent) {
     const others = getState().bells.filter((b) => b !== key);
     update({ bells: on ? [...others, key] : others });
     paint();
+    feel(on ? 'firm' : 'tick');
     await planAlerts();
     toast(on ? event.start ? 'We’ll remind you the evening before, and as it starts' : 'We’ll remind you at 6:30 that evening' : 'Reminder removed');
   }

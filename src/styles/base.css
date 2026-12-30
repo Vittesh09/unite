@@ -10,20 +10,38 @@
   --glass-edge: rgb(255 255 255 / 0.24);
   --moonlight: #ece6d8;
   --haze: #a9afc0;
+  --sure: #86d6a4;
+  --rate-4: #86d6a4;
+  --rate-3: #8cba9d;
+  --rate-2: #97a59d;
+  --rate-1: #8f95a5;
   --faint: #858b9c;
-  --red: #ce1818;
+  --red: #e8112d;
   --on-red: #fff;
-  --red-light: #ff7466;
+  --red-light: #ff3b3b;
 
   /* The wide face is for titles. Everything smaller is easier to read in a plainer one. */
   --title: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
   --font: 'Inter Variable', var(--title);
-  /* Four sizes of text, and one large title a page. `--action` is only for what can be pressed. */
+  /* The sizes of text, and one large title a page:
+     tiny for sources, dates, labels and tab names, small for reading and for buttons, text for the names of things, head for headings. */
+  --tiny: 0.75rem;
   --small: 0.875rem;
+  /* What belongs together sits close: a label, its name, and what it is. What is said about it, such as a date or a source, stands apart. */
+  --near: 0.25rem;
+  --apart: 0.75rem;
   --text: 1rem;
-  --action: 1.125rem;
-  --head: 1.5rem;
-  --big: 2.5rem;
+  /* Titles are large already, so they grow half as fast as the rest and never past what a narrow screen can hold. */
+  --head: max(var(--text), min(calc(0.75rem + 12px), 6.9vw));
+  --big: max(var(--head), min(calc(1.25rem + 20px), 9.7vw));
+  /* How long things take, also in `ui/motion.ts`: a press, a small change, something opening, a big moment. */
+  --quick: 0.1s;
+  --soft: 0.2s;
+  --open: 0.3s;
+  --slow: 0.6s;
+  --ease: cubic-bezier(0.25, 0.7, 0.25, 1);
+  /* Something went wrong. Never red, which is Unite's own colour. */
+  --amber: #ffc46b;
   --gutter: 20px;
   --tab-height: 62px;
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
@@ -41,12 +59,18 @@
   --glass-edge: rgb(255 120 100 / 0.2);
   --moonlight: #ff8d7c;
   --haze: #d0604f;
+  --sure: #ff8d7c;
+  --rate-4: #ff8d7c;
+  --rate-3: #ea7a69;
+  --rate-2: #dc6b5a;
+  --rate-1: #d0604f;
   --faint: #b04c3e;
   --red: #8e1410;
   --on-red: #ffc2b8;
   --red-light: #ff7466;
+  --amber: #ff8d7c;
 }
-.night :is(img, .art, .tour-poster, .tour-phone, .moon-globe, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
+.night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-ring, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -57,7 +81,7 @@ body {
   overflow: hidden;
   background: var(--sky);
   color: var(--moonlight);
-  font: 400 var(--text)/1.5 var(--font);
+  font: 400 var(--small)/1.45 var(--font);
   font-variant-numeric: lining-nums;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -70,14 +94,17 @@ ul { list-style: none; }
 h1, .display { font-size: var(--big); font-weight: 250; font-family: var(--title); font-stretch: 125%; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
 h2 { font-size: var(--head); font-weight: 300; font-family: var(--title); font-stretch: 118%; line-height: 1.1667; }
 p { max-width: 62ch; text-wrap: pretty; }
-small { display: block; color: var(--haze); font-family: var(--font); font-size: var(--small); line-height: 20px; }
+small { display: block; color: var(--haze); font-family: var(--font); font-size: var(--tiny); line-height: 1.35; }
 button, input { font: inherit; color: inherit; }
+/* Names stand out from what is said of them. What is typed stays large enough to see. */
+strong, b, .switch-row, .settings-row, input, select, textarea { font-size: var(--text); }
+p :is(strong, b), dd :is(strong, b) { font-size: inherit; }
 button { border: 0; background: none; padding: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--red-light); outline-offset: 2px; }
 h1:focus { outline: none; }
 
-.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.icon-button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; }
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; position: relative; }
 .find-sky { width: 48px; height: 48px; }
 .find-sky .icon { width: 26px; height: 26px; stroke-width: 1.6; }
 .panel-head > .find-sky { margin-left: auto; }
@@ -91,7 +118,7 @@ h1:focus { outline: none; }
   backdrop-filter: blur(16px) saturate(1.8) brightness(0.42);
   /* Greys and reds need more light on glass than on black. */
   --haze: #cdd2de;
-  --red-light: #ff9c90;
+  --red-light: #ff7a75;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 30px rgb(0 0 0 / 0.35);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--panel); } }
@@ -100,20 +127,33 @@ h1:focus { outline: none; }
 
 .button {
   min-height: 48px;
-  padding: 0 22px;
+  padding: 10px 22px;
   border-radius: 24px;
   background: var(--raised-2);
-  font-size: var(--action);
+  font-size: var(--small);
   font-weight: 500;
+  line-height: 1.25;
   text-align: center;
 }
-.button-line { border: 1px solid rgb(236 230 216 / 0.55); background: none; }
-.button-line[aria-pressed='true'] { background: var(--moonlight); color: #10131d; }
+/* One solid red button a screen. Small things to tap are underlined words, on the page's own edge, with the same room for a finger. */
+.button:not(.button-primary), .underlined, .link { color: var(--moonlight); text-decoration: underline; text-decoration-color: rgb(236 230 216 / 0.5); text-decoration-thickness: 1px; text-underline-offset: 0.36em; }
+.button:not(.button-primary) { position: relative; padding: 10px 0; border-radius: 6px; background: none; }
+.button:not(.button-primary)::after { content: ''; position: absolute; inset: 0 -8px; }
+/* Anything you tap is at least 48 by 48, however small it looks. */
+.icon-button::after { content: ''; position: absolute; inset: -2px; }
+.link::after { content: ''; position: absolute; inset: -3px -12px; }
 .button-primary { background: var(--red); color: var(--on-red); }
-.button:active { filter: brightness(1.2); }
+.button { transition: transform var(--quick) var(--ease); }
+.button:active { filter: brightness(1.2); transform: scale(0.97); }
+/* A second real choice beside the main one gets a white outline. What can't be brought back gets a red one, a picture and a plain word. */
+.button-primary, .button.button-outline, .button.button-danger { border-radius: 14px; }
+.button.button-outline, .button.button-danger { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border: 1.5px solid rgb(236 230 216 / 0.75); text-decoration: none; }
+.button.button-danger { border-color: var(--red-light); color: var(--red-light); }
+.button-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 12px; }
+.button-danger .icon { width: 22px; height: 22px; }
 .button:disabled { opacity: 0.6; }
-.button-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.link { min-height: 44px; color: var(--red-light); font-size: var(--action); font-weight: 500; }
+.button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.link { position: relative; min-height: 44px; font-size: var(--small); font-weight: 500; }
 
 .art { width: 40px; height: 40px; flex: none; object-fit: contain; }
 .art-star { border-radius: 50%; background: radial-gradient(circle, #fff 0 9%, var(--star) 16%, transparent 46%); }
@@ -121,11 +161,12 @@ h1:focus { outline: none; }
 .facts > div { display: flex; justify-content: space-between; gap: 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .facts > div:last-child { border-bottom: 0; }
 .facts dt { color: var(--haze); }
-.facts dd { font-weight: 500; text-align: right; }
+.facts dd { font-weight: 500; text-align: right; text-wrap: balance; }
 
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; padding: 6px 0; cursor: pointer; }
-.switch { appearance: none; width: 52px; height: 32px; flex: none; margin: 0; border-radius: 16px; background: var(--line); cursor: pointer; transition: background 0.15s; }
-.switch::before { content: ''; display: block; width: 26px; height: 26px; margin: 3px; border-radius: 50%; background: var(--moonlight); transition: transform 0.15s; }
+.switch-row small { margin-top: var(--near); }
+.switch { appearance: none; width: 52px; height: 32px; flex: none; margin: 0; border-radius: 16px; background: var(--line); cursor: pointer; transition: background var(--soft) var(--ease); }
+.switch::before { content: ''; display: block; width: 26px; height: 26px; margin: 3px; border-radius: 50%; background: var(--moonlight); transition: transform var(--soft) var(--ease); }
 .switch:checked { background: var(--red); }
 .switch:checked::before { transform: translate(20px); }
 
@@ -138,7 +179,7 @@ input:not([type='checkbox'], [type='range']) {
   background: var(--raised);
 }
 input::placeholder { color: var(--haze); opacity: 1; }
-input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--red-light); }
+input[type='range'] { width: 100%; height: 48px; margin: 0; accent-color: var(--red-light); }
 
 .toast {
   position: fixed;
@@ -154,7 +195,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
   font-weight: 500;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.2s, visibility 0.2s;
+  transition: opacity var(--soft), visibility var(--soft);
 }
 .toast button { min-height: 44px; margin: -10px -14px -10px 6px; padding: 0 14px; color: #9c1c17; font-weight: 600; }
 .toast.is-visible { opacity: 1; visibility: visible; }
@@ -165,7 +206,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .sound-button { position: fixed; z-index: 101; top: calc(var(--top) + 6px); left: 10px; color: var(--haze); }
 .intro-word { position: absolute; top: 57%; inset-inline: 0; display: flex; justify-content: center; font-size: 2.75rem; font-weight: 250; font-family: var(--title); font-stretch: 125%; line-height: 1.1; letter-spacing: -0.01em; }
 .intro-word span { opacity: 0; }
-.intro-about { position: absolute; top: calc(57% + 3.6rem); inset-inline: 0; color: var(--haze); font-size: var(--text); text-align: center; opacity: 0; }
+.intro-about { position: absolute; top: calc(57% + 3.6rem); inset-inline: 0; color: var(--haze); font-size: 1rem; text-align: center; opacity: 0; }
 .dock { transition: opacity 0.35s; }
 .opening .dock { opacity: 0; visibility: hidden; }
 .intro.is-done { opacity: 0; pointer-events: none; }

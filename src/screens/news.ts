@@ -2,11 +2,14 @@
 import india from '../data/missions.json';
 import nasa from '../data/nasa.json';
 import { h, icon } from '../lib/dom';
-import { allNews, comingLaunches, launchDate, type Article, type Whose } from '../space/news';
+import { allNews, comingLaunches, launchDate, type Article, type Launch, type Whose } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
 import { alertSwitch } from '../ui/bells';
+import { fact } from '../ui/list';
 import { rail, railItem, sectionHead } from '../ui/rail';
 import { tile } from '../ui/tile';
+import { openTray } from '../ui/tray';
+import { launchStatus } from './agency';
 import { openCompanies, openSpacex } from './companies';
 import { openIsro, openMission } from './isro';
 import { openNasa, openNasaMission } from './nasa';
@@ -17,6 +20,14 @@ const world = (name?: string, crewed = false) => (name ? h('img', { src: `images
   : h('span', { class: 'rail-glyph' }, icon(crewed ? 'rocket' : 'satellites')));
 
 const AGENCY: Partial<Record<Whose, () => void>> = { ISRO: openIsro, NASA: openNasa };
+
+/** A launch in full: the row cuts long names short. */
+function openLaunch(l: Launch & { whose: Whose }) {
+  const more = AGENCY[l.whose];
+  const close = openTray(l.name,
+    h('dl', { class: 'facts' }, fact('Rocket', l.rocket), fact('Status', launchStatus(l)), fact('From', l.whose), fact('Date', launchDate(l))),
+    more ? h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'button', onclick: () => { close(); more(); } }, `More from ${l.whose}`)) : null);
+}
 
 /** A story, opening the reader on it. Until there is one it is simply the way in. */
 const storyTile = (a?: Article) => (a ? tile(null, a.title, a.site, () => openNews('all', a.url), a.image ?? pictureFor(a), pictureFor(a)) : tile(null, 'The latest from space', null, () => openNews(), 'images/news/stars.webp'));
@@ -66,7 +77,7 @@ export function newsScreen() {
   const photo = (src: string) => h('img', { src: `images/${src}.webp`, alt: '' });
   const lead = h('div', { class: 'lead' }, storyTile());
   const more = rail('More news', [], 'tiles');
-  const launches = rail('Coming launches', []);
+  const launches = rail('Coming launches', [], 'launches');
   const reminder = h('div');
   const el = h('main', { class: 'screen news-page', 'aria-label': 'News' },
     h('section', {}, h('div', { class: 'section-head' }, h('h1', {}, 'News'), h('button', { type: 'button', class: 'link', onclick: () => openNews() }, 'See all')), lead, more),
@@ -94,8 +105,8 @@ export function newsScreen() {
   });
   const fillLaunches = keepFresh(30 * 60_000, 15 * 60_000, async () => {
     const coming = await comingLaunches();
-    if (coming.length) launches.replaceChildren(...coming.map((l) => h(AGENCY[l.whose] ? 'button' : 'div', { type: AGENCY[l.whose] ? 'button' : null, class: 'spot', onclick: AGENCY[l.whose] },
-      h('span', {}, l.whose), h('strong', {}, l.name), h('span', {}, launchDate(l)))));
+    if (coming.length) launches.replaceChildren(...coming.map((l) => h('button', { type: 'button', class: 'spot', 'aria-haspopup': 'dialog', onclick: () => openLaunch(l) },
+      h('span', {}, l.whose), h('strong', {}, l.name), launchStatus(l), h('span', { class: 'is-second' }, launchDate(l)))));
     return coming.length > 0;
   });
   /** Whenever the page is in view: on arriving, on coming back to Unite, and while it stays open. */

@@ -3,7 +3,7 @@ import { h } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import { getState, placeLabel, update, type Sighting } from '../lib/store';
 import { search } from '../sky/catalogue';
-import { lineButton } from '../ui/list';
+import { lineButton, lines, second } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { toast } from '../ui/toast';
 
@@ -12,7 +12,7 @@ export function openLog() {
   const paint = () => {
     const { log } = getState();
     list.replaceChildren(log.length
-      ? h('ul', { class: 'event-list' }, log.map((s) => lineButton(null, s.object, `${formatDay(new Date(s.date))}, ${s.place}`, () => openSighting(s, paint))))
+      ? h('ul', { class: 'event-list' }, log.map((s) => lineButton(null, s.object, lines(second(formatDay(new Date(s.date))), s.place), () => openSighting(s, paint))))
       : h('p', {}, 'None yet'));
   };
   openPanel('Sightings', h('button', { type: 'button', class: 'button button-primary', onclick: () => openSighting(null, paint) }, 'Add a sighting'), list);

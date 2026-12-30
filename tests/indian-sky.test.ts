@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => {} }), addEventListener: () => {} });
-const { SIGNS, SIGNS_SMALL } = await import('../src/indian/signs');
+const { SIGNS } = await import('../src/indian/signs');
 const { standing, toward } = await import('../src/indian/scene');
 const { STORIES } = await import('../src/indian/stories');
 const { moonNakshatra, NAKSHATRAS } = await import('../src/pro/nakshatra');
@@ -14,11 +14,9 @@ const stories = (await import('../src/data/sky-stories.json')).default;
 
 describe('the Indian sky', () => {
   it('has a sign for every nakshatra', () => {
-    for (const signs of [SIGNS, SIGNS_SMALL]) {
-      expect(signs).toHaveLength(NAKSHATRAS.length);
-      expect(new Set(signs).size).toBe(NAKSHATRAS.length);
-      for (const d of signs) expect(d).toMatch(/^M[-\d. MLCZ]+$/);
-    }
+    expect(SIGNS).toHaveLength(NAKSHATRAS.length);
+    expect(new Set(SIGNS).size).toBe(NAKSHATRAS.length);
+    for (const d of SIGNS) expect(d).toMatch(/^M[-\d. MLHVCAZa]+$/i);
   });
 
   it('has something short to read for every nakshatra', () => {

@@ -728,7 +728,7 @@ export class SkyView {
       if (!at) continue;
       const main = az % 90 === 0;
       ink.font = `${main ? 600 : 400} ${main ? 16 : 14}px ${family}`;
-      ink.fillStyle = main ? '#ff7466' : 'rgb(255 160 148 / 0.75)';
+      ink.fillStyle = main ? '#ff5a52' : 'rgb(255 150 140 / 0.75)';
       ink.strokeStyle = 'rgb(0 0 0 / 0.5)';
       ink.strokeText(compassShort(az), at.x, at.y + 10);
       ink.fillText(compassShort(az), at.x, at.y + 10);
@@ -758,7 +758,7 @@ export class SkyView {
     const { ink } = this;
     const radius = Math.max(24, this.radiusOf(this.selected) * this.camera.pixelsPerDegree * (this.selected.name === 'Saturn' ? SATURN_RINGS : 1) + 12);
     if (radius > this.camera.width * 0.6) return;
-    ink.strokeStyle = '#ff7466';
+    ink.strokeStyle = '#ff3b3b';
     ink.lineWidth = 1.75;
     ink.beginPath();
     // Four short arcs frame the object without covering its neighbours.

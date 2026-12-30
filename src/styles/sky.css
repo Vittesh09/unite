@@ -18,7 +18,7 @@
 .sky-top .icon { width: 28px; height: 28px; }
 .sky-time { display: grid; justify-items: center; min-width: 160px; min-height: 48px; padding: 2px 12px; border-radius: 16px; line-height: 1.2; text-align: center; text-shadow: var(--shade); }
 .sky-time strong { font-size: var(--head); font-weight: 350; font-family: var(--title); font-stretch: 112%; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
-.sky-time span { font-size: var(--small); }
+.sky-time span { font-size: var(--tiny); }
 .sky-time .sky-back { margin-top: 6px; font-weight: 600; }
 
 .sky-bottom { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: 0 12px calc(var(--bottom) + 10px); }
@@ -28,13 +28,14 @@
 .sky-bottom > * { width: 100%; max-width: 480px; pointer-events: auto; }
 .sky-bottom > .sky-prompt { display: flex; align-items: center; gap: 8px; width: auto; margin-bottom: 6px; background: var(--red); color: var(--on-red); }
 .toolbar { display: flex; justify-content: center; gap: 56px; width: auto; }
-.tool { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 72px; min-height: 60px; border-radius: 16px; font-size: var(--action); font-weight: 500; line-height: 1.2; text-shadow: var(--shade); }
+.tool { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 72px; min-height: 60px; border-radius: 16px; font-size: var(--small); font-weight: 500; line-height: 1.2; text-shadow: var(--shade); }
 .tool .icon { width: 27px; height: 27px; }
 
 .object-card { padding: 16px; border-radius: 28px; }
 /* Pulled up it unfolds, so its handle is as wide as a thumb and the button stays at the very bottom. */
 .object-card:has(> .card-grip) { padding-top: 0; touch-action: pan-x; }
-.card-grip { display: grid; place-items: center; width: 100%; height: 28px; margin-bottom: 2px; }
+.card-grip { position: relative; display: grid; place-items: center; width: 100%; height: 28px; margin-bottom: 2px; }
+.card-grip::after { content: ''; position: absolute; inset: 0 0 -20px; }
 .card-grip::before { content: ''; width: 40px; height: 5px; border-radius: 3px; background: var(--haze); opacity: 0.7; }
 .card-fold { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .card-fold::-webkit-scrollbar { display: none; }
@@ -43,15 +44,15 @@
 .card-fold > .event-list { margin-top: 8px; }
 .fold-buttons { display: flex; gap: 10px; margin: 14px 0 6px; }
 .fold-buttons .button { flex: 1; }
-.is-settling { transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.3, 1); }
-.is-settling > .card-fold { transition: height 0.28s cubic-bezier(0.25, 0.8, 0.3, 1); }
+.is-settling { transition: transform var(--open) var(--ease); }
+.is-settling > .card-fold { transition: height var(--open) var(--ease); }
 /* Words that can be tapped, as tall as a button but without its edge. */
 .plain { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 8px; border-radius: 12px; font-weight: 600; white-space: nowrap; }
 .plain .icon { width: 20px; height: 20px; }
 
 /* The arrow that leads to the chosen thing */
 .guide { position: absolute; top: 38%; left: 50%; display: grid; justify-items: center; gap: 12px; transform: translate(-50%, -50%); pointer-events: none; }
-.guide-arrow { display: grid; place-items: center; width: 92px; height: 92px; color: var(--ink); filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.8)); transition: transform 0.2s; }
+.guide-arrow { display: grid; place-items: center; width: 92px; height: 92px; color: var(--ink); filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.8)); transition: transform var(--soft); }
 .guide-arrow .icon { width: 84px; height: 84px; stroke-width: 1.8; }
 /* A soft shadow of the sky behind a name, with no edge to it. */
 .guide strong, .reticle span { padding: 8px 14px; color: var(--ink); text-shadow: var(--shade); white-space: nowrap; }
@@ -69,11 +70,13 @@
 .object-main { display: flex; align-items: center; gap: 14px; }
 .object-main .art { width: 52px; height: 52px; }
 .object-text { flex: 1; min-width: 0; line-height: 1.25; }
-.object-text p { color: var(--haze); }
+.object-text p { margin-top: var(--near); color: var(--haze); font-size: var(--tiny); }
 .object-where { display: flex; gap: 12px; margin: 14px 0 16px; line-height: 1.25; }
 .object-where > div { flex: 1 1 auto; }
-.object-where dt { color: var(--haze); font-size: var(--small); }
-.object-where dd { font-weight: 600; white-space: nowrap; }
+.object-where dt { color: var(--haze); font-size: var(--tiny); }
+.object-where dd { margin-top: 0.125rem; font-weight: 600; white-space: nowrap; }
+/* Four side by side where they fit, otherwise two and two. */
+@media (max-width: 22em) { .object-card .object-where { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 8px min(28px, 5vw); } }
 .object-where dd::first-letter { text-transform: uppercase; }
 .object-card > .error { margin: -6px 2px 14px; }
 .object-actions { display: grid; gap: 2px; }
@@ -85,7 +88,7 @@
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 2px 18px; }
 .sheet > :last-child { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 18px 16px; }
 .sheet:focus { outline: none; }
-.sheet h3 { margin: 0; color: var(--haze); font-size: var(--text); font-weight: 500; }
+.sheet h3 { margin: 0; color: var(--haze); font-size: var(--small); font-weight: 500; }
 .sheet form { display: flex; flex-direction: column; }
 .sheet form input { flex: none; background: rgb(255 255 255 / 0.1); }
 .results { overflow-y: auto; margin-top: 8px; }
@@ -96,6 +99,7 @@
 .results button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; font-weight: 500; line-height: 1.2; }
 .results .art { width: 36px; height: 36px; }
 .art-plain { display: grid; place-items: center; color: var(--haze); }
+.results span > small { margin-top: var(--near); }
 .result-where { margin-left: auto; text-align: right; }
 .no-results { padding: 16px 0; color: var(--haze); }
 
@@ -105,7 +109,7 @@
 .view-layers::-webkit-scrollbar { display: none; }
 /* Four and a half to a row, so the next one always shows. */
 .view-layers li { flex: none; min-width: calc((100% + 9px) / 4.6); scroll-snap-align: start; }
-.view-layer { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 4px; border-radius: 16px; color: var(--haze); font-size: var(--small); line-height: 1.25; white-space: nowrap; }
+.view-layer { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 4px; border-radius: 16px; color: var(--haze); font-size: var(--tiny); line-height: 1.25; white-space: nowrap; }
 .view-disc { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
 .view-disc > .icon { width: 34px; height: 34px; stroke-width: 1.5; }
 .view-disc i { display: none; position: absolute; right: -3px; bottom: -3px; place-items: center; width: 22px; height: 22px; border: 2px solid var(--moonlight); border-radius: 50%; background: #10131d; color: var(--moonlight); }
@@ -132,15 +136,15 @@
 .time-exact input { position: relative; flex: 1 0 auto; width: auto; min-width: max-content; max-width: 100%; }
 /* The whole field opens the picker, so its small icon can go. */
 .time-exact input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
-.time-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.time-row .plain { gap: 4px; }
+.time-row { display: flex; align-items: center; justify-content: space-between; }
+.time-row .plain { gap: 4px; padding: 0 4px; }
 .time-row > :last-child { margin-left: auto; }
 .time-row > :first-child { margin-right: auto; }
-.play { min-width: 104px; font-size: var(--action); }
+.play { font-size: var(--small); }
 .play .icon { width: 24px; height: 24px; fill: currentColor; }
 
 .reticle { position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; transform: translate(-50%, -50%); border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 50%; }
-.reticle span { position: absolute; top: 100%; left: 50%; transform: translate(-50%); font-size: var(--text); font-weight: 600; }
+.reticle span { position: absolute; top: 100%; left: 50%; transform: translate(-50%); font-size: var(--small); font-weight: 600; }
 
 .sky:not([hidden]) ~ .toast { inset: calc(var(--top) + 112px) 20px auto; }
 
@@ -152,9 +156,10 @@
 .is-walk .object-where { margin: 6px 0 12px; }
 .walk-note { max-height: 9.2em; margin: 0 2px 14px; overflow-y: auto; }
 .aloud[aria-pressed='true'] { background: var(--moonlight); color: #10131d; }
-@media (max-height: 700px) { .walk-note { max-height: 4.4em; } }
+@media (max-height: 740px) { .walk-note { max-height: 4.4em; } }
 
 /* On glass, plain buttons are a lighter pane of the same glass. */
+.sky .button:not(.button-primary, .button-line) { padding: 10px 22px; border-radius: 24px; text-decoration: none; }
 .sky .button:not(.button-primary, .sky-prompt, .button-line) { background: rgb(255 255 255 / 0.12); }
 .sky .icon-button:active { background: rgb(255 255 255 / 0.2); }
 .night .sky .button:not(.button-primary, .sky-prompt, .button-line) { background: rgb(255 90 70 / 0.16); }

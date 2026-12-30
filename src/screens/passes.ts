@@ -2,17 +2,18 @@
 import { horizonFrame } from '../astro/ephemeris';
 import { Scene, spotOf, type Beat, type Vec } from '../indian/scene';
 import { h } from '../lib/dom';
-import { compassPoint, formatTime, relativeDay } from '../lib/format';
+import { formatTime, relativeDay } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
 import { getState } from '../lib/store';
 import { findByName } from '../sky/catalogue';
 import { findPasses, satelliteState, type Pass } from '../space/orbits';
 import { ISS, orbit, satelliteById, TIANGONG } from '../space/satellites';
+import { lines, second } from '../ui/list';
 import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 import { rail } from '../ui/rail';
 import { openAlerts } from './alerts';
-import { passLine } from './satellite';
+import { passFacts } from './satellite';
 
 const RAD = Math.PI / 180;
 const NAMES: Record<number, string> = { [ISS]: 'Space station', [TIANGONG]: 'Tiangong' };
@@ -44,7 +45,6 @@ export function openPasses() {
   }
   const scene = new Scene(0.5);
   const when = h('h2');
-  const who = h('p');
   const how = h('p', { class: 'quiet' });
   let chosen = passes[0];
   const picks = passes.map((p) => h('button', { type: 'button', class: 'spot', onclick: () => choose(p) },
@@ -53,13 +53,13 @@ export function openPasses() {
     chosen = p;
     picks.forEach((b, i) => b.setAttribute('aria-pressed', String(passes[i] === p)));
     when.textContent = `${relativeDay(p.pass.start)}, ${formatTime(p.pass.start)}`;
-    who.textContent = `${NAMES[p.norad]}. Face ${compassPoint(p.pass.from.az)}.`;
-    how.textContent = passLine(p.norad, p.pass);
+    const f = passFacts(p.norad, p.pass);
+    how.replaceChildren(...lines(f.long, second(NAMES[p.norad]), f.bright, second(f.way), f.height));
     scene.show(beatFor(p.norad, p.pass));
   }
   const close = openPanel('Station passes', findButton('Find it in the sky', () => openInSky({ time: chosen.pass.start, target: findByName(satelliteById(chosen.norad).name) })), h('div', { class: 'pass-page' },
     h('div', { class: 'dome' }, scene.canvas),
-    h('div', { class: 'pass-words', 'aria-live': 'polite' }, when, who, how,
+    h('div', { class: 'pass-words', 'aria-live': 'polite' }, when, how,
       h('div', { class: 'button-row' }, remind)),
     rail('Choose a pass', picks)));
   close.onclose = () => scene.stop();

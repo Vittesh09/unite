@@ -73,7 +73,7 @@ export function openPlace(first = false) {
   paint();
   void loadTowns().then(() => { if (open && !list.hidden) fill(); });
   // The first time, a city is one tap away beside the button, and the search box comes with it.
-  const city = h('button', { type: 'button', class: 'button button-line button-wide', onclick: () => { city.hidden = true; box.hidden = false; box.focus(); } }, 'Choose a city');
+  const city = h('button', { type: 'button', class: 'button button-outline button-wide', onclick: () => { city.hidden = true; box.hidden = false; box.focus(); } }, 'Choose a city');
   city.hidden = !first;
   box.hidden = first;
   const close = openTray(first ? 'Where are you?' : 'Your location',

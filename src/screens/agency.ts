@@ -5,7 +5,7 @@ import { formatDay, formatTime } from '../lib/format';
 import type { Live } from '../lib/live';
 import { launchDate, launchResult, type Article, type Launch } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
-import { whileShown } from '../ui/list';
+import { second, whileShown } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { openNews, type Filter } from './news-reader';
 
@@ -17,9 +17,11 @@ const updated = (live: Live<unknown>) => (live.fresh ? '' : h('p', { class: 'qui
 const unavailable = (what: string, retry: () => void) => h('div', { class: 'empty' },
   h('p', {}, `Couldn’t load ${what}. Check your connection, then try again.`), h('button', { type: 'button', class: 'button', onclick: retry }, 'Try again'));
 
-const launchItem = (launch: Launch, detail: Child) => h('li', {}, h('div', { class: 'event' },
-  h('span', { class: 'event-text' }, h('strong', {}, launch.name), h('span', {}, detail))));
-const launchLine = (l: Launch) => launchItem(l, `${l.rocket}. ${launchDate(l)}${l.status === 'Go' ? '' : ', not confirmed'}`);
+/** “Go” is the launch service’s own word for a date that the launcher has confirmed. */
+export const launchStatus = (l: Launch) => h('span', { class: `status ${l.status === 'Go' ? 'is-sure' : ''}` }, l.status === 'Go' ? 'Confirmed' : 'Not confirmed');
+const launchItem = (launch: Launch, status: Child) => h('li', {}, h('div', { class: 'event launch' },
+  h('span', { class: 'event-text' }, h('strong', {}, launch.name), h('span', {}, launch.rocket), status, second(launchDate(launch)))));
+const launchLine = (l: Launch) => launchItem(l, launchStatus(l));
 
 /** Only a launch with a confirmed time gets a clock. */
 const isTimed = (l: Launch) => l.status === 'Go' && /second|minute|hour/i.test(l.precision);
@@ -44,7 +46,7 @@ export function launchSection(title: string, loadComing: Load<Launch>, loadPast:
     const future = coming.data.filter((l) => Date.parse(l.net) > Date.now() - (isTimed(l) ? 0 : 86_400_000));
     const timed = future.find(isTimed);
     body.replaceChildren(
-      ...(timed ? [h('div', { class: 'next-launch' }, h('p', { class: 'next-name' }, timed.name), h('p', { class: 'summary' }, `${timed.rocket}. ${launchDate(timed)}`), countdown(timed))] : []),
+      ...(timed ? [h('div', { class: 'next-launch' }, h('p', { class: 'next-name' }, timed.name), h('div', { class: 'event-text' }, h('span', {}, timed.rocket), launchStatus(timed), second(launchDate(timed))), countdown(timed))] : []),
       future.length ? h('ul', { class: 'event-list' }, future.filter((l) => l !== timed).slice(0, 3).map(launchLine)) : h('p', {}, 'No launches are listed right now.'),
       h('div', { class: 'button-row' },
         future.length > 3 ? h('button', { type: 'button', class: 'button button-line', onclick: () => openPanel('Coming launches', h('ul', { class: 'event-list' }, future.map(launchLine))) }, 'All coming launches') : null,
@@ -60,7 +62,7 @@ async function openPast(load: Load<Launch>) {
   openPanel('Past launches', body);
   const past = await load();
   body.replaceChildren(...(past
-    ? [h('ul', { class: 'event-list' }, past.data.map((l) => launchItem(l, `${l.rocket}. ${launchDate(l)}. ${launchResult(l.status)}`))), updated(past)]
+    ? [h('ul', { class: 'event-list' }, past.data.map((l) => launchItem(l, h('span', { class: `status ${l.status === 'Success' ? 'is-sure' : ''}` }, launchResult(l.status))))), updated(past)]
     : [h('p', {}, 'Couldn’t load past launches. Check your connection, then open this page again.')]));
 }
 
@@ -78,7 +80,7 @@ export function newsSection(title: string, load: Load<Article>, filter: Filter, 
     body.replaceChildren(
       live.data.length ? h('ul', { class: 'event-list' }, live.data.slice(0, 4).map(article)) : h('p', {}, 'No stories yet.'),
       h('div', { class: 'button-row' },
-        h('button', { type: 'button', class: 'button button-primary', onclick: () => openNews(filter) }, 'Swipe through the news'),
+        h('button', { type: 'button', class: 'button button-line', onclick: () => openNews(filter) }, 'See more'),
         site ? outLink(site, { class: 'button button-line' }, siteName, leaves()) : null),
       ...(live.fresh ? [] : [updated(live)]));
   }

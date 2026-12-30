@@ -5,6 +5,7 @@ import { loadNasaNews, loadNasaUpcoming } from '../space/news';
 import { fact } from '../ui/list';
 import { rail, railItem } from '../ui/rail';
 import { openPanel } from '../ui/panel';
+import { NASA_ROCKETS, rockets } from '../ui/rockets';
 import { agencyPhoto, launchSection, newsSection } from './agency';
 
 export const openNasaMission = (m: (typeof missions)[number]) => openPanel(m.name,
@@ -16,4 +17,5 @@ export const openNasa = () => openPanel('NASA',
   agencyPhoto('images/perseverance.webp', 'The Perseverance rover on Mars, with the small Ingenuity helicopter behind it', 'NASA/JPL-Caltech/MSSS'),
   newsSection('Latest', loadNasaNews, 'nasa', 'https://www.nasa.gov/', 'NASA’s website'),
   launchSection('Next launches', loadNasaUpcoming, null),
-  h('section', {}, h('h2', {}, 'Missions'), rail('NASA missions', missions.map((m) => railItem(null, m.name.replace(' Space Telescope', ''), m.state, () => openNasaMission(m), 'is-wide')))));
+  h('section', {}, h('h2', {}, 'Missions'), rail('NASA missions', missions.map((m) => railItem(null, m.name.replace(' Space Telescope', ''), m.state, () => openNasaMission(m), 'is-wide')))),
+  rockets(NASA_ROCKETS));

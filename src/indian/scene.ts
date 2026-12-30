@@ -210,7 +210,7 @@ export class Scene {
       const tip = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
       const way = Math.atan2(b[1] - a[1], b[0] - a[0]);
       ctx.globalAlpha = s.shown;
-      ctx.strokeStyle = '#ff7466';
+      ctx.strokeStyle = '#ff3b3b';
       ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(tip[0], tip[1]);
       for (const side of [2.6, -2.6]) { ctx.moveTo(tip[0], tip[1]); ctx.lineTo(tip[0] + 13 * Math.cos(way + side), tip[1] + 13 * Math.sin(way + side)); }

@@ -3,10 +3,11 @@ import { bodyPassage, DAY_MS, moonInfo, nextPhases } from '../astro/ephemeris';
 import { tonightLine } from '../astro/tonight-line';
 import { noonBefore, planNight, type BodyTrack, type NightPlan } from '../astro/night';
 import { upcomingSkyEvents, type SkyEvent } from '../astro/sky-events';
-import { h, icon, iconButton } from '../lib/dom';
+import { h, type Child, icon, iconButton } from '../lib/dom';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { opened } from '../lib/opened';
 import { getState, placeLabel, subscribe } from '../lib/store';
+import { updateNow, updateWaiting } from '../lib/update';
 import { withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds, cloudWords } from '../pro/clouds';
@@ -15,6 +16,7 @@ import { bestNight, nightWords, outlook, outlooks, rateNight, STARS, type Outloo
 import { scoreNight } from '../pro/planner';
 import { findPasses } from '../space/orbits';
 import { ISS, onOrbits, orbit, satelliteById } from '../space/satellites';
+import { lines, second as apart } from '../ui/list';
 import { drawMoon } from '../ui/moon-disc';
 import { moonTime } from '../ui/moon-time';
 import { openPanel } from '../ui/panel';
@@ -44,7 +46,9 @@ const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
 const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 /** One to four stars filled in, so a night can be judged at a glance and without colour. */
-const starMark = (rating: Rating) => h('span', { class: 'star-mark', 'aria-hidden': 'true' }, Array.from({ length: 4 }, (_, i) => h('i', { class: i < STARS[rating] ? 'is-lit' : '' })));
+/** One colour for each step, with the word and the filled dots saying the same. */
+const rate = (rating: Rating) => `rate-${STARS[rating]}`;
+const starMark = (rating: Rating) => h('span', { class: `star-mark ${rate(rating)}`, 'aria-hidden': 'true' }, Array.from({ length: 4 }, (_, i) => h('i', { class: i < STARS[rating] ? 'is-lit' : '' })));
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 export interface HomeActions {
@@ -56,8 +60,15 @@ export interface HomeActions {
 
 export function homeScreen(actions: HomeActions) {
   const top = h('header', { class: 'top' });
+  /** Solid once something is being watched for. */
+  const bell = iconButton('bell', 'Notifications', openAlerts);
+  const paintBell = () => bell.setAttribute('aria-pressed', String(anyAlerts()));
+  paintBell();
+  /** Here only while Google Play has a newer Unite. */
+  const renew = h('button', { type: 'button', class: 'button button-line top-update', hidden: true, onclick: updateNow }, 'Update');
+  const seekUpdate = () => { if (!document.hidden) void updateWaiting().then((ready) => { renew.hidden = !ready; }); };
   const date = h('span', {});
-  const back = h('button', { type: 'button', class: 'hero-back', hidden: true, onclick: () => moon.goTo(0) }, 'Tonight');
+  const back = h('button', { type: 'button', class: 'hero-back underlined', hidden: true, onclick: () => moon.goTo(0) }, 'Tonight');
   const stage = h('div', { class: 'moon-stage' });
   const line = h('h1', {});
   const where = h('p', { class: 'hero-where' });
@@ -119,7 +130,7 @@ export function homeScreen(actions: HomeActions) {
   stage.append(moon.el);
 
   const label = (offset: number) => (offset === 0 ? 'Tonight' : offset === 1 ? 'Tomorrow night' : formatDay(new Date(now.getTime() + offset * DAY_MS)));
-  const cell = (term: string, value: string, onclick?: () => void) => h('div', {}, h('dt', {}, term), h('dd', {}, onclick ? h('button', { type: 'button', class: 'trio-link', onclick }, value) : value));
+  const cell = (term: string, value: Child, onclick?: () => void) => h('div', {}, h('dt', {}, term), h('dd', {}, onclick ? h('button', { type: 'button', class: 'trio-link', onclick }, value) : value));
 
   /** One answer to "should I go out?", in two words and a time. The numbers behind it are in the plan. */
   function renderAnswer() {
@@ -130,10 +141,9 @@ export function homeScreen(actions: HomeActions) {
     const day = days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : said.time ? 'Tonight' : longDay.format(now);
     date.textContent = said.live ? 'Right now' : said.time && !said.timed && !covered ? `${day}, after dark` : day;
     line.textContent = covered ? 'Clouds are in the way' : said.title;
-    // Where to look and what the sky is like, as one line.
-    const sky = night.cloud == null ? '' : cloudWords(night.cloud);
-    where.textContent = covered || !said.where ? sky : [said.where, sky.toLowerCase()].filter(Boolean).join(', ');
-    renderCloud();
+    where.textContent = covered ? '' : said.where ?? '';
+    fitLine();
+    renderCloud(night.cloud);
     const mansion = moonNakshatra(new Date(now.getTime() + days * DAY_MS));
     const words = `Moon in ${mansion.nakshatra.name} nakshatra`;
     if (indian.textContent !== words) {
@@ -148,7 +158,7 @@ export function homeScreen(actions: HomeActions) {
       cell('Moon', `${name}, ${Math.min(name === 'Full Moon' ? 100 : 99, Math.round(lit * 100))}% lit`),
       cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'),
       cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'),
-      cell('For stars', rateNight(night, now)),
+      cell('For stars', h('span', { class: rate(rateNight(night, now)) }, rateNight(night, now))),
       ...(night.cloud == null ? [] : [cell('Clouds', `${Math.round(night.cloud * 100)}%`)]),
       ...(score ? [cell('Sky here', `Bortle ${score}`, showDarker)] : []),
       cell('Moonrise', rise ? formatTime(rise) : 'None'),
@@ -157,11 +167,21 @@ export function homeScreen(actions: HomeActions) {
     nights.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === days)));
   }
 
-  /** The button that brings the forecast, until there is one. */
-  function renderCloud() {
+  /** The sentence takes two lines at most: two pixels smaller at a time, though never so small that it stops being the title. */
+  function fitLine() {
+    line.style.fontSize = '';
+    if (!line.clientWidth) return;
+    const full = parseFloat(getComputedStyle(line).fontSize);
+    const least = Math.max(24, full * 0.7);
+    for (let size = full; line.clientHeight > size * 2.5 && size - 2 >= least;) line.style.fontSize = `${size -= 2}px`;
+  }
+
+  /** The way to bring the forecast and then the forecast itself, in one place, so nothing moves when it comes. */
+  function renderCloud(cover?: number | null) {
     const button = (text: string, onclick: () => void) => h('button', { type: 'button', class: 'button button-line', onclick }, icon('cloud'), text);
     const now = !getState().clouds ? button('Add clouds', offerClouds)
-      : cloudless ? button('Try clouds again', () => void fillClouds()) : null;
+      : cloudless ? button('Try clouds again', () => void fillClouds())
+        : cover != null ? h('p', {}, icon('cloud'), cloudWords(cover)) : null;
     if (cloudy.textContent !== (now?.textContent ?? '')) cloudy.replaceChildren(...(now ? [now] : []));
   }
 
@@ -191,19 +211,19 @@ export function homeScreen(actions: HomeActions) {
     nights.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
-  /** Each night says how good it is, then when, then why. */
+  /** Each night says when, quietly, then how good it is, then why. */
   function renderBest() {
     const top = bestNight(week, now);
     bestLine.textContent = top == null ? 'No dark night in the next two weeks' : `Best: ${top ? fullDay.format(new Date(now.getTime() + top * DAY_MS)) : 'tonight'}`;
     best.replaceChildren(...week.map((n, i) => {
       const rating = rateNight(n, now);
       return h('button', { type: 'button', class: `night-item ${i === top ? 'is-best' : ''}`, onclick: () => openNight(i) },
-        starMark(rating), h('strong', {}, rating), h('b', {}, i ? shortDay.format(new Date(now.getTime() + i * DAY_MS)) : 'Tonight'), h('span', {}, nightWords(n, now, formatTime)));
+        h('span', {}, i ? shortDay.format(new Date(now.getTime() + i * DAY_MS)) : 'Tonight'), h('strong', { class: rate(rating) }, rating), starMark(rating), h('span', { class: 'is-second' }, nightWords(n, now, formatTime)));
     }));
   }
 
   const planetItem = ({ name, best }: BodyTrack) => railItem(h('img', { src: `images/${name.toLowerCase()}.webp`, alt: '' }), name,
-    [best!.alt > 60 ? 'Overhead' : sentence(compassPoint(best!.az)), h('br'), formatTime(best!.time)], () => actions.openSky({ time: best!.time, target: name }));
+    lines(apart(best!.alt > 60 ? 'Overhead' : sentence(compassPoint(best!.az))), formatTime(best!.time)), () => actions.openSky({ time: best!.time, target: name }));
 
   function renderUp() {
     const { place } = getState();
@@ -212,7 +232,7 @@ export function homeScreen(actions: HomeActions) {
     const items = plan.tracks.slice(1).map(planetItem);
     if (pass) {
       items.push(railItem(h('span', { class: 'rail-glyph' }, icon('satellites')), 'Space station',
-        [sentence(compassPoint(pass.from.az)), h('br'), formatTime(pass.start)],
+        lines(apart(sentence(compassPoint(pass.from.az))), formatTime(pass.start)),
         () => actions.openSky({ time: pass.start, target: satelliteById(ISS).name })));
     }
     up.replaceChildren(sectionHead(days ? 'Up that night' : 'Up tonight'), h('p', { class: 'up-day' }, fullDay.format(new Date(now.getTime() + days * DAY_MS))),
@@ -223,7 +243,7 @@ export function homeScreen(actions: HomeActions) {
   function eclipseItem() {
     const e = nextSolarEclipse(now, getState().place);
     const near = e.heights[1] >= 0 && e.covered >= 0.02 && e.peak.getTime() - now.getTime() < 400 * DAY_MS;
-    return near ? railItem(h('i', { class: 'bitten-sun' }), `${e.kind} solar eclipse`, `${formatDay(e.peak)}, ${Math.round(e.covered * 100)}% covered`, openEclipse, 'is-wide') : null;
+    return near ? railItem(h('i', { class: 'bitten-sun' }), `${e.kind} solar eclipse`, lines(`${Math.round(e.covered * 100)}% covered`, apart(formatDay(e.peak))), openEclipse, 'is-wide') : null;
   }
 
   /** Two months of phases. */
@@ -233,7 +253,7 @@ export function homeScreen(actions: HomeActions) {
     phases.replaceChildren(...[...first, ...second].map(({ name, angle, date: at }) => {
       const mini = h('canvas', { 'aria-hidden': 'true' });
       void drawMoon(mini, 52, angle, getState().place.lat < 0).catch(() => {});
-      return railItem(mini, name.replace(/.* quarter/, 'Half Moon'), dayMonth.format(at), () => moon.goTo((at.getTime() - now.getTime()) / DAY_MS));
+      return railItem(mini, name.replace(/.* quarter/, 'Half Moon'), apart(dayMonth.format(at)), () => moon.goTo((at.getTime() - now.getTime()) / DAY_MS));
     }));
   }
 
@@ -241,8 +261,7 @@ export function homeScreen(actions: HomeActions) {
     // Phases have their own row above.
     const events = upcomingSkyEvents(now, getState().place).filter((e) => !e.id.startsWith('quarter-') && !e.id.startsWith('solar-')).slice(0, 5);
     coming.replaceChildren(sectionHead('Coming up', 'All events', actions.showEvents),
-      rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, `${dayMonth.format(e.date)}, ${e.short.toLowerCase()}`, () => actions.openEvent(e), 'is-wide')), eclipseItem()]),
-      ...(anyAlerts() ? [] : [h('button', { type: 'button', class: 'button button-line coming-alerts', onclick: openAlerts }, icon('bell'), 'Tell me before they happen')]));
+      rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, /sun(set|rise)$/.test(e.short) ? lines(apart(dayMonth.format(e.date)), e.short) : lines(e.short, apart(dayMonth.format(e.date))), () => actions.openEvent(e), 'is-wide')), eclipseItem()]));
   }
 
   function renderBortle() {
@@ -288,7 +307,7 @@ export function homeScreen(actions: HomeActions) {
     top.replaceChildren(
       h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: () => openPlace() }, icon('place'), placeLabel(place),
         place.source === 'default' ? h('span', { class: 'button button-line place-hint' }, 'Set yours') : null),
-      iconButton('settings', 'Settings', () => openSettings()));
+      renew, bell, iconButton('settings', 'Settings', () => openSettings()));
     moon.reset(now, place.lat < 0);
     week = outlooks(now, place, clouds, 1);
     renderNight();
@@ -303,7 +322,7 @@ export function homeScreen(actions: HomeActions) {
   subscribe((_, changed) => {
     if (changed.has('place')) { clouds = null; cloudless = false; reset(); moments.draw(); return; }
     if (changed.has('clouds')) void fillClouds();
-    if (changed.has('alerts') || changed.has('bells')) renderComing();
+    if (changed.has('alerts') || changed.has('bells')) paintBell();
     if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); renderDarker(); }
   });
   window.addEventListener('clock', reset);
@@ -318,10 +337,16 @@ export function homeScreen(actions: HomeActions) {
     }
   }, 60_000);
 
+  // The words wrap differently once the screen's width or the lettering is known.
+  let fitted = 0;
+  new ResizeObserver(() => { if (el.clientWidth !== fitted) { fitted = el.clientWidth; fitLine(); } }).observe(el);
+  void document.fonts.ready.then(fitLine);
+
   reset();
   // Drawing a sky of stars can wait for the first quiet moment.
-  void opened.then(() => window.setTimeout(moments.draw, 150));
+  void opened.then(() => { window.setTimeout(moments.draw, 150); window.setTimeout(seekUpdate, 3000); });
+  document.addEventListener('visibilitychange', seekUpdate);
   /** Astro Walk opens on the night being looked at. For tonight it works out the best time itself. */
   const skyTime = () => (days ? plan.dark?.start ?? plan.sunset ?? plan.start : undefined);
-  return { el, skyTime };
+  return { el, skyTime, moon };
 }

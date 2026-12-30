@@ -6,6 +6,7 @@ import { formatDay } from '../lib/format';
 import { openAlerts } from './alerts';
 import { openReceipts } from './framed';
 import { openPlace } from './place';
+import { moonReport } from '../ui/moon-globe';
 import { SITE } from '../lib/site';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { cloudBetween, FORECASTER, FORECAST_SENDS, loadClouds } from '../pro/clouds';
@@ -45,7 +46,7 @@ const openCredits = () => openPanel('Credits', h('div', { class: 'credits' },
   h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened. Planets: NASA/JPL-Caltech, with Jupiter from Cassini (Space Science Institute, PIA07782), Venus from Mariner 10 (PIA23791), Mercury from MESSENGER (Johns Hopkins APL/Carnegie Institution of Washington, PIA15160) and Neptune from Voyager 2 (PIA01492), toned to match how they look to the eye.'),
   h('p', {}, 'Vikram on the Moon, seen by the Pragyan rover: ISRO, Chandrayaan-3 gallery, isro.gov.in, cropped. Perseverance and Ingenuity on Mars: NASA/JPL-Caltech/MSSS, PIA24542, cropped. Falcon 9 carrying cargo to the space station: NASA/John Kraus, NHQ20261013_admin_0003, cropped. Southern India and Sri Lanka at night: NASA, ISS075-E-301042, cropped. Unite is an independent app. It isn’t connected with or endorsed by ISRO, NASA, SpaceX or any company it names.'),
   h('p', {}, `Satellite orbits: CelesTrak. Launches and headlines: Launch Library 2 and Spaceflight News by The Space Devs, with each story credited to its publisher. Weather: ${FORECASTER}, CC BY 4.0${FORECASTER === 'Open-Meteo' ? '' : ', hours filled in between'}. Names of towns: GeoNames, CC BY 4.0, shortened. Night lights: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.`),
-  h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
+  h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Icons: Hugeicons © Hugeicons, MIT licence. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
   h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
   h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0). Its views are drawn from measurements and models, with depth squeezed to fit. They aren’t photos.'),
   h('p', {}, 'Bortle scores are estimates from NASA’s 2016 night lights. Nakshatras use the Lahiri ayanamsa, as in India’s national calendar. What is said of them is tradition, and texts differ. Their gods and natures here follow the Brihat Samhita, and the stars are ones traditionally linked to them.')));
@@ -62,7 +63,8 @@ export function openSettings() {
     plans.replaceChildren(...[row(name, value, () => showPlans()),
       canFrame() ? row('Orders and receipts', '', openReceipts) : null,
       canSwitchPro ? h('li', {}, switchRow('Pro unlocked (test only)', null, hasPro(), switchPro)) : null,
-      canSwitchPro ? row('First opening (test only)', '', () => { sessionStorage.setItem('first', '1'); location.reload(); }) : null].filter((li) => li !== null));
+      canSwitchPro ? row('First opening (test only)', '', () => { sessionStorage.setItem('first', '1'); location.reload(); }) : null,
+      canSwitchPro ? row('Moon (test only)', [/Chrome\/\d+/.exec(navigator.userAgent)?.[0], ...moonReport].join(', '), () => paintPlans()) : null].filter((li) => li !== null));
   };
   paintPlans();
   const alerts = h('span');

@@ -4,7 +4,8 @@ import { FULL, makeScene, SHORT, type View } from './opening-scene';
 /** How a run went: frames shown, how many came late, the longest gap, and what one frame costs to draw. */
 export interface Run { frames: number; late: number; worst: number; usual: number; cost: number; ratio: number }
 
-export function player(canvas: HTMLCanvasElement, full: boolean) {
+/** `also` is called with the time of every frame. */
+export function player(canvas: HTMLCanvasElement, full: boolean, also = (_time: number, _view: View) => {}) {
   const at = full ? FULL : SHORT;
   const scene = makeScene(canvas, at);
   if (!scene) return null;
@@ -44,7 +45,7 @@ export function player(canvas: HTMLCanvasElement, full: boolean) {
       last = now;
       shown += 1;
       const time = (now - start) / 1000;
-      try { scene.draw(Math.min(time, at.end), { ...view, ratio }); } catch (error) { reject(error as Error); return; }
+      try { scene.draw(Math.min(time, at.end), { ...view, ratio }); also(Math.min(time, at.end), { ...view, ratio }); } catch (error) { reject(error as Error); return; }
       if (time < at.end) { frame = requestAnimationFrame(step); return; }
       const usual = [...gaps].sort((a, b) => a - b)[gaps.length >> 1];
       resolve({ frames: gaps.length, late: gaps.filter((gap) => gap > usual * 1.5).length, worst: Math.max(...gaps), usual, cost, ratio });

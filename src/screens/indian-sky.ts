@@ -2,7 +2,7 @@
 import texts from '../data/sky-stories.json';
 import { constellationAt, DAY_MS, moonInfo } from '../astro/ephemeris';
 import { bestViewing } from '../astro/night';
-import { SIGNS, SIGNS_SMALL } from '../indian/signs';
+import { SIGNS } from '../indian/signs';
 import { look, Scene } from '../indian/scene';
 import { LORE, natureOf, rulerOf } from '../indian/nakshatra-lore';
 import { STORIES, type SkyStory } from '../indian/stories';
@@ -88,8 +88,8 @@ const svg = (name: string, props: Record<string, string>) => { const el = docume
 
 /** One nakshatra's sign, to stand beside its name. */
 export function signOf(index: number) {
-  const el = svg('svg', { viewBox: '0 0 100 100', class: 'sign', 'aria-hidden': 'true' });
-  el.append(svg('path', { d: SIGNS_SMALL[index] }));
+  const el = svg('svg', { viewBox: '0 0 24 24', class: 'sign', 'aria-hidden': 'true' });
+  el.append(svg('path', { d: SIGNS[index] }));
   return el;
 }
 
@@ -98,7 +98,7 @@ function ring(order: number[]) {
   const wheel = svg('g', { class: 'dial-ring' });
   order.forEach((index, i) => {
     const slot = svg('g', { transform: `rotate(${i * 360 / 27}) translate(0 -160)`, 'data-i': String(i) });
-    slot.append(svg('rect', { x: '-19', y: '-24', width: '38', height: '48', fill: 'transparent' }), svg('path', { d: SIGNS_SMALL[index], transform: 'scale(0.28) translate(-50 -50)' }));
+    slot.append(svg('rect', { x: '-19', y: '-24', width: '38', height: '48', fill: 'transparent' }), svg('path', { d: SIGNS[index], transform: 'scale(1.12) translate(-12 -12)' }));
     wheel.append(slot);
   });
   const el = svg('svg', { viewBox: '-200 -200 400 400', 'aria-hidden': 'true' });
@@ -112,7 +112,7 @@ export function openNakshatras(first?: number) {
   const road = moonRoad(now);
   const { el: face, wheel } = ring(road.map((r) => r.index));
   const scene = new Scene(0.5);
-  const sign = svg('svg', { viewBox: '0 0 100 100', class: 'dial-sign', 'aria-hidden': 'true' });
+  const sign = svg('svg', { viewBox: '0 0 24 24', class: 'dial-sign', 'aria-hidden': 'true' });
   const moon = h('canvas', { class: 'dial-moon', 'aria-hidden': 'true' });
   const dial = h('div', { class: 'dial', role: 'slider', tabindex: '0', 'aria-label': 'The Moon’s path', 'aria-valuemin': '1', 'aria-valuemax': '27' },
     h('div', { class: 'dial-sky' }, scene.canvas, sign), face, moon);

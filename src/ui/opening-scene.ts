@@ -17,7 +17,7 @@ const GATHER = 2.6;
 const SPIN = 0.9;
 /** How long the ring takes to turn into the sign, and the sign into the dial. */
 const TURN = 2.2;
-const OPEN = 1.3;
+export const OPEN = 1.3;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** 0 before `from`, 1 after `from + length`, and gentle at both ends. */
@@ -110,9 +110,12 @@ export interface View {
   /** Canvas pixels for each pixel of the page. */
   ratio: number;
   red: boolean;
-  /** Where the ring of ticks around the Moon sits, in pixels from the middle of the screen, and how far it is turned. */
-  dial: { x: number; y: number; radius: number; angle: number };
+  /** Where the ring around the Moon sits, in pixels from the middle of the screen. */
+  dial: { x: number; y: number; radius: number };
 }
+
+/** How the sign sways a little, in radians, until it opens. */
+export const sway = (t: number, AT: Times) => 0.09 * Math.sin((t - AT.word - 0.35) * 1.3) * ease(t, AT.word + 0.3, 0.8) * (1 - ease(t, AT.open, 0.5));
 
 export function makeScene(canvas: HTMLCanvasElement, AT: Times) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' });
@@ -139,7 +142,7 @@ export function makeScene(canvas: HTMLCanvasElement, AT: Times) {
   // Tilted this way only the small loop folds over, and the large one keeps its shape.
   const tilt = (t: number) => -1.5 * (1 - ease(t, AT.turn, TURN)) - (Math.PI / 2) * ease(t, AT.open, OPEN);
   // The ring spins only while it is still a circle. The sign then sways a little.
-  const yaw = (t: number) => -SPIN * (1 - ease(t, AT.gather, GATHER)) + 0.09 * Math.sin((t - AT.word - 0.35) * 1.3) * ease(t, AT.word + 0.3, 0.8) * (1 - ease(t, AT.open, 0.5));
+  const yaw = (t: number) => -SPIN * (1 - ease(t, AT.gather, GATHER)) + sway(t, AT);
   // Quick at first, then a long, soft settle.
   const burst = (t: number) => ease(clamp((t - AT.burst) / BURST) ** 0.6, 0, 1);
 
@@ -162,17 +165,18 @@ export function makeScene(canvas: HTMLCanvasElement, AT: Times) {
         uCentre: [dial.x * open, height * 0.05 * (1 - open) + dial.y * open], uTint: red ? [1, 0.36, 0.28] : [1, 1, 1],
       };
       const dust = formed * (1 - open);
-      const fade = 1 - ease(t, AT.fade, AT.end - AT.fade);
+      // The stars that made the sign go as a clean line takes over from them.
+      const fade = 1 - ease(t, AT.open, 0.3);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(signArray);
-      signProgram.use({ ...shared, uSolid: clamp((t - AT.sign) / 0.2) * (1 - ease(t, AT.open + 0.15, 0.5)), uSweep: ease(t, AT.sign, 1.25) });
+      signProgram.use({ ...shared, uSolid: clamp((t - AT.sign) / 0.2) * (1 - ease(t, AT.open, 0.3)), uSweep: ease(t, AT.sign, 1.25) });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, STEPS * 2 + 2);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindVertexArray(starArray);
       starProgram.use({
         ...shared, uGather: AT.gather, uShutter: shutter, uTiltBefore: tilt(t - shutter), uYawBefore: yaw(t - shutter), uBurstBefore: burst(t - shutter), uGatherTime: GATHER, uSpin: SPIN,
         uStars: 2.4 * ease(t, 0, 0.5) * (1 - ease(t, AT.reveal, 0.7)), uRing: (0.85 - 0.62 * dust - 0.35 * open) * fade * ease(t, 0, 0.5),
-        uOpen: open, uDust: 0.3 * dust, uDial: dial.angle, uFlow: 0.05 * (Math.min(t, AT.open) - AT.turn),
+        uDust: 0.3 * dust, uFlow: 0.05 * (Math.min(t, AT.open) - AT.turn),
       });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, GATHERED + SKY);
     },

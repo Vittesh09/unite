@@ -19,9 +19,8 @@ function card(a: Article, first: boolean) {
     if (picture.src.endsWith(own)) { picture.remove(); body.classList.add('is-plain'); } else picture.src = own;
   } });
   const body = h('div', { class: 'story' }, picture,
-    h('div', { class: 'story-text' }, h('h2', {}, a.title), words ? h('p', {}, words) : null),
-    h('footer', {}, h('p', { class: 'quiet' }, `${a.site}, ${formatDay(new Date(a.date))}`),
-      outLink(a.url, { class: 'button button-line', 'aria-label': `Read full story on ${a.site}` }, 'Read full story', leaves())),
+    h('div', { class: 'story-text' }, h('h2', {}, a.title), h('p', { class: 'story-source' }, `${a.site}, ${formatDay(new Date(a.date))}`), words ? h('p', { class: 'story-brief' }, words) : null),
+    h('footer', {}, outLink(a.url, { class: 'button button-line', 'aria-label': `Read full story on ${a.site}` }, 'Read full story', leaves())),
     first ? h('span', { class: 'story-more', 'aria-hidden': 'true' }, icon('up')) : null);
   return body;
 }
@@ -29,7 +28,7 @@ function card(a: Article, first: boolean) {
 /** The link to the full story never leaves the screen, so with little room the summary gives up its last sentences instead. */
 function fit(slot: HTMLElement, a: Article) {
   const text = slot.querySelector<HTMLElement>('.story-text')!;
-  const summary = text.querySelector('p');
+  const summary = text.querySelector('.story-brief');
   while (summary?.isConnected && text.scrollHeight > text.clientHeight + 1) {
     const shorter = brief(a.summary, summary.textContent!.split(' ').length - 1);
     if (shorter) summary.textContent = shorter; else summary.remove();

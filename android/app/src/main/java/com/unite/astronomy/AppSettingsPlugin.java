@@ -5,8 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
 import android.text.format.DateFormat;
+import android.view.HapticFeedbackConstants;
 import android.view.WindowManager;
 
 import com.getcapacitor.JSObject;
@@ -14,6 +16,12 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.play.core.appupdate.AppUpdateInfo;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.UpdateAvailability;
 
 /** Opens Unite's page in the phone's settings, where permissions can be turned back on. */
 @CapacitorPlugin(name = "AppSettings")
@@ -66,5 +74,54 @@ public class AppSettingsPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("hours", DateFormat.is24HourFormat(getContext()) ? 24 : 12);
         call.resolve(result);
+    }
+
+    /** One of the phone's own touch effects. It stays still when the person has turned those off. */
+    @PluginMethod
+    public void feel(PluginCall call) {
+        boolean recent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+        int effect;
+        switch (call.getString("kind", "tick")) {
+            case "firm": effect = HapticFeedbackConstants.LONG_PRESS; break;
+            case "success": effect = recent ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.LONG_PRESS; break;
+            case "warning": effect = recent ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS; break;
+            default: effect = HapticFeedbackConstants.CLOCK_TICK;
+        }
+        getActivity().runOnUiThread(() -> {
+            getBridge().getWebView().performHapticFeedback(effect);
+            call.resolve();
+        });
+    }
+
+    /** Whether Google Play has a newer Unite. A copy from anywhere else is told no. */
+    @PluginMethod
+    public void newer(PluginCall call) {
+        AppUpdateManagerFactory.create(getContext()).getAppUpdateInfo()
+            .addOnSuccessListener((info) -> {
+                JSObject result = new JSObject();
+                result.put("ready", canRenew(info));
+                call.resolve(result);
+            })
+            .addOnFailureListener((problem) -> call.reject("No answer from Google Play"));
+    }
+
+    private boolean canRenew(AppUpdateInfo info) {
+        int found = info.updateAvailability();
+        // One that was begun and left half-way can be picked up again.
+        return found == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+            || (found == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE));
+    }
+
+    /** Google Play covers the screen, installs the new version and opens it. */
+    @PluginMethod
+    public void renew(PluginCall call) {
+        AppUpdateManager play = AppUpdateManagerFactory.create(getContext());
+        play.getAppUpdateInfo()
+            .addOnSuccessListener((info) -> {
+                if (!canRenew(info)) { call.reject("Nothing newer"); return; }
+                play.startUpdateFlow(info, getActivity(), AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE));
+                call.resolve();
+            })
+            .addOnFailureListener((problem) -> call.reject("No answer from Google Play"));
     }
 }

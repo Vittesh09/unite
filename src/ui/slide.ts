@@ -2,8 +2,8 @@
  * How everything that opens over a page comes and goes: up from below, and back down. Only its position and opacity
  * change, so the phone can do it without drawing anything again. With reduced motion it fades instead.
  */
-const IN_MS = 300;
-const OUT_MS = 240;
+import { EASE, EASE_AWAY, LEAVE_MS, OPEN_MS } from './motion';
+
 const FADE_MS = 130;
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const leaving = new WeakMap<Element, () => void>();
@@ -26,8 +26,8 @@ export function slideIn(el: HTMLElement, shade?: HTMLElement, then?: () => void)
   // Held at the start until it has been drawn.
   const from = calm ? { opacity: 0 } : { transform: `translateY(${below(el)}px)` };
   const to = calm ? { opacity: 1 } : { transform: 'none' };
-  const move = el.animate([from, to], { duration: calm ? FADE_MS : IN_MS, easing: calm ? 'linear' : 'cubic-bezier(0.35, 0.6, 0.25, 1)', fill: 'backwards' });
-  const dim = shade?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? FADE_MS : IN_MS, easing: 'linear', fill: 'backwards' });
+  const move = el.animate([from, to], { duration: calm ? FADE_MS : OPEN_MS, easing: calm ? 'linear' : EASE, fill: 'backwards' });
+  const dim = shade?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? FADE_MS : OPEN_MS, easing: 'linear', fill: 'backwards' });
   move.pause();
   dim?.pause();
   afterDrawn(() => { move.play(); dim?.play(); });
@@ -41,7 +41,7 @@ export function slideOut(el: HTMLElement, shade: HTMLElement | undefined, gone: 
   const [now, dark] = [getComputedStyle(el), shade && getComputedStyle(shade).opacity];
   const from = calm ? { opacity: now.opacity } : { transform: now.transform };
   const to = calm ? { opacity: 0 } : { transform: `translateY(${below(el)}px)` };
-  const timing = { duration: calm ? FADE_MS : OUT_MS, easing: calm ? 'linear' : 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' as const };
+  const timing = { duration: calm ? FADE_MS : LEAVE_MS, easing: calm ? 'linear' : EASE_AWAY, fill: 'forwards' as const };
   const moves = [el.animate([from, to], timing), shade?.animate([{ opacity: dark }, { opacity: 0 }], timing)];
   let open = true;
   const end = (finished: boolean) => {

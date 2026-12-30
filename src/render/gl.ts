@@ -57,8 +57,8 @@ export class Program {
   }
 }
 
-/** Loads an image as a texture. Until it arrives the texture is one transparent pixel. */
-export function loadTexture(gl: WebGL2RenderingContext, url: string, onLoad: () => void, { maxWidth = 4096, mipmaps = true } = {}): WebGLTexture {
+/** Loads an image as a texture. Until it arrives the texture is one transparent pixel, and stays so if `onFail` is called. */
+export function loadTexture(gl: WebGL2RenderingContext, url: string, onLoad: () => void, { maxWidth = 4096, mipmaps = true, onFail = () => {} } = {}): WebGLTexture {
   const texture = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -85,7 +85,7 @@ export function loadTexture(gl: WebGL2RenderingContext, url: string, onLoad: () 
     } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     image.close();
     onLoad();
-  }).catch(() => { /* Everything else still draws without this picture. */ });
+  }).catch(onFail);
   return texture;
 }
 

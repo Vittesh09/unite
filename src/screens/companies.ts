@@ -3,6 +3,7 @@ import { leaves, outLink } from '../lib/browser';
 import { h } from '../lib/dom';
 import { loadCompanyNews, loadSpacexUpcoming, spacexNews } from '../space/news';
 import { openPanel } from '../ui/panel';
+import { rockets, SPACEX_ROCKETS } from '../ui/rockets';
 import { agencyPhoto, launchSection, newsSection } from './agency';
 
 const COMPANIES = [
@@ -15,6 +16,7 @@ const COMPANIES = [
 export const openSpacex = () => openPanel('SpaceX',
   agencyPhoto('images/falcon-9.webp', 'A Falcon 9 rocket climbing at night', 'NASA/John Kraus'),
   launchSection('Next launches', loadSpacexUpcoming, null),
+  rockets(SPACEX_ROCKETS),
   newsSection('News', spacexNews, 'spacex'));
 
 export const openCompanies = () => openPanel('India’s space companies',

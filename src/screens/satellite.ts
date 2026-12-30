@@ -5,7 +5,7 @@ import { getState } from '../lib/store';
 import { findByName } from '../sky/catalogue';
 import { findPasses, stationMagnitude, type Pass } from '../space/orbits';
 import { isStation, orbit, orbitEpoch, satelliteById, standardMagnitude, stateOf } from '../space/satellites';
-import { fact, lineButton, whileShown } from '../ui/list';
+import { fact, lineButton, lines, second, whileShown } from '../ui/list';
 import { findButton } from '../ui/find';
 import { openPanel } from '../ui/panel';
 import { dateBlock } from './events';
@@ -15,13 +15,18 @@ const minutes = (pass: Pass) => {
   return seconds < 90 ? `${Math.max(10, Math.round(seconds / 10) * 10)} seconds` : `${Math.round(seconds / 60)} minutes`;
 };
 
-export const passLine = (norad: number, pass: Pass) => {
+/** What a pass is like: how long, how bright, and where it goes. */
+export const passFacts = (norad: number, pass: Pass) => {
   const mag = isStation(norad) ? stationMagnitude(pass.peak, standardMagnitude(norad)) : null;
-  const bright = mag == null ? '' : mag < -2.5 ? ' Very bright.' : mag < -1 ? ' Bright.' : '';
-  return `${minutes(pass)}, from ${compassPoint(pass.from.az)} to ${compassPoint(pass.to.az)}, ${Math.round(pass.peak.alt)}° up at best.${bright}`;
+  return {
+    long: minutes(pass), bright: mag == null || mag >= -1 ? null : mag < -2.5 ? 'Very bright' : 'Bright',
+    way: `From ${compassPoint(pass.from.az)} to ${compassPoint(pass.to.az)}`, height: `${Math.round(pass.peak.alt)}° up at best`,
+  };
 };
 
-export const passRow = (norad: number, pass: Pass) => lineButton(dateBlock(pass.start), `${relativeDay(pass.start)} at ${formatTime(pass.start)}`, passLine(norad, pass),
+const passDetail = (norad: number, pass: Pass) => { const f = passFacts(norad, pass); return lines(f.long, f.bright, second(f.way), f.height); };
+
+export const passRow = (norad: number, pass: Pass) => lineButton(dateBlock(pass.start), `${relativeDay(pass.start)} at ${formatTime(pass.start)}`, passDetail(norad, pass),
   () => openInSky({ time: pass.start, target: findByName(satelliteById(norad).name) }));
 
 /** The same in short, for the card in Astro Walk. */
