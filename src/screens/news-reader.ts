@@ -5,6 +5,9 @@ import { formatDay } from '../lib/format';
 import type { Live } from '../lib/live';
 import { allNews, brief, indiaNews, loadNasaNews, olderNews, spacexNews, type Article } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
+import { onAdsChange, showsAds, withAds } from '../pro/ads';
+import { prepareAd } from '../lib/native-ads';
+import { swipeAd, type Ad } from '../ui/ad';
 import { openPanel } from '../ui/panel';
 
 /** Everything, or only one agency's when opened from its own page. */
@@ -41,11 +44,17 @@ export function openNews(filter: Filter = 'all', from?: string) {
   const offline = h('div', { class: 'news-offline', hidden: true, role: 'status' });
   let slots: HTMLElement[] = [];
   let stories: Article[] = [];
+  /** What each place in the feed holds: a story, or null for an ad. */
+  let items: (Article | null)[] = [];
+  /** The ads drawn so far. Each keeps its place, so swiping back finds the same one. */
+  const ads = new Map<HTMLElement, Ad>();
   let at = -1;
   let older: string | null = null;
   let fetching = false;
   let missed = false;
-  const slotFor = (a: Article, i: number) => h('article', { class: 'news-slot', 'aria-label': a.title, 'aria-posinset': i + 1, 'aria-setsize': -1 });
+  const slotFor = (a: Article | null, i: number) => h('article', { class: 'news-slot', 'aria-label': a ? a.title : 'Ad', 'aria-posinset': i + 1, 'aria-setsize': -1 });
+  const mixed = (list: Article[], before = 0) => (showsAds() ? withAds(list, before) : list);
+  const clearAds = () => { ads.forEach((ad) => ad.end()); ads.clear(); };
   const end = h('div', { class: 'news-slot news-end' });
   function paintEnd() {
     if (older) {
@@ -65,8 +74,10 @@ export function openNews(filter: Filter = 'all', from?: string) {
       older = got.next;
       const have = new Set(stories.flatMap((a) => [a.url, a.title]));
       const fresh = got.stories.filter((a) => !have.has(a.url) && !have.has(a.title));
-      const added = fresh.map((a, i) => slotFor(a, stories.length + i));
+      const next = mixed(fresh, stories.length);
+      const added = next.map((a, i) => slotFor(a, items.length + i));
       stories.push(...fresh);
+      items.push(...next);
       slots.splice(-1, 0, ...added);
       end.before(...added);
     } catch { missed = true; }
@@ -82,13 +93,21 @@ export function openNews(filter: Filter = 'all', from?: string) {
     if (now === at && !again) return;
     at = now;
     slots.forEach((slot, i) => {
-      if (i >= stories.length) return;
+      if (i >= items.length) return;
+      const story = items[i];
       const near = Math.abs(i - at) <= 1;
-      if (near && !slot.firstChild) slot.append(card(stories[i], i === 0 && stories.length > 1));
-      else if (!near) slot.replaceChildren();
-      if (near) fit(slot, stories[i]);
+      if (!near) slot.replaceChildren();
+      else if (!slot.firstChild) {
+        if (story) slot.append(card(story, i === 0 && stories.length > 1));
+        else {
+          if (!ads.has(slot)) ads.set(slot, swipeAd());
+          slot.append(ads.get(slot)!.el);
+        }
+      }
+      if (near && story) fit(slot, story);
     });
-    if (at >= stories.length - 6) void more();
+    if (showsAds()) void prepareAd('swipe');
+    if (at >= items.length - 6) void more();
   }
   const go = (to: number) => slots[Math.max(0, Math.min(slots.length - 1, to))]?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
@@ -101,7 +120,7 @@ export function openNews(filter: Filter = 'all', from?: string) {
     tall = feed.clientHeight;
     if (at < 0) return;
     feed.scrollTop = at * tall;
-    slots.forEach((slot, i) => { if (i < stories.length) slot.replaceChildren(); });
+    slots.forEach((slot, i) => { if (i < items.length) slot.replaceChildren(); });
     draw(true);
   }).observe(feed);
   feed.addEventListener('keydown', (event) => {
@@ -113,6 +132,7 @@ export function openNews(filter: Filter = 'all', from?: string) {
 
   async function show() {
     offline.hidden = true;
+    clearAds();
     slots = [];
     feed.replaceChildren(h('p', { class: 'news-wait quiet', role: 'status' }, 'Loading news…'));
     const live = await LOAD[filter]();
@@ -121,17 +141,33 @@ export function openNews(filter: Filter = 'all', from?: string) {
     offline.replaceChildren(h('span', {}, 'Saved stories'), again());
     offline.hidden = live.fresh;
     stories = [...live.data];
+    items = mixed(stories);
     older = live.next ?? null;
     missed = false;
     at = -1;
-    slots = [...stories.map(slotFor), end];
+    slots = [...items.map(slotFor), end];
     paintEnd();
     feed.replaceChildren(...slots);
-    feed.scrollTop = Math.max(0, stories.findIndex((a) => a.url === from)) * feed.clientHeight;
+    feed.scrollTop = Math.max(0, items.findIndex((a) => a !== null && a.url === from)) * feed.clientHeight;
     from = undefined;
     draw();
   }
 
-  openPanel(TITLE[filter], h('div', { class: 'news' }, offline, feed));
+  /** Pro just began, or ran out: the ads go or come at once, and the story in view stays where it is. After an ad, that is the next story. */
+  const stopAds = onAdsChange(() => {
+    if (!stories.length || !slots.length) return;
+    const ended = at >= items.length;
+    const here = items.slice(Math.max(0, at)).find((a) => a !== null);
+    clearAds();
+    items = mixed(stories);
+    slots = [...items.map(slotFor), end];
+    feed.replaceChildren(...slots);
+    const to = ended || !here ? items.length : items.indexOf(here);
+    at = -1;
+    feed.scrollTop = to * feed.clientHeight;
+    draw();
+  });
+  const close = openPanel(TITLE[filter], h('div', { class: 'news' }, offline, feed));
+  close.onclose = () => { stopAds(); clearAds(); };
   void show();
 }

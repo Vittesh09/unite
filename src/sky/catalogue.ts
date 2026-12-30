@@ -25,6 +25,15 @@ export const bodies = BODY_NAMES.map((name): SkyObject =>
   ({ kind: 'body', name, type: name === 'Sun' ? 'Star' : name === 'Moon' ? 'Moon' : 'Planet', ra: 0, dec: 0 }));
 export const deepSky = (sky.deepSky as [string, string, string, number, number, number, number][])
   .map(([name, alias, type, ra, dec, mag, size]): SkyObject => ({ kind: 'deep-sky', name, alias, type, ra, dec, mag, size }));
+/** The strangest things. Perseus A has the place and brightness of the galaxy around it, NGC 1275. The magnetar can't be seen at all, so its brightness is only a guess at how it would list. */
+export const exotic: SkyObject[] = ([
+  ['Perseus A', 'NGC 1275 Black hole', 'Black hole', 49.951, 41.512, 12.6, 2.2],
+  ['Crab Pulsar', 'PSR B0531+21', 'Pulsar', 83.633, 22.0145, 16.6, 0],
+  ['SGR 1806-20', 'Magnetar', 'Magnetar', 272.164, -20.411, 25, 0],
+  ['3C 273', 'Quasar', 'Quasar', 187.278, 2.0525, 12.9, 0],
+  ['Sirius B', 'White dwarf', 'White dwarf', 101.2875, -16.718, 8.4, 0],
+  ['Eta Carinae', 'Homunculus Nebula η Carinae', 'Double star', 161.265, -59.6845, 4, 0.3],
+] as const).map(([name, alias, type, ra, dec, mag, size]) => ({ kind: 'deep-sky', name, alias, type, ra, dec, mag, size }));
 /** The middle of a figure: the average direction of its stars, each counted once however many lines meet there. */
 function middleOf(lines: number[][]): { ra: number; dec: number } {
   const stars = new Set(lines.flatMap((line) => Array.from({ length: line.length / 2 }, (_, i) => `${line[i * 2]},${line[i * 2 + 1]}`)));
@@ -46,7 +55,7 @@ export const satelliteObjects = satelliteList.map((s): SkyObject =>
 export const namedStars = (sky.stars as [string, string, number, number, number, number][])
   .map(([name, alias, ra, dec, mag, bv]): SkyObject => ({ kind: 'star', name, alias, type: 'Star', ra, dec, mag, bv }));
 
-export const catalogue: SkyObject[] = [...bodies, ...satelliteObjects, ...constellations, ...deepSky, ...namedStars];
+export const catalogue: SkyObject[] = [...bodies, ...satelliteObjects, ...constellations, ...deepSky, ...exotic, ...namedStars];
 
 const fold = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const haystacks = new Map(catalogue.map((object) => [object, fold(`${object.name} ${object.alias ?? ''} ${object.hindi ?? ''}`)]));

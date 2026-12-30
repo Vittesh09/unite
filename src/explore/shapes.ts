@@ -159,3 +159,20 @@ export const drift = () => build(97, (i, r) => {
   const d = 0.4 + r() * 2.4;
   return [x * d, y * d, z * d, dim(BLUE, 0.15 + r() * 0.35), i % 30 === 0 ? 0.6 + r() * 0.4 : 0.04 + r() * 0.06];
 });
+
+/** Gas gathering round a black hole, before it is drawn itself. */
+export const disk = () => build(101, (i, r) => {
+  if (i % 7 === 0) return backdrop(r);
+  const d = 0.36 + 0.75 * r() ** 1.4;
+  const a = r() * TAU;
+  return [d * Math.cos(a), bell(r) * 0.012, d * Math.sin(a), dim(mix([1, 0.86, 0.62], [0.85, 0.4, 0.14], Math.min(1, (d - 0.36) * 1.5)), 0.4 + r() * 0.6), 0.06 + r() * 0.08];
+});
+
+/** Two hollow clouds, one each way, before Eta Carinae itself is drawn. */
+export const lobes = () => build(103, (i, r) => {
+  if (i % 7 === 0) return backdrop(r);
+  const [x, y, z] = onSphere(r);
+  const d = 0.44 + bell(r) * 0.05;
+  const [a, b] = [x * d, y * d + (i % 2 ? 0.53 : -0.53)];
+  return [a * 0.53 + b * 0.85, b * 0.53 - a * 0.85, z * d, dim(mix(ROSE, GOLD, r()), 0.3 + r() * 0.5), 0.06 + r() * 0.08];
+});

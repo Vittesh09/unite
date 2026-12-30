@@ -70,7 +70,7 @@
   --red-light: #ff7466;
   --amber: #ff8d7c;
 }
-.night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-ring, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
+.night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-ring, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .gold canvas, .dust, .top-gold, .offer, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

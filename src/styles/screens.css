@@ -792,3 +792,91 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .field-unit > input { width: 100%; padding-right: 44px; }
 .field-unit > span { position: absolute; top: 50%; right: 14px; transform: translate(0, -50%); color: var(--haze); pointer-events: none; }
 .night :is(.eyepiece-moon, .glimpse) { filter: url(#night-red); }
+
+/* Ads in News. Between stories they are set like a story, but the picture starts under the title bar and nothing lies over it: Google allows neither. */
+.story.is-ad { padding-bottom: calc(var(--bottom) + 12px); background: radial-gradient(1.5px 1.5px at 18% 12%, #fff, transparent), radial-gradient(1px 1px at 72% 19%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 27%, #fff, transparent), radial-gradient(1px 1px at 35% 22%, #fff, transparent), radial-gradient(1px 1px at 10% 38%, #fff, transparent); }
+.ad-box.is-swipe, .ad-stand-in.is-swipe { flex: 1 1 0; min-height: 0; margin-top: var(--bar); }
+.ad-stand-in { display: flex; flex-direction: column; }
+.ad-stand-in > img { flex: 1 1 0; width: 100%; min-height: 0; object-fit: cover; filter: grayscale(1); }
+.night .ad-stand-in > img { filter: url(#night-red); }
+.ad-off { position: absolute; z-index: 2; top: calc(var(--top) + 10px); right: var(--gutter); }
+.ad-words { display: grid; flex: none; justify-items: start; gap: var(--apart); width: 100%; max-width: 640px; margin: 0 auto; padding: 16px var(--gutter) 0; }
+.ad-words strong { font-size: var(--head); font-weight: 300; font-family: var(--title); font-stretch: 112%; line-height: 1.2; overflow-wrap: anywhere; }
+.ad-words p { color: var(--moonlight); font-size: var(--small); line-height: 1.4; }
+.ad-from { display: flex; align-items: center; gap: 8px; color: var(--haze); font-size: var(--tiny); }
+.ad-mark { font-size: var(--tiny); padding: 1px 6px; border-radius: 4px; background: var(--moonlight); color: #000; font-weight: 600; line-height: 1.3; }
+.ad-go { padding: 14px 0; font-size: var(--small); font-weight: 500; line-height: 20px; text-decoration: underline; text-decoration-color: rgb(236 230 216 / 0.5); text-underline-offset: 0.36em; }
+.ad-box.is-row { height: 9.25rem; }
+.ad-stand-in.is-row, .own-row { display: grid; grid-template-columns: 8.75rem minmax(0, 1fr); gap: 16px; align-items: start; width: 100%; text-align: left; }
+.ad-row img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 24px; object-fit: cover; }
+.ad-row .ad-words { gap: var(--apart); padding: 0; }
+.ad-row .ad-words strong { font-size: var(--text); font-weight: 600; font-family: var(--font); font-stretch: normal; line-height: 1.3; }
+.is-row .ad-go { padding: 0; }
+/* Unite Pro. Gold is only ever Pro's: the piece itself, the plan that is chosen, and the way in on Home. The 7-day pass is silver. */
+.panel.pro-page { overflow: hidden; }
+.pro-scroll { position: relative; }
+.pro-scroll { height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: calc(var(--top) + 12px) var(--gutter) calc(var(--bottom) + 128px); scrollbar-width: none; }
+.pro-scroll::-webkit-scrollbar { display: none; }
+.pro-scroll > * { max-width: 600px; margin-right: auto; margin-left: auto; }
+.pro-close { position: absolute; top: calc(var(--top) + 12px); right: 16px; }
+.gold { position: relative; width: min(78vw, 38vh, 340px); aspect-ratio: 1; }
+.gold::before, .gold::after { content: ''; position: absolute; inset: -22%; background: radial-gradient(closest-side, rgb(214 160 84 / 0.2), rgb(214 160 84 / 0.06) 60%, transparent); pointer-events: none; transition: opacity var(--slow); }
+.gold::after { background: radial-gradient(closest-side, rgb(160 178 212 / 0.2), rgb(160 178 212 / 0.06) 60%, transparent); opacity: 0; }
+.is-silver .gold::before { opacity: 0; }
+.is-silver .gold::after { opacity: 1; }
+.dust { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.gold canvas, .gold img { position: relative; display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.pro-title { margin-top: 20px; }
+.pro-title h1 { transition: opacity var(--open); }
+.pro-title p { margin-top: var(--near); color: var(--haze); }
+.pro-more { transition: opacity var(--open); }
+.offers { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; border: 0; }
+.offer { position: relative; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 16px 12px 18px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.09); border-radius: 20px; background: #121214; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07); cursor: pointer; transition: transform var(--quick) var(--ease); }
+.offer:active { transform: scale(0.98); }
+/* The light on the chosen plan is always there and only its strength changes, which the phone can do without drawing again. */
+.offer::before { content: ''; position: absolute; inset: 0; border: 1px solid rgb(244 211 152 / 0.75); border-radius: 19px; background: radial-gradient(120% 170% at 78% 0%, #a47a3e, #644723 48%, #2a1e10); box-shadow: inset 0 1px 0 rgb(255 236 200 / 0.5); opacity: 0; transition: opacity var(--open) var(--ease); }
+.offer.is-chosen::before { opacity: 1; }
+.offer-silver::before { border-color: rgb(222 230 245 / 0.75); background: radial-gradient(120% 170% at 78% 0%, #8b93a3, #4d535f 48%, #1f2228); box-shadow: inset 0 1px 0 rgb(240 246 255 / 0.5); }
+.offer:has(:focus-visible) { outline: 2px solid var(--moonlight); outline-offset: 2px; }
+.offer input { position: absolute; opacity: 0; }
+.offer > :not(input) { position: relative; }
+.offer-name { flex: 1; min-width: 0; }
+.offer b { display: block; font-weight: 600; line-height: 1.25; }
+.offer small { margin-top: var(--near); transition: color var(--open); }
+.offer.is-chosen small { color: #f0dfc2; }
+.offer-silver.is-chosen small { color: #e3e8f1; }
+.offer-silver .offer-mark .icon { background: #f4f7fc; color: #23272f; }
+.offer > strong { font-size: var(--head); font-weight: 400; font-family: var(--title); font-stretch: 118%; line-height: 1; }
+.offer-mark { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 1.5px solid rgb(255 255 255 / 0.28); border-radius: 50%; }
+.offer-mark .icon { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: #fff6e4; color: #3b2810; stroke-width: 3; opacity: 0; transform: scale(0.4); transition: opacity var(--soft), transform var(--open) cubic-bezier(0.3, 1.6, 0.5, 1); }
+.offer.is-chosen .offer-mark .icon { opacity: 1; transform: none; }
+.pro-more h2 { margin: 36px 0 14px; }
+.pro-looks { gap: 14px; }
+.pro-look { width: 150px; }
+.pro-look img, .pro-look-icon { display: grid; place-items: center; width: 100%; height: 112px; margin-bottom: 10px; border-radius: 18px; background: #121214; object-fit: cover; }
+.pro-look-icon .icon { width: 36px; height: 36px; stroke-width: 1.3; }
+.pro-look strong { display: block; font-size: var(--small); font-weight: 500; line-height: 1.25; }
+.pro-more .plans-end { flex-wrap: wrap; justify-content: flex-start; margin-top: 28px; }
+.pro-foot { position: absolute; right: 0; bottom: 0; left: 0; padding: 36px var(--gutter) calc(var(--bottom) + 20px); background: linear-gradient(transparent, #000 34px); pointer-events: none; transition: opacity var(--open); }
+.pro-foot > * { max-width: 600px; margin-right: auto; margin-left: auto; pointer-events: auto; }
+.pro-foot .button { display: block; width: 100%; min-height: 54px; font-size: var(--text); }
+.pro-foot .error { margin-bottom: 12px; }
+.is-done > .pro-more, .pro-scroll.is-done ~ :is(.pro-foot, .pro-close) { opacity: 0; }
+/* What is on the page follows the gold piece in, one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .pro-title, .offer, .pro-more > section, .plans-end, .pro-foot { animation: pro-in 0.6s var(--ease) backwards; }
+  .pro-title { animation-delay: 0.45s; }
+  .offer { animation-delay: 0.55s; }
+  .offer + .offer { animation-delay: 0.65s; }
+  .pro-more > section, .pro-more > .plans-end { animation-delay: 0.8s; }
+  .pro-foot { animation-delay: 0.75s; }
+}
+@keyframes pro-in { from { opacity: 0; transform: translateY(22px); } }
+
+.top-gold { position: relative; flex: none; margin-right: 2px; padding: 8px 0; }
+.top-gold::after { content: ''; position: absolute; inset: -2px -4px; }
+.top-gold span { position: relative; display: block; padding: 6px 11px; overflow: hidden; border-radius: 10px; background: linear-gradient(100deg, #c08f45, #f7dfae 38%, #dcb067 62%, #b98740); box-shadow: inset 0 1px 0 rgb(255 250 232 / 0.75), inset 0 -1px 0 rgb(96 62 20 / 0.5); color: #2b1b06; font-size: var(--tiny); font-weight: 650; line-height: 1.35; }
+.top-gold span::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.85), transparent); transform: translateX(-120%); }
+/* It catches the light now and then, and is still the rest of the time. */
+@media (prefers-reduced-motion: no-preference) { .top-gold span::after { animation: gold-shine 9s 2.5s var(--ease) infinite; } }
+@keyframes gold-shine { 0% { transform: translateX(-120%); } 11%, 100% { transform: translateX(290%); } }

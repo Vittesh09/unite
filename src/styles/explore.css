@@ -42,8 +42,15 @@
 .trio > div + div { border-left: 1px solid var(--line); }
 .trio dt { color: var(--haze); font-size: var(--tiny); }
 .trio dd { margin-top: 0.125rem; font-weight: 600; line-height: 1.25; }
-.explore-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; margin-top: 32px; }
-.explore-facts > div { display: flex; gap: 0.125rem; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; }
+.explore-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; width: 100%; margin-top: 32px; }
+/* Two by two, with the values level in each row and the labels level under them, however many lines either needs. */
+.explore-facts > div { display: contents; }
+.explore-facts dd { grid-row: 1; }
+.explore-facts dt { grid-row: 2; margin-top: 0.125rem; }
+.explore-facts > :nth-child(n + 3) dd { grid-row: 3; margin-top: 24px; }
+.explore-facts > :nth-child(n + 3) dt { grid-row: 4; }
+.explore-facts > :nth-child(odd) > * { grid-column: 1; }
+.explore-facts > :nth-child(even) > * { grid-column: 2; }
 .explore-facts dd, .explore-line { font-size: var(--text); font-weight: 500; text-wrap: balance; }
 .explore-facts dt, .explore .explore-about h2 { color: var(--haze); font-size: var(--tiny); font-weight: 400; font-family: inherit; font-stretch: normal; line-height: 1.43; }
 .explore-about { width: 100%; margin: 40px 0 12px; }
@@ -63,3 +70,28 @@
 
 .finder li { content-visibility: auto; contain-intrinsic-size: auto 61px; }
 .finder + .quiet { padding-bottom: 12px; }
+
+/* The exotic ones: a live view, the kind of thing it is, a real photo, and the sound of the one that has it */
+.cosmos.live { opacity: 0; transition: opacity 0.9s var(--ease); }
+.cosmos.live.is-here { opacity: 1; }
+.live-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.live-mark { position: absolute; z-index: 2; bottom: 4px; left: max(var(--gutter), calc(50% - 280px + var(--gutter))); color: var(--haze); font-size: var(--tiny); pointer-events: none; }
+.live-mark[hidden] { display: none; }
+.explore-kind { margin-top: var(--near); font-size: var(--tiny); }
+.explore-kind + .explore-when { margin-top: var(--apart); }
+.explore-photo { width: 100%; margin: 28px 0 12px; }
+.explore-photo img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.explore-photo figcaption { color: var(--haze); font-size: var(--tiny); line-height: 1.43; }
+.explore-photo p { margin-top: var(--apart); }
+.explore-photo p + p { margin-top: var(--near); }
+.wave { width: 100%; margin-top: 20px; }
+.wave-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.explore .wave h2 { font-size: var(--text); font-weight: 600; font-family: inherit; font-stretch: normal; line-height: 1.4; }
+.wave-time { color: var(--haze); font-size: var(--tiny); font-variant-numeric: tabular-nums; }
+.wave-row { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.wave-row > .icon-button { flex: none; width: 48px; height: 48px; margin-left: -12px; }
+.wave-row .icon { width: 28px; height: 28px; }
+.wave-line { position: relative; flex: 1; min-width: 0; height: 64px; cursor: pointer; touch-action: pan-y; }
+.wave-line canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave-what, .wave-from { color: var(--haze); font-size: var(--tiny); line-height: 1.43; }
+.wave-from { margin-top: var(--apart); }

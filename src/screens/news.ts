@@ -4,6 +4,8 @@ import nasa from '../data/nasa.json';
 import { h, icon } from '../lib/dom';
 import { allNews, comingLaunches, launchDate, type Article, type Launch, type Whose } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
+import { onAdsChange } from '../pro/ads';
+import { rowAd } from '../ui/ad';
 import { alertSwitch } from '../ui/bells';
 import { fact } from '../ui/list';
 import { rail, railItem, sectionHead } from '../ui/rail';
@@ -79,9 +81,11 @@ export function newsScreen() {
   const more = rail('More news', [], 'tiles');
   const launches = rail('Coming launches', [], 'launches');
   const reminder = h('div');
+  const ad = rowAd();
   const el = h('main', { class: 'screen news-page', 'aria-label': 'News' },
     h('section', {}, h('div', { class: 'section-head' }, h('h1', {}, 'News'), h('button', { type: 'button', class: 'link', onclick: () => openNews() }, 'See all')), lead, more),
     h('section', {}, h('h2', {}, 'Launching next'), launches, reminder),
+    ad.el,
     h('section', {}, h('h2', {}, 'Missions'), rail('Missions', [
       ...india.missions.map((m) => railItem(world(m.target, m.name === 'Gaganyaan'), m.name, m.state, () => openMission(m), 'is-wide')),
       ...nasa.map((m) => railItem(world(m.look), m.name.replace(' Space Telescope', ''), m.state, () => openNasaMission(m), 'is-wide'))])),
@@ -112,14 +116,16 @@ export function newsScreen() {
   /** Whenever the page is in view: on arriving, on coming back to Unite, and while it stays open. */
   const fill = (now = false) => { if (here && !document.hidden) { void fillStories(now); void fillLaunches(); } };
   whileSeen(fill);
+  onAdsChange(() => { if (here) ad.show(); else ad.end(); });
 
   return {
     el,
     enter() {
       here = true;
       reminder.replaceChildren(alertSwitch('launches', 'Remind me before ISRO launches', '30 minutes before'));
+      ad.show();
       fill();
     },
-    leave() { here = false; },
+    leave() { here = false; ad.end(); },
   };
 }

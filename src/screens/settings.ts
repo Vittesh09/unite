@@ -6,6 +6,7 @@ import { formatDay } from '../lib/format';
 import { openAlerts } from './alerts';
 import { openReceipts } from './framed';
 import { openPlace } from './place';
+import { HAS_SOUND } from '../ui/sound-wave';
 import { moonReport } from '../ui/moon-globe';
 import { SITE } from '../lib/site';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
@@ -49,6 +50,8 @@ const openCredits = () => openPanel('Credits', h('div', { class: 'credits' },
   h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Icons: Hugeicons © Hugeicons, MIT licence. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
   h('p', {}, 'Star, constellation and deep-sky catalogue from d3-celestial:'), h('pre', {}, catalogueLicence),
   h('p', {}, 'Distances in Explore are from Wikidata, free for anyone to use (CC0). Its views are drawn from measurements and models, with depth squeezed to fit. They aren’t photos.'),
+  h('p', {}, `${HAS_SOUND ? 'The black hole’s sound: NASA/CXC/SAO/K. Arcand, SYSTEM Sounds (M. Russo, A. Santaguida), made from X-ray data of the Perseus galaxy cluster (NASA/CXC/Univ. of Cambridge/C. Reynolds et al.). ' : ''}The black hole’s view is worked out from general relativity for one that doesn’t spin. The colours of its gas are ours.`),
+  h('p', {}, 'The other exotic objects are illustrations too, drawn from what is known of each, with sizes, colours and speeds changed to fit. Photos: Perseus NASA/CXC/IoA/A. Fabian et al. Crab Nebula NASA and ESA, Acknowledgment: J. Hester (ASU) and M. Weisskopf (NASA/MSFC). 3C 273 NASA/CXC/SAO/H. Marshall et al. Sirius NASA/SAO/CXC. Eta Carinae NASA, ESA and the Hubble SM4 ERO Team. All cropped.'),
   h('p', {}, 'Bortle scores are estimates from NASA’s 2016 night lights. Nakshatras use the Lahiri ayanamsa, as in India’s national calendar. What is said of them is tradition, and texts differ. Their gods and natures here follow the Brihat Samhita, and the stars are ones traditionally linked to them.')));
 
 export function openSettings() {

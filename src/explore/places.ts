@@ -1,5 +1,6 @@
 /** Everything Explore shows. A planet's distance from the Sun isn't here: for Neptune it often matches the one from Earth, and looks like a mistake. Distances and sizes are rounded, and interiors are current best models. */
-import { crab, drift, galaxy, globular, orionNebula, planet, pleiades, ringNebula, type Cloud } from './shapes';
+import type { Exotic } from './exotic-view';
+import { crab, disk, drift, galaxy, globular, lobes, orionNebula, planet, pleiades, ringNebula, type Cloud } from './shapes';
 
 type Color = readonly [number, number, number];
 export interface Layer { name: string; note: string; /** Outer edge as a share of the radius. */ to: number; color: Color }
@@ -10,7 +11,7 @@ export interface Place {
   name: string;
   /** Name in the sky catalogue, for finding it in Astro Walk. */
   sky: string;
-  group: 'planets' | 'deep' | 'stars';
+  group: 'planets' | 'deep' | 'stars' | 'exotic';
   line: string;
   about: string;
   /** What never changes. `factsOf` adds the rest. */
@@ -24,6 +25,14 @@ export interface Place {
   pro?: true;
   /** Turns all the way round by itself, rather than swinging. */
   turns?: boolean;
+  /** Drawn live by `black-hole.ts` or `exotic-view.ts`, once the dust has gathered. */
+  live?: 'hole' | Exotic;
+  /** What it is, when its name doesn't say. */
+  kind?: string;
+  /** What can be seen or found there, when it can't be seen itself. */
+  around?: string;
+  /** A real one, and whose it is. */
+  photo?: { file: string; size: [number, number]; what: string; from: string };
   /** What it takes to see: E eyes, D eyes in a dark place, B binoculars, T telescope. */
   see?: string;
 }
@@ -105,6 +114,34 @@ export const PLACES: Place[] = [
   { name: 'Whirlpool', sky: 'Whirlpool Galaxy (M51)', group: 'deep', line: 'A spiral stirred by its neighbour', cloud: () => galaxy(2, 3.3, [0.5, 0.68, 1]), turns: true, pitch: 62,
     about: 'We see it face on, so its two great arms stand out. A smaller galaxy passing by is pulling on them and setting off new stars.',
     facts: [['From Earth', 'About 28 million light years'], ['Found', '1773'], ['How to see it', 'A telescope']] },
+
+  // From NASA's Chandra pages: about 250 million light years away, and a B flat 57 octaves below middle C, found in 2003. The mass is the most it can be: 800 million Suns with the gas right around it (Scharwächter and others, 2013), and some find much less.
+  { name: 'Perseus A', kind: 'Black hole', sky: 'Perseus A', group: 'exotic', line: 'So heavy that light can’t leave', cloud: disk, live: 'hole', pitch: 11, around: 'Its galaxy',
+    about: 'It sits at the heart of a galaxy in Perseus. The hole itself is black: what glows is gas circling it, and its pull bends the light of the stars behind.',
+    facts: [['From Earth', '250 million light years'], ['Mass, at most', '800 million Suns'], ['Its note, too low to hear', 'B flat']],
+    photo: { file: 'perseus-a', size: [640, 480], what: 'The hot gas around it, in X-rays. The hole is in the bright middle.', from: 'NASA/CXC/IoA/A. Fabian et al.' } },
+  // Turns every 33.4 ms. The distance is the one on our Crab Nebula page.
+  { name: 'Crab Pulsar', kind: 'Pulsar', sky: 'Crab Pulsar', group: 'exotic', line: 'A lighthouse the size of a city', cloud: crab, live: 'pulsar', around: 'Its nebula',
+    about: 'It is what was left when a star blew up in 1054, bright enough to see by day. Its beams sweep past us as it spins. Here it is slowed down so that you can follow them.',
+    facts: [['From Earth', '6,500 light years'], ['Across', 'About 20 km'], ['Spins', '30 times a second']],
+    photo: { file: 'crab-pulsar', size: [720, 540], what: 'The middle of the Crab Nebula. The pulsar is the right one of the two bright stars.', from: 'NASA and ESA. Acknowledgment: J. Hester (ASU) and M. Weisskopf (NASA/MSFC)' } },
+  // Bibby and others (2008) find 28,000 light years, give or take 6,000. Older work says 42,000. No telescope has a picture of it worth showing.
+  { name: 'SGR 1806-20', kind: 'Magnetar', sky: 'SGR 1806-20', group: 'exotic', line: 'One of the strongest magnets known', cloud: () => planet([0.5, 0.6, 1], 0.36), live: 'magnetar', around: 'Its spot in the sky',
+    about: 'A dead star like a pulsar, with a far stronger magnetic field. On 27 December 2004 a flash from it reached Earth and disturbed the top of our air. Its field can’t be seen. Here it is drawn as lines.',
+    facts: [['From Earth', '28,000 light years'], ['Across', 'About 20 km'], ['One turn', '7.5 seconds']] },
+  // GRAVITY gives 886 ± 187 million Suns.
+  { name: '3C 273', kind: 'Quasar', sky: '3C 273', group: 'exotic', line: 'The first quasar ever recognised', cloud: disk, live: 'quasar', pitch: 30, around: 'Its spot in the sky',
+    about: 'A giant black hole feeding so fast that the gas around it outshines its whole galaxy. Some of that gas is thrown out in a jet.',
+    facts: [['From Earth', '2.4 billion light years'], ['Mass', '900 million Suns'], ['Length of its jet', '200,000 light years']],
+    photo: { file: '3c-273', size: [440, 440], what: 'The quasar and its jet, in X-rays', from: 'NASA/CXC/SAO/H. Marshall et al.' } },
+  { name: 'Sirius B', kind: 'White dwarf', sky: 'Sirius B', group: 'exotic', line: 'The brightest star’s hidden partner', cloud: () => planet([0.72, 0.84, 1], 0.72), live: 'dwarf', around: 'Sirius',
+    about: 'It was once a bigger star than the Sun. Its fuel ran out and this hot core stayed: as heavy as the Sun, in a ball smaller than Earth. The star shining beyond it is Sirius itself.',
+    facts: [['From Earth', '8.6 light years'], ['Across', 'About 11,300 km'], ['Circles Sirius', 'Every 50 years']],
+    photo: { file: 'sirius-b', size: [345, 327], what: 'In X-rays Sirius B is the bright one. The faint one above it is Sirius.', from: 'NASA/SAO/CXC' } },
+  { name: 'Eta Carinae', kind: 'Giant double star', sky: 'Eta Carinae', group: 'exotic', line: 'It nearly blew itself apart', cloud: lobes, live: 'eta',
+    about: 'In the 1840s it threw off two huge clouds and became the second brightest star in the whole sky. It lived through it. One day it will explode for good.',
+    facts: [['From Earth', '7,500 light years'], ['Brightest in', '1843'], ['Its two stars meet', 'Every 5.5 years']],
+    photo: { file: 'eta-carinae', size: [640, 480], what: 'The two clouds, with the stars hidden in the middle', from: 'NASA, ESA and the Hubble SM4 ERO Team' } },
 
   { name: 'Orion', sky: 'Orion', group: 'stars', line: 'Kalpurush, the hunter', cloud: drift,
     about: 'From Earth its stars look like one flat figure. Turn it and the figure falls apart: Rigel and Betelgeuse are hundreds of light years apart.',

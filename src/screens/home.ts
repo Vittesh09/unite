@@ -8,7 +8,7 @@ import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { opened } from '../lib/opened';
 import { getState, placeLabel, subscribe } from '../lib/store';
 import { updateNow, updateWaiting } from '../lib/update';
-import { withPro } from '../pro/access';
+import { hasPro, SELLING, showPlans, withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds, cloudWords } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
@@ -67,6 +67,9 @@ export function homeScreen(actions: HomeActions) {
   /** Here only while Google Play has a newer Unite. */
   const renew = h('button', { type: 'button', class: 'button button-line top-update', hidden: true, onclick: updateNow }, 'Update');
   const seekUpdate = () => { if (!document.hidden) void updateWaiting().then((ready) => { renew.hidden = !ready; }); };
+  /** The way to Unite Pro. Gone for good once someone has it. */
+  const gold = h('button', { type: 'button', class: 'top-gold', onclick: showPlans }, h('span', {}, 'Get Pro'));
+  const offer = () => { gold.hidden = !SELLING || hasPro(); };
   const date = h('span', {});
   const back = h('button', { type: 'button', class: 'hero-back underlined', hidden: true, onclick: () => moon.goTo(0) }, 'Tonight');
   const stage = h('div', { class: 'moon-stage' });
@@ -304,10 +307,11 @@ export function homeScreen(actions: HomeActions) {
     const { place } = getState();
     now = new Date();
     days = 0;
+    offer();
     top.replaceChildren(
       h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: () => openPlace() }, icon('place'), placeLabel(place),
         place.source === 'default' ? h('span', { class: 'button button-line place-hint' }, 'Set yours') : null),
-      renew, bell, iconButton('settings', 'Settings', () => openSettings()));
+      renew, gold, bell, iconButton('settings', 'Settings', () => openSettings()));
     moon.reset(now, place.lat < 0);
     week = outlooks(now, place, clouds, 1);
     renderNight();
@@ -323,7 +327,7 @@ export function homeScreen(actions: HomeActions) {
     if (changed.has('place')) { clouds = null; cloudless = false; reset(); moments.draw(); return; }
     if (changed.has('clouds')) void fillClouds();
     if (changed.has('alerts') || changed.has('bells')) paintBell();
-    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { renderNights(); renderNight(); renderDarker(); }
+    if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { offer(); renderNights(); renderNight(); renderDarker(); }
   });
   window.addEventListener('clock', reset);
   onOrbits(() => renderUp());
