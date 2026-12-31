@@ -1,10 +1,11 @@
 /** Notifications: one bell for each event, and switches for whole kinds. */
-import { iconButton } from '../lib/dom';
+import { h, iconButton } from '../lib/dom';
 import { getState, update, type Alerts } from '../lib/store';
 import { withPro } from '../pro/access';
-import { askToAlert, bellKey, canAlert, isCovered, planAlerts } from '../pro/alerts';
+import { anyLaunchAlerts, askToAlert, bellKey, canAlert, isCovered, LAUNCH_ALERTS, planAlerts, refreshLaunches } from '../pro/alerts';
 import type { SkyEvent } from '../astro/sky-events';
 import { switchRow } from './list';
+import { openTray } from './tray';
 import { feel } from '../lib/touch';
 import { toast } from './toast';
 
@@ -43,6 +44,7 @@ export function bell(event: SkyEvent) {
 export async function setAlerts(patch: Partial<Alerts>): Promise<boolean> {
   if (Object.values(patch).some(Boolean) && !(await allowed())) return false;
   update({ alerts: { ...getState().alerts, ...patch } });
+  if (LAUNCH_ALERTS.some((key) => patch[key])) await refreshLaunches();
   await planAlerts();
   return true;
 }
@@ -54,3 +56,20 @@ export const alertSwitch = (key: keyof Alerts, label: string, hint: string) => s
     askPlace(() => void set());
   } else void set();
 });
+
+export const LAUNCH_HINT = '30 minutes before, or 9 PM for night launches';
+export const launchSwitches = () => [
+  alertSwitch('launches', 'ISRO', 'PSLV, GSLV and LVM3'),
+  alertSwitch('nasa', 'NASA', 'Crews, probes and telescopes'),
+  alertSwitch('companies', 'Private companies', 'SpaceX, Rocket Lab, Skyroot and more'),
+  alertSwitch('world', 'Other countries', 'Europe, Japan and China')];
+
+/** The way to those switches from a list of launches. */
+export function launchReminders() {
+  const button = h('button', { type: 'button', class: 'button button-line', 'aria-haspopup': 'dialog', onclick: () => {
+    openTray('Launch reminders', h('p', { class: 'quiet' }, LAUNCH_HINT), h('div', {}, launchSwitches())).onclose = paint;
+  } });
+  const paint = () => { button.textContent = anyLaunchAlerts() ? 'Launch reminders are on' : 'Remind me before launches'; };
+  paint();
+  return button;
+}

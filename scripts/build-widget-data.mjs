@@ -1,5 +1,5 @@
 /**
- * Makes the small files the Android widgets read, from the same data the app uses, so both show one sky:
+ * Makes the small files the Android and iPhone widgets read, from the same data the app uses, so both show one sky:
  *   raw/widget_lines.txt   a constellation a line: name, then its lines as "ra dec ra dec ..." in J2000 degrees
  *   raw/widget_signs.txt   the 27 nakshatras: name, then the drawing of its sign
  *   raw/widget_zones.txt   a time zone a line with its largest city: zone, latitude, longitude

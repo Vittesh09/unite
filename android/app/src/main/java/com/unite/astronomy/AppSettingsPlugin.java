@@ -68,6 +68,15 @@ public class AppSettingsPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /** Only copies of what came from the internet. What people saved in Unite is kept elsewhere. */
+    @PluginMethod
+    public void clear(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            getBridge().getWebView().clearCache(true);
+            call.resolve();
+        });
+    }
+
     /** The 12 or 24-hour clock chosen in the phone's settings, which a web page can't see. */
     @PluginMethod
     public void clock(PluginCall call) {
@@ -100,6 +109,7 @@ public class AppSettingsPlugin extends Plugin {
             .addOnSuccessListener((info) -> {
                 JSObject result = new JSObject();
                 result.put("ready", canRenew(info));
+                result.put("version", String.valueOf(info.availableVersionCode()));
                 call.resolve(result);
             })
             .addOnFailureListener((problem) -> call.reject("No answer from Google Play"));

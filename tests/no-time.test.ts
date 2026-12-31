@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { moonInfo } from '../src/astro/ephemeris';
 import { timeIn } from '../src/lib/cities';
-import { asPoster, KINDS, type Moment } from '../src/pro/moments';
+import { asPoster, asTime, KINDS, type Moment } from '../src/pro/moments';
 import { birthStar } from '../src/pro/nakshatra';
 import { nightFacts } from '../src/pro/night-facts';
 import { posterCode, readCode } from '../src/pro/orders';
@@ -26,6 +26,15 @@ describe('a poster for a night whose time is not known', () => {
     expect(posterDay(asPoster(readCode(posterCode(night))!))).toMatch(/2019 at 9:00/);
     expect(posterDay(asPoster({ ...older, time: '19:40' }))).toMatch(/at 7:40/);
     expect(posterDay(asPoster({ ...older, time: '00:00' }))).toMatch(/at 12:00/);
+  });
+  it('follows a time that is changed later, and one that is taken away', () => {
+    const later = asPoster({ ...night, ...asTime('04:15') });
+    expect(posterDay(later)).toMatch(/at 4:15/);
+    expect(later.date.getTime()).toBe(timeIn(india, '2019-02-14', '04:15').getTime());
+    expect(later.lagna).not.toBe(asPoster(night).lagna);
+    const gone = asPoster({ ...night, ...asTime('') });
+    expect([posterDay(gone), gone.lagna]).toEqual(['Thursday, 14 February 2019', undefined]);
+    expect(posterDay(asPoster({ ...older, noTime: true, ...asTime('21:00') }))).toMatch(/at 9:00/);
   });
   it('changes nothing about how a Moment is kept', () => {
     expect(readCode(posterCode(older))).toMatchObject({ time: '21:00', date: '2019-02-14' });

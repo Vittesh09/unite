@@ -17,7 +17,54 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A17E5C0E2FF1000100C0FFEE /* ScreenGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C0D2FF1000100C0FFEE /* ScreenGuard.swift */; };
+		A17E5C302FF1000200C0FFEE /* UniteWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C202FF1000200C0FFEE /* UniteWidgets.swift */; };
+		A17E5C312FF1000200C0FFEE /* Painter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C212FF1000200C0FFEE /* Painter.swift */; };
+		A17E5C322FF1000200C0FFEE /* Stars.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C222FF1000200C0FFEE /* Stars.swift */; };
+		A17E5C332FF1000200C0FFEE /* Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C232FF1000200C0FFEE /* Look.swift */; };
+		A17E5C342FF1000200C0FFEE /* Finder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C242FF1000200C0FFEE /* Finder.swift */; };
+		A17E5C352FF1000200C0FFEE /* Heavens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C252FF1000200C0FFEE /* Heavens.swift */; };
+		A17E5C362FF1000200C0FFEE /* Handover.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C262FF1000200C0FFEE /* Handover.swift */; };
+		A17E5C502FF1000200C0FFEE /* widget_lines.txt in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C402FF1000200C0FFEE /* widget_lines.txt */; };
+		A17E5C512FF1000200C0FFEE /* widget_signs.txt in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C412FF1000200C0FFEE /* widget_signs.txt */; };
+		A17E5C522FF1000200C0FFEE /* widget_zones.txt in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C422FF1000200C0FFEE /* widget_zones.txt */; };
+		A17E5C532FF1000200C0FFEE /* widget_title.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C432FF1000200C0FFEE /* widget_title.ttf */; };
+		A17E5C542FF1000200C0FFEE /* widget_text.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C442FF1000200C0FFEE /* widget_text.ttf */; };
+		A17E5C552FF1000200C0FFEE /* widget_strong.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C452FF1000200C0FFEE /* widget_strong.ttf */; };
+		A17E5C562FF1000200C0FFEE /* widget_venus.webp in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C462FF1000200C0FFEE /* widget_venus.webp */; };
+		A17E5C572FF1000200C0FFEE /* widget_mars.webp in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C472FF1000200C0FFEE /* widget_mars.webp */; };
+		A17E5C582FF1000200C0FFEE /* widget_jupiter.webp in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C482FF1000200C0FFEE /* widget_jupiter.webp */; };
+		A17E5C592FF1000200C0FFEE /* widget_saturn.webp in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C492FF1000200C0FFEE /* widget_saturn.webp */; };
+		A17E5C5A2FF1000200C0FFEE /* moon-small.webp in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C4A2FF1000200C0FFEE /* moon-small.webp */; };
+		A17E5C5B2FF1000200C0FFEE /* stars.bin in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C4B2FF1000200C0FFEE /* stars.bin */; };
+		A17E5C022FF1000200C0FFEE /* WidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C012FF1000200C0FFEE /* WidgetPlugin.swift */; };
+		A17E5C032FF1000200C0FFEE /* Handover.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E5C262FF1000200C0FFEE /* Handover.swift */; };
+		A17E5C052FF1000200C0FFEE /* UniteWidgets.appex in Embed Widgets */ = {isa = PBXBuildFile; fileRef = A17E5C042FF1000200C0FFEE /* UniteWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A17E5C612FF1000300C0FFEE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A17E5C602FF1000300C0FFEE /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A17E5C0F2FF1000200C0FFEE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A17E5C0A2FF1000200C0FFEE;
+			remoteInfo = UniteWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A17E5C0E2FF1000200C0FFEE /* Embed Widgets */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A17E5C052FF1000200C0FFEE /* UniteWidgets.appex in Embed Widgets */,
+			);
+			name = "Embed Widgets";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -32,6 +79,30 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A17E5C0D2FF1000100C0FFEE /* ScreenGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenGuard.swift; sourceTree = "<group>"; };
+		A17E5C202FF1000200C0FFEE /* UniteWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UniteWidgets.swift; sourceTree = "<group>"; };
+		A17E5C212FF1000200C0FFEE /* Painter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Painter.swift; sourceTree = "<group>"; };
+		A17E5C222FF1000200C0FFEE /* Stars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stars.swift; sourceTree = "<group>"; };
+		A17E5C232FF1000200C0FFEE /* Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Look.swift; sourceTree = "<group>"; };
+		A17E5C242FF1000200C0FFEE /* Finder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Finder.swift; sourceTree = "<group>"; };
+		A17E5C252FF1000200C0FFEE /* Heavens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Heavens.swift; sourceTree = "<group>"; };
+		A17E5C262FF1000200C0FFEE /* Handover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Handover.swift; sourceTree = "<group>"; };
+		A17E5C402FF1000200C0FFEE /* widget_lines.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = widget_lines.txt; path = ../../android/app/src/main/res/raw/widget_lines.txt; sourceTree = SOURCE_ROOT; };
+		A17E5C412FF1000200C0FFEE /* widget_signs.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = widget_signs.txt; path = ../../android/app/src/main/res/raw/widget_signs.txt; sourceTree = SOURCE_ROOT; };
+		A17E5C422FF1000200C0FFEE /* widget_zones.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = widget_zones.txt; path = ../../android/app/src/main/res/raw/widget_zones.txt; sourceTree = SOURCE_ROOT; };
+		A17E5C432FF1000200C0FFEE /* widget_title.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_title.ttf; path = ../../android/app/src/main/res/font/widget_title.ttf; sourceTree = SOURCE_ROOT; };
+		A17E5C442FF1000200C0FFEE /* widget_text.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_text.ttf; path = ../../android/app/src/main/res/font/widget_text.ttf; sourceTree = SOURCE_ROOT; };
+		A17E5C452FF1000200C0FFEE /* widget_strong.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_strong.ttf; path = ../../android/app/src/main/res/font/widget_strong.ttf; sourceTree = SOURCE_ROOT; };
+		A17E5C462FF1000200C0FFEE /* widget_venus.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_venus.webp; path = ../../android/app/src/main/res/drawable-nodpi/widget_venus.webp; sourceTree = SOURCE_ROOT; };
+		A17E5C472FF1000200C0FFEE /* widget_mars.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_mars.webp; path = ../../android/app/src/main/res/drawable-nodpi/widget_mars.webp; sourceTree = SOURCE_ROOT; };
+		A17E5C482FF1000200C0FFEE /* widget_jupiter.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_jupiter.webp; path = ../../android/app/src/main/res/drawable-nodpi/widget_jupiter.webp; sourceTree = SOURCE_ROOT; };
+		A17E5C492FF1000200C0FFEE /* widget_saturn.webp */ = {isa = PBXFileReference; lastKnownFileType = file; name = widget_saturn.webp; path = ../../android/app/src/main/res/drawable-nodpi/widget_saturn.webp; sourceTree = SOURCE_ROOT; };
+		A17E5C4A2FF1000200C0FFEE /* moon-small.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "moon-small.webp"; sourceTree = "<group>"; };
+		A17E5C4B2FF1000200C0FFEE /* stars.bin */ = {isa = PBXFileReference; lastKnownFileType = file; name = stars.bin; path = ../../public/sky/stars.bin; sourceTree = SOURCE_ROOT; };
+		A17E5C012FF1000200C0FFEE /* WidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPlugin.swift; sourceTree = "<group>"; };
+		A17E5C042FF1000200C0FFEE /* UniteWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = UniteWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A17E5C062FF1000200C0FFEE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A17E5C072FF1000200C0FFEE /* Shared.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Shared.entitlements; sourceTree = "<group>"; };
+		A17E5C602FF1000300C0FFEE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,6 +114,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A17E5C0C2FF1000200C0FFEE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -51,6 +129,8 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				A17E5C082FF1000200C0FFEE /* UniteWidgets */,
+				A17E5C072FF1000200C0FFEE /* Shared.entitlements */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +139,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				A17E5C042FF1000200C0FFEE /* UniteWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,16 +149,53 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A17E5C0D2FF1000100C0FFEE /* ScreenGuard.swift */,
+				A17E5C012FF1000200C0FFEE /* WidgetPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				A17E5C602FF1000300C0FFEE /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		A17E5C082FF1000200C0FFEE /* UniteWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A17E5C202FF1000200C0FFEE /* UniteWidgets.swift */,
+				A17E5C212FF1000200C0FFEE /* Painter.swift */,
+				A17E5C222FF1000200C0FFEE /* Stars.swift */,
+				A17E5C232FF1000200C0FFEE /* Look.swift */,
+				A17E5C242FF1000200C0FFEE /* Finder.swift */,
+				A17E5C252FF1000200C0FFEE /* Heavens.swift */,
+				A17E5C262FF1000200C0FFEE /* Handover.swift */,
+				A17E5C062FF1000200C0FFEE /* Info.plist */,
+				A17E5C4A2FF1000200C0FFEE /* moon-small.webp */,
+				A17E5C092FF1000200C0FFEE /* Shared with Android and the app */,
+			);
+			path = UniteWidgets;
+			sourceTree = "<group>";
+		};
+		A17E5C092FF1000200C0FFEE /* Shared with Android and the app */ = {
+			isa = PBXGroup;
+			children = (
+				A17E5C402FF1000200C0FFEE /* widget_lines.txt */,
+				A17E5C412FF1000200C0FFEE /* widget_signs.txt */,
+				A17E5C422FF1000200C0FFEE /* widget_zones.txt */,
+				A17E5C432FF1000200C0FFEE /* widget_title.ttf */,
+				A17E5C442FF1000200C0FFEE /* widget_text.ttf */,
+				A17E5C452FF1000200C0FFEE /* widget_strong.ttf */,
+				A17E5C462FF1000200C0FFEE /* widget_venus.webp */,
+				A17E5C472FF1000200C0FFEE /* widget_mars.webp */,
+				A17E5C482FF1000200C0FFEE /* widget_jupiter.webp */,
+				A17E5C492FF1000200C0FFEE /* widget_saturn.webp */,
+				A17E5C4B2FF1000200C0FFEE /* stars.bin */,
+			);
+			name = "Shared with Android and the app";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -90,10 +208,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				A17E5C0E2FF1000200C0FFEE /* Embed Widgets */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A17E5C102FF1000200C0FFEE /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -102,6 +222,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A17E5C0A2FF1000200C0FFEE /* UniteWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A17E5C112FF1000200C0FFEE /* Build configuration list for PBXNativeTarget "UniteWidgets" */;
+			buildPhases = (
+				A17E5C0B2FF1000200C0FFEE /* Sources */,
+				A17E5C0C2FF1000200C0FFEE /* Frameworks */,
+				A17E5C0D2FF1000200C0FFEE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UniteWidgets;
+			productName = UniteWidgets;
+			productReference = A17E5C042FF1000200C0FFEE /* UniteWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -115,6 +252,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					A17E5C0A2FF1000200C0FFEE = {
+						CreatedOnToolsVersion = 27.3;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -136,6 +277,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				A17E5C0A2FF1000200C0FFEE /* UniteWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -151,6 +293,26 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				A17E5C612FF1000300C0FFEE /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A17E5C0D2FF1000200C0FFEE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A17E5C502FF1000200C0FFEE /* widget_lines.txt in Resources */,
+				A17E5C512FF1000200C0FFEE /* widget_signs.txt in Resources */,
+				A17E5C522FF1000200C0FFEE /* widget_zones.txt in Resources */,
+				A17E5C532FF1000200C0FFEE /* widget_title.ttf in Resources */,
+				A17E5C542FF1000200C0FFEE /* widget_text.ttf in Resources */,
+				A17E5C552FF1000200C0FFEE /* widget_strong.ttf in Resources */,
+				A17E5C562FF1000200C0FFEE /* widget_venus.webp in Resources */,
+				A17E5C572FF1000200C0FFEE /* widget_mars.webp in Resources */,
+				A17E5C582FF1000200C0FFEE /* widget_jupiter.webp in Resources */,
+				A17E5C592FF1000200C0FFEE /* widget_saturn.webp in Resources */,
+				A17E5C5A2FF1000200C0FFEE /* moon-small.webp in Resources */,
+				A17E5C5B2FF1000200C0FFEE /* stars.bin in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -164,10 +326,34 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A17E5C0E2FF1000100C0FFEE /* ScreenGuard.swift in Sources */,
+				A17E5C022FF1000200C0FFEE /* WidgetPlugin.swift in Sources */,
+				A17E5C032FF1000200C0FFEE /* Handover.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A17E5C0B2FF1000200C0FFEE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A17E5C302FF1000200C0FFEE /* UniteWidgets.swift in Sources */,
+				A17E5C312FF1000200C0FFEE /* Painter.swift in Sources */,
+				A17E5C322FF1000200C0FFEE /* Stars.swift in Sources */,
+				A17E5C332FF1000200C0FFEE /* Look.swift in Sources */,
+				A17E5C342FF1000200C0FFEE /* Finder.swift in Sources */,
+				A17E5C352FF1000200C0FFEE /* Heavens.swift in Sources */,
+				A17E5C362FF1000200C0FFEE /* Handover.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A17E5C102FF1000200C0FFEE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A17E5C0A2FF1000200C0FFEE /* UniteWidgets */;
+			targetProxy = A17E5C0F2FF1000200C0FFEE /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -303,6 +489,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -325,6 +512,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -337,6 +525,52 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.unite.astronomy;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A17E5C122FF1000200C0FFEE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = UniteWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.unite.astronomy.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A17E5C132FF1000200C0FFEE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = UniteWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.unite.astronomy.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -359,6 +593,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A17E5C112FF1000200C0FFEE /* Build configuration list for PBXNativeTarget "UniteWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A17E5C122FF1000200C0FFEE /* Debug */,
+				A17E5C132FF1000200C0FFEE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

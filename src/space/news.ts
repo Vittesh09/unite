@@ -1,5 +1,6 @@
 /** Launch dates from Launch Library 2 and headlines from Spaceflight News API, both by The Space Devs. */
-import { getJson, loadLive, type Live } from '../lib/live';
+import { clockCycle } from '../lib/format';
+import { getJson, loadLive, readLive, type Live } from '../lib/live';
 
 const HOUR = 3_600_000;
 const TOPICS = ['ISRO', 'Chandrayaan', 'Gaganyaan', 'NISAR', 'PSLV', 'GSLV', 'LVM3', 'Aditya-L1', 'Skyroot', 'Agnikul', 'US-India', 'India’s', 'Indian'];
@@ -107,6 +108,11 @@ export function together(lists: (Live<Article[]> | null)[]): Live<Article[]> | n
   const data = [...new Map(got.flatMap((l) => l.data).map((a) => [a.url, a])).values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   return { data, at: new Date(Math.min(...got.map((l) => +l.at))), fresh: got.length === lists.length && got.every((l) => l.fresh) };
 }
+/** The other launch companies' news. Their names are ordinary words elsewhere, so the whole name has to be there. */
+export const isLaunchCompany = (title: string) => /Rocket Lab|Blue Origin|New Glenn|New Shepard|Firefly Aerospace|United Launch Alliance|\bULA\b|Vulcan (Centaur|rocket|launch)/.test(title) && !DULL.test(title);
+const loadLaunchCompanyNews = stories('news.launchers', 60, { title_contains_one: 'Rocket Lab,Blue Origin,New Glenn,New Shepard,Firefly Aerospace,United Launch Alliance,Vulcan', limit: '30' }, isLaunchCompany);
+/** Every private company together, India's among them. */
+export const companyNews = async () => together(await Promise.all([spacexNews(), loadLaunchCompanyNews(), loadCompanyNews()]));
 export const indiaNews = async () => together(await Promise.all([loadNews(), loadCompanyNews()]));
 
 /** Agency 31 is ISRO and 121 is SpaceX, which launch their own. 44 is NASA, which mostly flies on rockets run by others. */
@@ -118,7 +124,7 @@ const launches = (when: 'upcoming' | 'previous', whose: string, limit = 10) => a
   const { results } = await getJson<{ results: RawLaunch[] }>(`https://ll.thespacedevs.com/2.3.0/launches/${when}/?${whose}&limit=${limit}&mode=list`);
   return results.map((r): Launch => {
     const [rocket, ...rest] = r.name.split(' | ');
-    return { rocket: rocket.replace('LVM-3', 'LVM3'), name: rest.join(' | ') || rocket, net: r.net, precision: r.net_precision?.name ?? 'Day', status: r.status.abbrev };
+    return { rocket: rocket.replace('LVM-3', 'LVM3').replace(/ Block 5$/, ''), name: rest.join(' | ') || rocket, net: r.net, precision: r.net_precision?.name ?? 'Day', status: r.status.abbrev };
   });
 };
 export const loadUpcoming = () => loadLive<Launch[]>('launches', 6 * HOUR, launches('upcoming', ISRO));
@@ -126,34 +132,66 @@ export const loadNasaUpcoming = () => loadLive<Launch[]>('launches.nasa', 6 * HO
 
 /** Whose rocket it is, by its name: the list doesn't say. */
 const ROCKETS: [Whose, RegExp][] = [
+  ['SpaceX', /^(Falcon|Starship)/i], ['Rocket Lab', /^(Electron|HASTE|Neutron)/i], ['Blue Origin', /^New (Glenn|Shepard)/i], ['ULA', /^(Atlas V|Vulcan)/i],
+  ['Firefly', /^(Firefly|Alpha|Eclipse)/i], ['Skyroot', /^Vikram/i], ['Agnikul', /^Agnibaan/i],
   ['Europe', /^(Ariane|Vega|Spectrum|Miura|RFA)/i], ['Japan', /^(H3|H-?II|Epsilon|KAIROS)/i],
   ['China', /^(Long March|Smart Dragon|Jielong|Kuaizhou|Kinetica|Ceres|Zhuque|Tianlong|Hyperbola|Gravity|Nebula|Pallas)/i],
 ];
-export type Whose = 'ISRO' | 'NASA' | 'Europe' | 'Japan' | 'China';
+const COMPANIES = ['SpaceX', 'Rocket Lab', 'Blue Origin', 'ULA', 'Firefly', 'Skyroot', 'Agnikul'] as const;
+const COUNTRIES = ['Europe', 'Japan', 'China'] as const;
+export type Whose = 'ISRO' | 'NASA' | (typeof COUNTRIES)[number] | (typeof COMPANIES)[number];
+export const isPrivate = (whose?: Whose) => (COMPANIES as readonly (Whose | undefined)[]).includes(whose);
+/** These go up every few days, enough to bury everything else. */
+export const isStarlink = (l: Launch) => /^Starlink/i.test(l.name);
 export const rocketOf = (rocket: string) => ROCKETS.find(([, names]) => names.test(rocket))?.[0];
 const loadWorldUpcoming = () => loadLive<Launch[]>('launches.world', 6 * HOUR, launches('upcoming', '', 50));
 export const loadSpacexUpcoming = () => loadLive<Launch[]>('launches.spacex', 6 * HOUR, launches('upcoming', SPACEX));
 export const loadPrevious = () => loadLive<Launch[]>('launched', 12 * HOUR, launches('previous', ISRO));
 
-/** What ISRO, NASA, Europe, Japan and China send up next, soonest first. */
-export async function comingLaunches(): Promise<(Launch & { whose: Whose })[]> {
-  const [isro, nasa, world] = await Promise.all([loadUpcoming(), loadNasaUpcoming(), loadWorldUpcoming()]);
-  const next = (list: Launch[], whose: Whose, most: number) => list.filter((l) => Date.parse(l.net) > Date.now()).slice(0, most).map((l) => ({ ...l, whose }));
+export type Coming = Launch & { whose: Whose };
+/** Everything still to come, soonest first, each launch once: NASA's often fly on a company's rocket, and are in both lists. */
+function everyone(isro: Launch[], nasa: Launch[], world: Launch[]): Coming[] {
   // Some payloads are kept secret, and a name with a question mark is only a guess.
-  const known = (world?.data ?? []).filter((l) => !/unknown|\?|TBD/i.test(l.name));
-  return [...next(isro?.data ?? [], 'ISRO', 4), ...next(nasa?.data ?? [], 'NASA', 4),
-    ...(['Europe', 'Japan', 'China'] as const).flatMap((whose) => next(known.filter((l) => rocketOf(l.rocket) === whose), whose, 3))].sort((a, b) => Date.parse(a.net) - Date.parse(b.net));
+  const others = world.filter((l) => !/unknown|\?|TBD|xxx/i.test(l.name)).flatMap((l) => { const whose = rocketOf(l.rocket); return whose ? [{ ...l, whose }] : []; });
+  const all: Coming[] = [...isro.map((l) => ({ ...l, whose: 'ISRO' as const })), ...nasa.map((l) => ({ ...l, whose: 'NASA' as const })), ...others];
+  const seen = new Set<string>();
+  return all.filter((l) => {
+    const key = `${l.rocket} ${l.name}`;
+    return Date.parse(l.net) > Date.now() && !seen.has(key) && !!seen.add(key);
+  }).sort((a, b) => Date.parse(a.net) - Date.parse(b.net));
+}
+const loadEveryone = async () => {
+  const [isro, nasa, world] = await Promise.all([loadUpcoming(), loadNasaUpcoming(), loadWorldUpcoming()]);
+  return everyone(isro?.data ?? [], nasa?.data ?? [], world?.data ?? []);
+};
+/** The same from what the phone already has, without asking for anything. */
+export const savedLaunches = () => everyone(...(['launches', 'launches.nasa', 'launches.world'] as const).map((key) => readLive<Launch[]>(key, 0)?.data ?? []) as [Launch[], Launch[], Launch[]]);
+
+/** The next few from each. */
+const MOST: Partial<Record<Whose, number>> = { ISRO: 4, NASA: 4, SpaceX: 3, Europe: 3, Japan: 3, China: 3 };
+export async function comingLaunches(): Promise<Coming[]> {
+  const count = new Map<Whose, number>();
+  return (await loadEveryone()).filter((l) => {
+    if (isStarlink(l)) return false;
+    count.set(l.whose, (count.get(l.whose) ?? 0) + 1);
+    return count.get(l.whose)! <= (MOST[l.whose] ?? 2);
+  });
+}
+/** What the private companies send up next, whoever it is for. */
+export async function loadPrivateUpcoming(): Promise<Live<Launch[]> | null> {
+  const world = await loadWorldUpcoming();
+  return world && { ...world, data: everyone([], [], world.data).filter((l) => isPrivate(l.whose) && !isStarlink(l)) };
 }
 
 const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const moment = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const moment = () => new Intl.DateTimeFormat(undefined, { hourCycle: clockCycle(), weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Most launches are only pencilled in, so never show more precision than there is. */
 export function launchDate({ net, precision }: Launch): string {
   const date = new Date(net);
   const year = date.getUTCFullYear();
-  if (/second|minute|hour/i.test(precision)) return moment.format(date);
+  if (/second|minute|hour/i.test(precision)) return moment().format(date);
   if (/^day$/i.test(precision)) return day.format(date);
   if (/month|week/i.test(precision)) return month.format(date);
   if (/quarter/i.test(precision)) return `${['January to March', 'April to June', 'July to September', 'October to December'][Math.floor(date.getUTCMonth() / 3)]} ${year}`;

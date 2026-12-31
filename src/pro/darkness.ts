@@ -59,8 +59,10 @@ export const FAINTEST = [0, 7.6, 7.2, 6.8, 6.4, 5.8, 5.3, 4.8, 4.3, 3.8];
 export const STARS = [0, 13000, 9000, 6000, 4000, 2000, 1100, 650, 350, 200];
 /** From a sky with no lights to the middle of a city. */
 export const HEAT = [[8, 11, 24], [17, 32, 74], [24, 78, 160], [22, 148, 140], [140, 190, 60], [250, 200, 45], [248, 130, 32], [226, 48, 44], [255, 236, 220]];
-export const heatColor = (at: number): number[] => {
+/** The same steps in red night mode. One colour is left there, so each step is simply brighter than the last. */
+export const NIGHT_HEAT = HEAT.map((_, i) => [20 + 27.5 * i, 6 + 8.5 * i, 5 + 6.5 * i]);
+export const heatColor = (at: number, steps = HEAT): number[] => {
   const t = Math.min(8, Math.max(0, at - 1));
   const i = Math.min(7, Math.floor(t));
-  return HEAT[i].map((v, k) => v + (HEAT[i + 1][k] - v) * (t - i));
+  return steps[i].map((v, k) => v + (steps[i + 1][k] - v) * (t - i));
 };

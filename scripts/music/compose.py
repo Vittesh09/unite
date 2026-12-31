@@ -1,6 +1,7 @@
 """The music for the very first opening. Written for Unite and made here from plain waves: no samples, nobody else's work.
 
     python3 scripts/music/compose.py <folder>      writes opening.wav
+    ffmpeg -i opening.wav -c:a aac -b:a 96k -movflags +faststart public/sound/opening.m4a      for iPhone; Android has opening.ogg, in Opus
 
 Nothing in it strikes. It should feel like space opening, so every big moment is a slow, wide swell.
 It follows the picture second by second (FULL in src/ui/opening-scene.ts):

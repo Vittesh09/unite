@@ -2,17 +2,16 @@ import { nextSolarEclipse } from '../astro/solar-eclipse';
 import { bodyPassage, DAY_MS, moonInfo, nextPhases } from '../astro/ephemeris';
 import { tonightLine } from '../astro/tonight-line';
 import { noonBefore, planNight, type BodyTrack, type NightPlan } from '../astro/night';
-import { upcomingSkyEvents, type SkyEvent } from '../astro/sky-events';
+import { skyEventsGently, type SkyEvent } from '../astro/sky-events';
 import { h, type Child, icon, iconButton } from '../lib/dom';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
-import { opened } from '../lib/opened';
+import { breath, opened } from '../lib/opened';
 import { getState, placeLabel, subscribe } from '../lib/store';
-import { updateNow, updateWaiting } from '../lib/update';
 import { hasPro, SELLING, showPlans, withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
 import { loadClouds, type Clouds, cloudWords } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
-import { bestNight, nightWords, outlook, outlooks, rateNight, STARS, type Outlook, type Rating } from '../pro/outlook';
+import { bestNight, NIGHTS, nightWords, outlook, outlooks, rateNight, STARS, type Outlook, type Rating } from '../pro/outlook';
 import { scoreNight } from '../pro/planner';
 import { findPasses } from '../space/orbits';
 import { ISS, onOrbits, orbit, satelliteById } from '../space/satellites';
@@ -64,9 +63,6 @@ export function homeScreen(actions: HomeActions) {
   const bell = iconButton('bell', 'Notifications', openAlerts);
   const paintBell = () => bell.setAttribute('aria-pressed', String(anyAlerts()));
   paintBell();
-  /** Here only while Google Play has a newer Unite. */
-  const renew = h('button', { type: 'button', class: 'button button-line top-update', hidden: true, onclick: updateNow }, 'Update');
-  const seekUpdate = () => { if (!document.hidden) void updateWaiting().then((ready) => { renew.hidden = !ready; }); };
   /** The way to Unite Pro. Gone for good once someone has it. */
   const gold = h('button', { type: 'button', class: 'top-gold', onclick: showPlans }, h('span', {}, 'Get Pro'));
   const offer = () => { gold.hidden = !SELLING || hasPro(); };
@@ -188,15 +184,36 @@ export function homeScreen(actions: HomeActions) {
     if (cloudy.textContent !== (now?.textContent ?? '')) cloudy.replaceChildren(...(now ? [now] : []));
   }
 
-  function renderNights() {
+  /** Small Moons one after the other, with a breath between. */
+  let moons = Promise.resolve();
+  const moonByMoon = (paint: () => Promise<void>) => {
+    const mine = moons.then(paint);
+    moons = mine.then(breath, breath);
+    return mine;
+  };
+
+  /** The two weeks ahead, a night at a time. */
+  async function fillNights() {
+    const [from, { place }] = [now, getState()];
+    const ahead: Outlook[] = [];
+    while (ahead.length < NIGHTS) {
+      ahead.push(outlook(scoreNight(from, ahead.length, place), clouds));
+      await breath();
+      if (now !== from) return;
+    }
+    renderNights(ahead);
+  }
+
+  function renderNights(ready?: Outlook[]) {
     const { place, clouds: wanted } = getState();
-    week = outlooks(now, place, clouds);
+    week = ready ?? outlooks(now, place, clouds);
     nightsHead.replaceChildren(sectionHead('Two weeks ahead', wanted ? undefined : 'Add clouds', offerClouds));
     renderBest();
     nights.replaceChildren(...week.map((n, i) => {
       const at = new Date(now.getTime() + i * DAY_MS);
       const mini = h('canvas', { 'aria-hidden': 'true' });
-      void drawMoon(mini, 30, moonInfo(at).angle, place.lat < 0).catch(() => {});
+      const paint = () => drawMoon(mini, 30, moonInfo(at).angle, place.lat < 0);
+      void (ready ? moonByMoon(paint) : paint()).catch(() => {});
       return h('button', {
         type: 'button', class: 'pick', 'aria-label': `${label(i)}, ${rateNight(n, now).toLowerCase()} for stars`, onclick: () => moon.goTo(i),
       }, h('span', {}, i ? weekday.format(at) : 'Today'), mini, starMark(rateNight(n, now)));
@@ -255,14 +272,16 @@ export function homeScreen(actions: HomeActions) {
     const second = nextPhases(new Date(first[3].date.getTime() + DAY_MS));
     phases.replaceChildren(...[...first, ...second].map(({ name, angle, date: at }) => {
       const mini = h('canvas', { 'aria-hidden': 'true' });
-      void drawMoon(mini, 52, angle, getState().place.lat < 0).catch(() => {});
+      void moonByMoon(() => drawMoon(mini, 52, angle, getState().place.lat < 0)).catch(() => {});
       return railItem(mini, name.replace(/.* quarter/, 'Half Moon'), apart(dayMonth.format(at)), () => moon.goTo((at.getTime() - now.getTime()) / DAY_MS));
     }));
   }
 
-  function renderComing() {
+  async function renderComing() {
+    const from = now;
     // Phases have their own row above.
-    const events = upcomingSkyEvents(now, getState().place).filter((e) => !e.id.startsWith('quarter-') && !e.id.startsWith('solar-')).slice(0, 5);
+    const events = (await skyEventsGently(from, getState().place, breath)).filter((e) => !e.id.startsWith('quarter-') && !e.id.startsWith('solar-')).slice(0, 5);
+    if (now !== from) return;
     coming.replaceChildren(sectionHead('Coming up', 'All events', actions.showEvents),
       rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, /sun(set|rise)$/.test(e.short) ? lines(apart(dayMonth.format(e.date)), e.short) : lines(e.short, apart(dayMonth.format(e.date))), () => actions.openEvent(e), 'is-wide')), eclipseItem()]));
   }
@@ -311,16 +330,16 @@ export function homeScreen(actions: HomeActions) {
     top.replaceChildren(
       h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: () => openPlace() }, icon('place'), placeLabel(place),
         place.source === 'default' ? h('span', { class: 'button button-line place-hint' }, 'Set yours') : null),
-      renew, gold, bell, iconButton('settings', 'Settings', () => openSettings()));
+      gold, bell, iconButton('settings', 'Settings', () => openSettings()));
     moon.reset(now, place.lat < 0);
     week = outlooks(now, place, clouds, 1);
     renderNight();
     // Everything lower down takes real working out, so it follows once the top is on screen, a piece at a time.
     window.clearTimeout(later);
-    const rest = [renderNights, renderAnswer, renderComing, renderPhases, renderBortle, renderDarker, () => void fillClouds(), () => news.fill()];
-    const next = () => { rest.shift()?.(); if (rest.length) later = window.setTimeout(next, 16); };
     const mine = ++turn;
-    void opened.then(() => { if (mine === turn) later = window.setTimeout(next, 50); });
+    const rest = [fillNights, renderAnswer, renderComing, renderPhases, renderBortle, renderDarker, () => { if (getState().clouds) void fillClouds(); }, () => news.fill()];
+    const fill = async () => { for (const piece of rest) { await piece(); await breath(); if (mine !== turn) return; } };
+    void opened.then(() => { if (mine === turn) later = window.setTimeout(() => void fill(), 200); });
   }
 
   subscribe((_, changed) => {
@@ -348,8 +367,7 @@ export function homeScreen(actions: HomeActions) {
 
   reset();
   // Drawing a sky of stars can wait for the first quiet moment.
-  void opened.then(() => { window.setTimeout(moments.draw, 150); window.setTimeout(seekUpdate, 3000); });
-  document.addEventListener('visibilitychange', seekUpdate);
+  void opened.then(() => { window.setTimeout(moments.draw, 300); });
   /** Astro Walk opens on the night being looked at. For tonight it works out the best time itself. */
   const skyTime = () => (days ? plan.dark?.start ?? plan.sunset ?? plan.start : undefined);
   return { el, skyTime, moon };

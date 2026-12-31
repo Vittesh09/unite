@@ -15,7 +15,7 @@ import { openFinder } from './explore-finder';
 import { indianSky } from './indian-sky';
 
 /** Constellations and the deep sky share one, taking turns, with a list to look through. */
-const TABS: [string, IconName, Place['group'][]][] = [['Planets', 'planet', ['planets']], ['Stars & galaxies', 'galaxy', ['stars', 'deep']], ['Exotic', 'hole', ['exotic']]];
+const TABS: [string, IconName, Place['group'][]][] = [['Solar system', 'planet', ['planets']], ['Stars & galaxies', 'galaxy', ['stars', 'deep']], ['Exotic', 'hole', ['exotic']]];
 /** Those free to see come first: Orion, then the Pleiades, and so on. */
 function inTurn(places: Place[], groups: Place['group'][]) {
   const [first, second = []] = groups.map((group) => places.filter((p) => p.group === group && !p.pro));
@@ -161,6 +161,7 @@ export function exploreScreen() {
   }
 
   paint();
+  window.addEventListener('clock', paint);
   function engine() {
     if (!cosmos) { cosmos = new Cosmos(); stage.append(cosmos.el); }
     return cosmos;
@@ -174,13 +175,17 @@ export function exploreScreen() {
     still(on: boolean) {
       if (on) { cosmos?.stop(); live?.stop(); } else if (here) { if (live) live.start(); else cosmos?.start(); }
     },
-    enter(name?: string) {
+    /** `then` also opens the planet up, or the list of everything beside it. */
+    enter(name?: string, then?: 'inside' | 'list') {
       here = true;
       const cosmos = engine();
       // The names in the sky are all different. Andromeda here is the galaxy, and there the constellation.
       const wanted = PLACES.find((p) => p.sky === name) ?? more.find((p) => p.sky === name);
-      if (wanted) show(wanted);
-      else if (name) {
+      if (wanted) {
+        show(wanted);
+        if (then === 'list') void findMore();
+        if (then === 'inside' && wanted === place && place.globe && hasPro()) { inside = true; cosmos.lookInside(true); paint(); }
+      } else if (name) {
         cosmos.show(place);
         void loadMore().then((every) => { const found = every.find((p) => p.sky === (name === 'Serpens Cauda' ? 'Serpens Caput' : name)); if (found) show(found); });
       } else cosmos.show(place);

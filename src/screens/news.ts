@@ -2,11 +2,12 @@
 import india from '../data/missions.json';
 import nasa from '../data/nasa.json';
 import { h, icon } from '../lib/dom';
-import { allNews, comingLaunches, launchDate, type Article, type Launch, type Whose } from '../space/news';
+import { allNews, comingLaunches, launchDate, type Article, type Coming, type Whose } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
 import { onAdsChange } from '../pro/ads';
+import { anyLaunchAlerts, planAlerts } from '../pro/alerts';
 import { rowAd } from '../ui/ad';
-import { alertSwitch } from '../ui/bells';
+import { launchReminders } from '../ui/bells';
 import { fact } from '../ui/list';
 import { rail, railItem, sectionHead } from '../ui/rail';
 import { tile } from '../ui/tile';
@@ -21,10 +22,10 @@ import { openNews } from './news-reader';
 const world = (name?: string, crewed = false) => (name ? h('img', { src: `images/${name.toLowerCase()}.webp`, alt: '' })
   : h('span', { class: 'rail-glyph' }, icon(crewed ? 'rocket' : 'satellites')));
 
-const AGENCY: Partial<Record<Whose, () => void>> = { ISRO: openIsro, NASA: openNasa };
+const AGENCY: Partial<Record<Whose, () => void>> = { ISRO: openIsro, NASA: openNasa, SpaceX: openSpacex };
 
 /** A launch in full: the row cuts long names short. */
-function openLaunch(l: Launch & { whose: Whose }) {
+function openLaunch(l: Coming) {
   const more = AGENCY[l.whose];
   const close = openTray(l.name,
     h('dl', { class: 'facts' }, fact('Rocket', l.rocket), fact('Status', launchStatus(l)), fact('From', l.whose), fact('Date', launchDate(l))),
@@ -91,7 +92,7 @@ export function newsScreen() {
       ...nasa.map((m) => railItem(world(m.look), m.name.replace(' Space Telescope', ''), m.state, () => openNasaMission(m), 'is-wide'))])),
     h('section', {}, h('h2', {}, 'Agencies and companies'), rail('Agencies and companies', [
       portal('ISRO', photo('vikram'), openIsro), portal('NASA', photo('perseverance'), openNasa),
-      portal('SpaceX', photo('falcon-9'), openSpacex), portal('India’s space companies', photo('india-night'), openCompanies)], 'portals')));
+      portal('Private space companies', photo('falcon-9'), openCompanies)], 'portals')));
   let here = false;
   let shown = '';
   const fillStories = keepFresh(10 * 60_000, 60_000, async () => {
@@ -109,6 +110,8 @@ export function newsScreen() {
   });
   const fillLaunches = keepFresh(30 * 60_000, 15 * 60_000, async () => {
     const coming = await comingLaunches();
+    // These may be newer times than the reminders were planned with.
+    if (anyLaunchAlerts()) void planAlerts();
     if (coming.length) launches.replaceChildren(...coming.map((l) => h('button', { type: 'button', class: 'spot', 'aria-haspopup': 'dialog', onclick: () => openLaunch(l) },
       h('span', {}, l.whose), h('strong', {}, l.name), launchStatus(l), h('span', { class: 'is-second' }, launchDate(l)))));
     return coming.length > 0;
@@ -122,7 +125,7 @@ export function newsScreen() {
     el,
     enter() {
       here = true;
-      reminder.replaceChildren(alertSwitch('launches', 'Remind me before ISRO launches', '30 minutes before'));
+      reminder.replaceChildren(launchReminders());
       ad.show();
       fill();
     },

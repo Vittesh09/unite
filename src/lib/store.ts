@@ -14,7 +14,8 @@ export interface Place extends LatLon {
 }
 export interface Layers { lines: boolean; milkyway: boolean; atmosphere: boolean; ground: boolean; dsos: boolean; grid: boolean; hindi: boolean; satellites: boolean; figures: boolean }
 export interface Sighting { id: string; date: string; object: string; place: string; notes: string }
-export interface Alerts { stations: boolean; events: boolean; launches: boolean }
+/** `launches` is ISRO's: it was the only kind once, and people have it saved. */
+export interface Alerts { stations: boolean; events: boolean; launches: boolean; nasa: boolean; companies: boolean; world: boolean }
 
 interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean;
   /** The least important sky event to send a notification for. */
@@ -26,6 +27,8 @@ interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: bo
   passUntil: number; adUntil: number; adSeen: number;
   /** Until when a store reviewer can open everything without paying. */
   reviewUntil: number;
+  /** The newer version whose banner was closed. The one after it is announced again. */
+  passedOver: string;
   /** What someone set out to buy and hasn't been given yet. */
   awaiting: { id: string }[];
   /** Google Play's receipts for what has already been given, so nothing is given twice. */
@@ -45,7 +48,7 @@ const DEFAULTS: Saved = {
   welcomed: false,
   walkSeen: false,
   log: [],
-  alerts: { stations: false, events: false, launches: false },
+  alerts: { stations: false, events: false, launches: false, nasa: false, companies: false, world: false },
   alertLevel: 1,
   bells: [],
   clouds: false,
@@ -57,6 +60,7 @@ const DEFAULTS: Saved = {
   adUntil: 0,
   adSeen: 0,
   reviewUntil: 0,
+  passedOver: '',
   awaiting: [],
   given: [],
   telescope: { aperture: 130, focal: 650, eyepiece: 25, apparent: 50 },
@@ -91,6 +95,12 @@ export function update(patch: Partial<State>) {
     localStorage.setItem(KEY, JSON.stringify(saved));
   }
   listeners.forEach((listener) => listener(state, changed));
+}
+
+/** Forgets everything but what was paid for, which nobody should lose by tidying up. A 7-day pass can't be bought back from the store. */
+export function forgetAll() {
+  const { pro, passUntil, given, awaiting, frames, reviewUntil, adUntil, adSeen } = state;
+  update({ ...DEFAULTS, pro, passUntil, given, awaiting, frames, reviewUntil, adUntil, adSeen, time: null, finder: null });
 }
 
 /** Returns a function that stops it. */

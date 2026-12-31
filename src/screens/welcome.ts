@@ -3,6 +3,7 @@ import { bodyEquatorial, DAY_MS, moonInfo } from '../astro/ephemeris';
 import { pushBack } from '../lib/back';
 import { h } from '../lib/dom';
 import { update } from '../lib/store';
+import { breath } from '../lib/opened';
 import { feel } from '../lib/touch';
 import { asPoster } from '../pro/moments';
 import { direction, drawPoster, skyMapper } from '../pro/poster';
@@ -128,7 +129,7 @@ export function welcome(moon: ReturnType<typeof moonTime>) {
   })();
   async function drawChart() {
     const whole = h('canvas', {});
-    await drawPoster(whole, 1100, night);
+    await drawPoster(whole, 1100, night, undefined, breath);
     const size = Math.round(whole.width * 0.8);
     [chart, blur].forEach((c) => { c.width = c.height = size; });
     chart.getContext('2d')!.drawImage(whole, -whole.width * 0.1, -whole.width * 0.1);

@@ -3,7 +3,7 @@ import { leaves, outLink } from '../lib/browser';
 import { h, icon } from '../lib/dom';
 import { formatDay } from '../lib/format';
 import type { Live } from '../lib/live';
-import { allNews, brief, indiaNews, loadNasaNews, olderNews, spacexNews, type Article } from '../space/news';
+import { allNews, brief, companyNews, indiaNews, loadNasaNews, olderNews, spacexNews, type Article } from '../space/news';
 import { pictureFor } from '../space/news-pictures';
 import { onAdsChange, showsAds, withAds } from '../pro/ads';
 import { prepareAd } from '../lib/native-ads';
@@ -11,9 +11,9 @@ import { swipeAd, type Ad } from '../ui/ad';
 import { openPanel } from '../ui/panel';
 
 /** Everything, or only one agency's when opened from its own page. */
-const TITLE = { all: 'News', india: 'News from India', nasa: 'NASA news', spacex: 'SpaceX news' };
+const TITLE = { all: 'News', india: 'News from India', nasa: 'NASA news', spacex: 'SpaceX news', companies: 'Company news' };
 export type Filter = keyof typeof TITLE;
-const LOAD: Record<Filter, () => Promise<Live<Article[]> & { next?: string | null } | null>> = { all: allNews, india: indiaNews, nasa: loadNasaNews, spacex: spacexNews };
+const LOAD: Record<Filter, () => Promise<Live<Article[]> & { next?: string | null } | null>> = { all: allNews, india: indiaNews, nasa: loadNasaNews, spacex: spacexNews, companies: companyNews };
 
 function card(a: Article, first: boolean) {
   const words = brief(a.summary);

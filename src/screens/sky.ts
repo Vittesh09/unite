@@ -37,7 +37,7 @@ const FIND_FOV: Record<SkyObject['kind'], number> = { body: 50, star: 50, conste
 /** Playing covers ten minutes of sky every second, so a night passes in about a minute. */
 const PLAY_RATE = 600;
 
-export interface SkyOptions { time?: Date | null; target?: SkyObject | null; /** Telescope view to ring, in degrees. */ finder?: number | null }
+export interface SkyOptions { time?: Date | null; target?: SkyObject | null; /** Telescope view to ring, in degrees. */ finder?: number | null; /** Begins the guided walk. */ walk?: boolean }
 
 export function skyScreen(onExit: () => void) {
   const timeText = h('strong');
@@ -600,7 +600,7 @@ export function skyScreen(onExit: () => void) {
     el,
     /** Builds the sky ahead of time, so opening it later is instant. */
     prepare() { engine(); },
-    enter({ time, target, finder = null }: SkyOptions = {}) {
+    enter({ time, target, finder = null, walk: guided = false }: SkyOptions = {}) {
       here = true;
       const { place, walkSeen } = getState();
       // Opened by day with nothing in mind, show the night to come: an empty blue sky helps nobody.
@@ -627,6 +627,8 @@ export function skyScreen(onExit: () => void) {
         select(target, false);
         sky.flyTo(target, finder * 2.6);
       } else if (target) select(target, true);
+      // Someone here for the first time is shown how it works before anything else.
+      else if (guided && (walkSeen || !canFollow)) startWalk();
       else if (sky.camera.fov < 20) sky.zoomTo(WIDE_FOV);
       refreshHud();
       if (!askedForLocation && getState().place.source === 'default') {

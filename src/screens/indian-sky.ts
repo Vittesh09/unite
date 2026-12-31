@@ -7,7 +7,7 @@ import { look, Scene } from '../indian/scene';
 import { LORE, natureOf, rulerOf } from '../indian/nakshatra-lore';
 import { STORIES, type SkyStory } from '../indian/stories';
 import { h, icon, iconButton } from '../lib/dom';
-import { formatTime } from '../lib/format';
+import { clockCycle, formatTime } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
 import { getState } from '../lib/store';
 import { moonNakshatra, NAKSHATRAS, type Nakshatra } from '../pro/nakshatra';
@@ -20,7 +20,7 @@ import { openPanel } from '../ui/panel';
 import { rail } from '../ui/rail';
 
 const RAD = Math.PI / 180;
-const dayAndTime = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const dayAndTime = () => new Intl.DateTimeFormat(undefined, { hourCycle: clockCycle(), weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Shows a target when it stands highest in the dark tonight. */
 function showTonight(name: string) {
@@ -149,7 +149,7 @@ export function openNakshatras(first?: number) {
     [...wheel.children].forEach((slot, k) => slot.classList.toggle('is-on', k === i));
     name.textContent = n.name;
     hindi.textContent = n.hindi;
-    when.textContent = i ? `The Moon arrives ${dayAndTime.format(from)}` : `The Moon is here until ${until.getTime() - now.getTime() < DAY_MS / 2 ? formatTime(until) : dayAndTime.format(until)}`;
+    when.textContent = i ? `The Moon arrives ${dayAndTime().format(from)}` : `The Moon is here until ${until.getTime() - now.getTime() < DAY_MS / 2 ? formatTime(until) : dayAndTime().format(until)}`;
     const { meaning, deity, about: words, month } = LORE[index];
     about.textContent = words;
     lore.replaceChildren(...[

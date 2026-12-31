@@ -37,15 +37,13 @@ interface Painter {
     /** 1. The Moon by itself on the wallpaper, or with the nights ahead on a card when there is room. */
     Painter MOON = (look, place, now, radius, darkInk) -> {
         double angle = Heavens.moonAngle(now);
-        String name = Heavens.phaseName(angle);
-        String[] sign = Look.readLines(look.context, R.raw.widget_signs).get(Heavens.nakshatra(now)).split("\\|");
+        String name = Heavens.phaseName(angle), lit = lit(name, now);
         float south = place.lat < 0 ? 180 : 0;
-        String said = name + ", " + sign[0] + " nakshatra";
+        String said = name + ", " + lit + " lit";
         if (look.w < WIDE) {
             look.shadow = true;
             List<Line> lines = Arrays.asList(
-                new Line(Style.STRONG, darkInk ? Look.INK : Look.MOONLIGHT, name),
-                new Line(Style.SMALL, darkInk ? Look.INK_SOFT : 0xFFE3E3E6, sign[0] + " nakshatra", sign[0]));
+                new Line(Style.NAME, darkInk ? Look.INK : Look.MOONLIGHT, said, name + ", " + lit));
             float words = look.height(lines);
             float size = Math.min(look.w - 8, look.h - words - 14);
             float top = Math.max(2, (look.h - size - words - 6) / 2);
@@ -55,20 +53,23 @@ interface Painter {
             return said;
         }
         look.card(radius);
+        String[] sign = Look.readLines(look.context, R.raw.widget_signs).get(Heavens.nakshatra(now)).split("\\|");
+        Line title = new Line(Style.TITLE, Look.MOONLIGHT, said, name + ", " + lit);
+        said += ", " + sign[0] + " nakshatra";
         // A low one has room for the name and the week, and nothing between them.
-        boolean low = look.h < 100 + 48 * look.zoom;
+        boolean low = look.h < 96 + 38 * look.zoom;
         float below;
         if (low) {
-            look.write(Arrays.asList(new Line(Style.STRONG, Look.MOONLIGHT, name)), Look.MARGIN, 12, look.w - 2 * Look.MARGIN);
+            look.write(Arrays.asList(title), Look.MARGIN, 12, look.w - 2 * Look.MARGIN);
             below = 12 + 20 * look.zoom + 8;
         } else {
-            look.write(Arrays.asList(new Line(Style.TITLE, Look.MOONLIGHT, name)), Look.MARGIN, 16, look.w - 2 * Look.MARGIN);
-            float line = 16 + 28 * look.zoom + 4;
-            sign(look, sign[1], Look.MARGIN, line + (20 * look.zoom - 20) / 2);
-            look.write(Arrays.asList(new Line(Style.SMALL, Look.HAZE, "Moon in " + sign[0] + " nakshatra", sign[0] + " nakshatra", sign[0])), Look.MARGIN + 28, line, look.w - 2 * Look.MARGIN - 28);
-            below = line + 20 * look.zoom + 12;
+            look.write(Arrays.asList(title), Look.MARGIN, 16, look.w - 2 * Look.MARGIN);
+            float line = 16 + 20 * look.zoom + 4;
+            sign(look, sign[1], Look.MARGIN, line + (14 * look.zoom - 16) / 2);
+            look.write(Arrays.asList(new Line(Style.TINY, Look.HAZE, "Moon in " + sign[0] + " nakshatra", sign[0] + " nakshatra", sign[0])), Look.MARGIN + 22, line, look.w - 2 * Look.MARGIN - 22);
+            below = line + 14 * look.zoom + 8;
         }
-        float days = 20 * look.zoom;
+        float days = 16 * look.zoom;
         float step = (look.w - 2 * Look.MARGIN + 8) / 7;
         float size = Math.min(Math.min(step - 8, 48), look.h - Look.BOTTOM - days - 6 - below);
         if (size < 12) return said;
@@ -86,15 +87,18 @@ interface Painter {
             Paint p = look.letters(i == 0 ? Style.STRONG : Style.SMALL, i == 0 ? Look.MOONLIGHT : Look.HAZE);
             p.setTextSize(Style.SMALL.size * look.zoom);
             p.setTextAlign(Paint.Align.CENTER);
-            look.canvas.drawText(day.format(new Date(at)), x, look.h - Look.BOTTOM - days / 2 + 5 * look.zoom, p);
+            look.canvas.drawText(day.format(new Date(at)), x, look.h - Look.BOTTOM - days / 2 + 4 * look.zoom, p);
         }
         return said;
     };
 
+    /** How much of the Moon is lit, worded as on the app's Home: only a Full Moon is all of it. */
+    static String lit(String name, long time) { return Math.min(name.equals("Full Moon") ? 100 : 99, Math.round(Heavens.moonLit(time) * 100)) + "%"; }
+
     static void sign(Look look, String drawing, float x, float y) {
         Path path = PathParser.createPathFromPathData(drawing);
         Matrix m = new Matrix();
-        m.setScale(0.2f, 0.2f);
+        m.setScale(0.16f, 0.16f);
         m.postTranslate(x, y);
         path.transform(m);
         look.canvas.drawPath(path, stroke(Look.HAZE, 1.2f));
@@ -369,7 +373,7 @@ interface Painter {
             RectF box = new RectF(p[0] + 7, p[1] - 8 * look.zoom, p[0] + 9 + width, p[1] + 8 * look.zoom);
             if (p[0] < 4 || box.right > look.w - 8 || box.top < 4 || box.bottom > land - 3) return false;
             for (RectF other : taken) if (RectF.intersects(box, other)) return false;
-            look.canvas.drawText(name, box.left + 1, p[1] + 5 * look.zoom, letters);
+            look.canvas.drawText(name, box.left + 1, p[1] + 4 * look.zoom, letters);
             taken.add(box);
             return true;
         }

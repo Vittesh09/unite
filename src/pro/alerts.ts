@@ -7,10 +7,9 @@ import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/loc
 import { DAY_MS } from '../astro/ephemeris';
 import { upcomingSkyEvents, type Priority, type SkyEvent } from '../astro/sky-events';
 import { compassPoint, daysBetween, formatTime } from '../lib/format';
-import { readLive } from '../lib/live';
-import { getState } from '../lib/store';
+import { getState, type Alerts } from '../lib/store';
 import { findPasses } from '../space/orbits';
-import type { Launch } from '../space/news';
+import { comingLaunches, isPrivate, isStarlink, rocketOf, savedLaunches, type Whose } from '../space/news';
 import { ISS, orbit, satellites, TIANGONG } from '../space/satellites';
 import { hasPro } from './access';
 
@@ -38,6 +37,8 @@ export const isCovered = (event: SkyEvent) => getState().alerts.events && event.
 
 const isQuiet = (at: Date) => { const hour = at.getHours() + at.getMinutes() / 60; return hour >= QUIET[0] || hour < QUIET[1]; };
 const eveningOf = (date: Date, days = 0) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, 18, 30);
+/** Nine in the evening, before a launch in the night. */
+const bedtimeOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getHours() < 12 ? 1 : 0), 21);
 
 function whenFrom(at: Date, date: Date) {
   const days = daysBetween(at, date);
@@ -102,6 +103,32 @@ function faintAlerts(now: Date): Alert[] {
     }))));
 }
 
+/** Whose launches there are reminders for. */
+export const LAUNCH_ALERTS = ['launches', 'nasa', 'companies', 'world'] as const satisfies readonly (keyof Alerts)[];
+export const anyLaunchAlerts = () => LAUNCH_ALERTS.some((key) => getState().alerts[key]);
+const alertOf = (whose: Whose): keyof Alerts => (whose === 'ISRO' ? 'launches' : whose === 'NASA' ? 'nasa' : isPrivate(whose) ? 'companies' : 'world');
+
+function launchAlerts(level: Priority): Alert[] {
+  const { alerts } = getState();
+  return savedLaunches().flatMap((launch) => {
+    const { whose, rocket, name, net, precision, status } = launch;
+    // A NASA mission on a Falcon 9 is SpaceX's launch as well.
+    const maker = rocketOf(rocket);
+    if (!alerts[alertOf(whose)] && !(maker && alerts[alertOf(maker)])) return [];
+    if (!/second|minute/i.test(precision) || status !== 'Go') return [];
+    const priority = isStarlink(launch) ? 3 : 1;
+    if (priority > level) return [];
+    const at = new Date(net);
+    const before = new Date(at.getTime() - 30 * MINUTE);
+    const body = alertOf(whose) === 'world' ? `${name}, from ${whose}.` : `${name}. Check ${whose}’s channel for the live broadcast.`;
+    // Most American launches are in India's night. Those are told of before bed instead of not at all.
+    return [isQuiet(before) ? { at: bedtimeOf(before), priority, title: `${rocket} launches tonight at ${formatTime(at)}`, body }
+      : { at: before, priority, title: `${rocket} launches in 30 minutes`, clock: `${rocket} launches at ${formatTime(at)}`, body }];
+  });
+}
+/** Launch times move, so they are asked for again before reminders are planned. */
+export const refreshLaunches = async () => { if (canAlert() && anyLaunchAlerts()) await comingLaunches(); };
+
 /** Everything to send from now on, for the kinds and the level that are on. */
 export function plannedAlerts(now: Date): Alert[] {
   const { alerts, bells, place } = getState();
@@ -116,12 +143,7 @@ export function plannedAlerts(now: Date): Alert[] {
       if (isCovered(event) || bells.includes(bellKey(event))) list.push(...eventAlerts(event));
     }
   }
-  if (alerts.launches) {
-    for (const launch of readLive<Launch[]>('launches', 0)?.data ?? []) {
-      if (!/second|minute/i.test(launch.precision) || launch.status !== 'Go') continue;
-      list.push({ at: new Date(Date.parse(launch.net) - 30 * MINUTE), priority: 1, title: `${launch.rocket} launches in 30 minutes`, clock: `${launch.rocket} launches at ${formatTime(new Date(Date.parse(launch.net)))}`, body: `${launch.name}. Check ISRO’s channel for the live broadcast.` });
-    }
-  }
+  list.push(...launchAlerts(level));
   // Events on the same evening arrive as one notification, led by the biggest.
   const merged = new Map<number, Alert>();
   for (const alert of list.filter((a) => a.at > now && !isQuiet(a.at)).sort((a, b) => a.priority - b.priority)) {

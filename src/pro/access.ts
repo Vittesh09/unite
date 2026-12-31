@@ -24,6 +24,8 @@ export const PLANS = [
 const WEEK_MS = 7 * DAY_MS;
 /** A second pass adds to the first. */
 export const passAfter = (until: number, now: number) => Math.max(until, now) + WEEK_MS;
+/** When passes bought at these times run out, one after another. */
+const passFrom = (bought: number[]) => bought.filter(Number.isFinite).sort((a, b) => a - b).reduce(passAfter, 0);
 export const hasPass = (now = Date.now()) => getState().passUntil > now;
 /** Google's reviewers don't buy things, so a code opens everything for them for a while. */
 const isReviewing = () => getState().reviewUntil > Date.now();
@@ -120,6 +122,49 @@ async function collect() {
   return { given, owned: purchases.some((p) => p.productIdentifier === FOREVER && paid(p.purchaseState)), waiting: purchases.filter((p) => !paid(p.purchaseState)).map((p) => p.productIdentifier) };
 }
 
+/** An iPhone finishes some payments later too, as when a parent has to agree. Apple keeps each one until Unite says it was given. */
+const onApple = () => STORE === 'live' && Capacitor.getPlatform() === 'ios';
+const finish = (transactionId: string) => NativePurchases.finishTransaction({ transactionId }).catch(() => { /* It is already theirs. Apple is told again next time. */ });
+
+/** Gives whatever Apple still holds for this person, and says what was new. */
+async function collectFromApple(): Promise<string[]> {
+  const { transactions } = await NativePurchases.getUnfinishedTransactions();
+  const news: string[] = [];
+  for (const { productIdentifier: id, transactionId, revocationDate } of transactions) {
+    if (!PLANS.some((p) => p.id === id)) continue;
+    if (!revocationDate) {
+      if (!getState().given.includes(transactionId) && !(id === FOREVER && getState().pro)) news.push(id);
+      give(id, transactionId);
+    }
+    await finish(transactionId);
+  }
+  return news;
+}
+
+async function buyFromApple(id: string): Promise<Bought> {
+  buying = true;
+  try {
+    // Nobody should pay twice for something that has gone through since.
+    const before = await collectFromApple();
+    before.filter((x) => x !== id).forEach((x) => onGiven(x));
+    if (before.includes(id)) return 'paid';
+    const { transactionId } = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP });
+    // Buying Pro again is free and brings back the first receipt, which was given long ago.
+    if (id === FOREVER) unlock(id);
+    give(id, transactionId);
+    await finish(transactionId);
+    return 'paid';
+  } catch (error) {
+    if (isPending(error)) return 'waiting';
+    return /cancel/i.test(String((error as Error)?.message ?? error)) ? 'cancelled' : 'failed';
+  } finally {
+    buying = false;
+  }
+}
+
+/** Looks again whenever Apple reports a change while Unite is open. */
+export const watchPayments = () => { if (onApple()) void NativePurchases.addListener('transactionUpdated', () => void checkPro()); };
+
 const isPending = (error: unknown) => /pending/i.test(`${(error as { code?: string })?.code ?? ''} ${(error as Error)?.message ?? error}`);
 
 async function buyOnPlay(id: string): Promise<Bought> {
@@ -152,15 +197,7 @@ export async function buy(id: string): Promise<Bought> {
     return 'paid';
   }
   if (onPlay()) return buyOnPlay(id);
-  try {
-    const { purchaseState } = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP, ...(usedUp(id) ? { isConsumable: true } : {}) });
-    if (!paid(purchaseState)) return 'waiting';
-    unlock(id);
-    return 'paid';
-  } catch (error) {
-    if (isPending(error)) return 'waiting';
-    return /cancel/i.test(String((error as Error)?.message ?? error)) ? 'cancelled' : 'failed';
-  }
+  return onApple() ? buyFromApple(id) : 'failed';
 }
 
 /** What to tell someone whose purchase did not go through. */
@@ -178,10 +215,14 @@ export async function checkPro(restore = false): Promise<boolean> {
       given.forEach((id) => onGiven(id));
       return owned;
     }
+    if (buying) return getState().pro;
+    (await collectFromApple()).forEach((id) => onGiven(id));
     if (restore) await NativePurchases.restorePurchases();
     const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP });
     const active = purchases.some((p) => p.productIdentifier === FOREVER && paid(p.purchaseState) && !p.revocationDate);
-    update({ pro: active });
+    // A pass still running comes back too, on a new iPhone or after a reinstall. Apple keeps listing the finished ones.
+    const until = passFrom(purchases.filter((p) => p.productIdentifier === PASS && paid(p.purchaseState) && !p.revocationDate).map((p) => Date.parse(p.purchaseDate ?? '')));
+    update({ pro: active, ...(until > Math.max(getState().passUntil, Date.now()) ? { passUntil: until } : {}) });
     return active;
   } catch {
     return getState().pro;

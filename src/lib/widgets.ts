@@ -1,9 +1,10 @@
-/** Gives the Android Home Screen widgets the place and the events the app shows. They draw the sky by themselves. */
+/** Gives the Home Screen widgets the place and the events the app shows. They draw the sky by themselves. */
 import { registerPlugin } from '@capacitor/core';
 import { bodyDirection, DAY_MS, fixedDirection, sunAltitude, type Direction, type LatLon } from '../astro/ephemeris';
 import { noonBefore } from '../astro/night';
 import { upcomingSkyEvents, type SkyEvent } from '../astro/sky-events';
 import { whereIs } from '../astro/tonight-line';
+import { opened, whenStill } from './opened';
 import { getState, subscribe } from './store';
 
 export interface WidgetEvent { title: string; where: string; at: number; art: string }
@@ -49,7 +50,7 @@ export function widgetEvents(now: Date, place: LatLon): WidgetEvent[] {
     .sort((a, b) => a.at - b.at);
 }
 
-/** On Android only. The place goes at once, and the events once the app is quiet. */
+/** On phones only. The place goes at once, and the events once the app is quiet. */
 export function startWidgets() {
   const widgets = registerPlugin<{ refresh(options: { lat: number; lon: number; events?: WidgetEvent[] }): Promise<void> }>('MoonWidget');
   const send = (events?: WidgetEvent[]) => { const { lat, lon } = getState().place; widgets.refresh({ lat, lon, events }).catch(() => {}); };
@@ -57,6 +58,7 @@ export function startWidgets() {
   let waiting = 0;
   const soon = (ms: number) => { window.clearTimeout(waiting); waiting = window.setTimeout(sendAll, ms); };
   send();
-  soon(9000);
+  // Never while the opening plays, which is long on the first visit.
+  void opened.then(() => whenStill(9000, sendAll));
   subscribe((_, changed) => { if (changed.has('place')) soon(1500); });
 }

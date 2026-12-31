@@ -7,8 +7,8 @@ import { locateDevice, locationAllowed, useCity } from '../lib/location';
 import { openPhoneSettings } from '../lib/phone-settings';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { withPro } from '../pro/access';
-import { alertLevel, alertsAllowed, alertsOnTime, anyAlerts, askOnTime, canAlert, planAlerts, plannedAlerts } from '../pro/alerts';
-import { alertSwitch, setPlaceAsker } from '../ui/bells';
+import { alertLevel, alertsAllowed, alertsOnTime, anyAlerts, anyLaunchAlerts, askOnTime, canAlert, planAlerts, plannedAlerts } from '../pro/alerts';
+import { alertSwitch, LAUNCH_HINT, launchSwitches, setPlaceAsker } from '../ui/bells';
 import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
 import { proMark } from '../ui/pro-mark';
@@ -16,7 +16,7 @@ import { proMark } from '../ui/pro-mark';
 const LEVELS: [Priority, string, string][] = [
   [1, 'The big ones', 'Eclipses, meteor showers, high passes'],
   [2, 'Good ones too', 'Adds planets and more passes'],
-  [3, 'Everything', 'Adds Moon phases and India’s satellites'],
+  [3, 'Everything', 'Adds Moon phases, India’s satellites and Starlink launches'],
 ];
 
 const settingsButton = () => (Capacitor.isNativePlatform()
@@ -83,7 +83,7 @@ export function openAlerts() {
       !see && place.source === 'device' ? 'Location is off, so passes are for the last place you were.' : '',
     ].filter(Boolean);
     // These count down to a moment, so late is as bad as never.
-    const late = send && !onTime && (alerts.stations || alerts.launches);
+    const late = send && !onTime && (alerts.stations || anyLaunchAlerts());
     problems.replaceChildren(...(late ? [h('div', { class: 'alert-problem' }, h('p', {}, 'Your phone may deliver these late.'),
       h('button', { type: 'button', class: 'button button-line', onclick: () => void askOnTime().then(check) }, 'Allow on-time alerts'))] : []), ...(found.length ? [h('div', { class: 'alert-problem', role: 'alert' }, found.map((t) => h('p', {}, t)), (!send && anyAlerts()) || (!see && place.source === 'device') ? settingsButton() : null)] : []));
   }
@@ -99,8 +99,8 @@ export function openAlerts() {
   const close = openPanel('Notifications', h('div', { class: 'alerts-page' }, problems,
     h('section', {}, h('h2', {}, 'Tell me about'),
       alertSwitch('stations', 'Satellites above me', '10 minutes before'),
-      alertSwitch('events', 'Sky events', 'Eclipses, meteors and planets'),
-      alertSwitch('launches', 'ISRO launches', '30 minutes before')),
+      alertSwitch('events', 'Sky events', 'Eclipses, meteors and planets')),
+    h('section', {}, h('h2', {}, 'Launches'), h('p', { class: 'quiet' }, LAUNCH_HINT), launchSwitches()),
     levels, where, next));
   close.onclose = () => { stop(); document.removeEventListener('visibilitychange', back); };
 }

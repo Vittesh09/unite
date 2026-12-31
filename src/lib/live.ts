@@ -1,12 +1,12 @@
 /** Small pieces of live data, kept on the phone so everything still opens without a connection. */
 export interface Live<T> { data: T; at: Date; fresh: boolean }
 
-const PREFIX = 'unite.live.';
+export const LIVE_PREFIX = 'unite.live.';
 const pending = new Map<string, Promise<unknown>>();
 
 export function readLive<T>(key: string, maxAgeMs: number): Live<T> | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(PREFIX + key) ?? 'null') as { data: T; at: number } | null;
+    const saved = JSON.parse(localStorage.getItem(LIVE_PREFIX + key) ?? 'null') as { data: T; at: number } | null;
     return saved && { data: saved.data, at: new Date(saved.at), fresh: Date.now() - saved.at < maxAgeMs };
   } catch {
     return null;
@@ -20,7 +20,7 @@ export async function loadLive<T>(key: string, maxAgeMs: number, load: () => Pro
   try {
     if (!pending.has(key)) pending.set(key, load());
     const data = await pending.get(key) as T;
-    localStorage.setItem(PREFIX + key, JSON.stringify({ data, at: Date.now() }));
+    localStorage.setItem(LIVE_PREFIX + key, JSON.stringify({ data, at: Date.now() }));
     return { data, at: new Date(), fresh: true };
   } catch {
     return saved;

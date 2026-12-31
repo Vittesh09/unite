@@ -12,11 +12,12 @@ import type { SkyEvent } from './astro/sky-events';
 import { goBack, pushBack } from './lib/back';
 import { readClock } from './lib/clock';
 import { followDevice, nameDevice } from './lib/location';
-import { setOpened } from './lib/opened';
+import { setOpened, whenStill } from './lib/opened';
 import { h, icon, type IconName } from './lib/dom';
-import { setExploreOpener, setSkyOpener } from './lib/open-sky';
+import { setExploreOpener, setHomeOpener, setSkyOpener } from './lib/open-sky';
 import { getState, subscribe } from './lib/store';
 import { feel } from './lib/touch';
+import { prepareGold } from './ui/gold';
 import { startWidgets } from './lib/widgets';
 import { openEvent, openEvents } from './screens/events';
 import { exploreScreen } from './screens/explore';
@@ -28,12 +29,13 @@ import { homeScreen } from './screens/home';
 import { newsScreen } from './screens/news';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
-import { canSwitchPro, checkPro, hasPro, PASS, setGivenListener, setPlansOpener } from './pro/access';
-import { onAlertTap, planAlerts } from './pro/alerts';
+import { canSwitchPro, checkPro, hasPro, PASS, SELLING, setGivenListener, setPlansOpener, watchPayments } from './pro/access';
+import { onAlertTap, planAlerts, refreshLaunches } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
 import { pager } from './ui/pages';
 import { toast } from './ui/toast';
+import { updateBanner } from './ui/update-banner';
 
 type Tab = 'home' | 'explore' | 'news' | 'sky';
 /** Astro Walk fills the screen, so it has a round button of its own beside these. */
@@ -62,7 +64,8 @@ setGivenListener((id) => {
   toast(id === PASS ? 'Your 7 days of Pro have started.' : 'You have Unite Pro. Thank you.');
   window.dispatchEvent(new Event('given'));
 });
-setExploreOpener((name) => { closePanels(); show('explore'); explore.enter(name); });
+watchPayments();
+setExploreOpener((name, then) => { closePanels(); show('explore'); explore.enter(name, then); });
 
 /** Plays an icon's short movement, from the start each time. */
 function play(sign: SVGSVGElement) {
@@ -74,7 +77,8 @@ const walkIcon = icon('sky');
 
 const tabBar = h('div', { class: 'tab-bar clear-glass' }, h('i', { class: 'tab-mark' }), TABS.map(([tab, label, name]) =>
   h('button', { type: 'button', 'data-tab': tab, onclick: () => { if (tab !== current) feel('tick'); show(tab); } }, icon(name), h('span', {}, label))));
-const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, tabBar,
+const newer = updateBanner();
+const dock = h('nav', { class: 'dock', 'aria-label': 'Main' }, newer.el, tabBar,
   h('button', { type: 'button', class: 'dock-walk clear-glass', 'aria-label': 'Astro Walk', onclick: () => openSky({ time: current === 'home' ? home.skyTime() : undefined }) }, walkIcon));
 // With very large text the words may not fit side by side. The icons then stand alone, and screen readers still say the names.
 const fitTabs = () => {
@@ -107,6 +111,7 @@ function show(tab: Tab, options?: SkyOptions) {
   dock.inert = tab === 'sky';
   if (tab !== 'sky') {
     dock.hidden = false;
+    newer.home(tab === 'home');
     tabBar.style.setProperty('--at', String(TABS.findIndex(([t]) => t === tab)));
   }
   tabBar.querySelectorAll('button').forEach((b) => {
@@ -123,6 +128,11 @@ function show(tab: Tab, options?: SkyOptions) {
 }
 
 function closePanels() { document.querySelectorAll(':is(.panel, .tray-layer):not(.is-leaving)').forEach(() => goBack()); }
+
+setHomeOpener(() => {
+  closePanels();
+  if (current !== 'home') show('home');
+});
 
 function openSky(options: SkyOptions) {
   closePanels();
@@ -156,11 +166,12 @@ onAlertTap(({ date, target, pass }) => {
   else openSkyEvent({ date: new Date(date), target: target as SkyEvent['target'] });
 });
 // Times follow the phone's 12 or 24-hour clock, also when that is changed while Unite waits.
-const clockCheck = () => void readClock(() => window.dispatchEvent(new Event('clock')));
-clockCheck();
+const clockCheck = () => readClock(() => window.dispatchEvent(new Event('clock')));
+// Home is drawn again if it differs, so the opening waits for the answer.
+const clockKnown = clockCheck();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  clockCheck();
+  void clockCheck();
   // Back from a payment app, perhaps with a payment that has now gone through.
   if (getState().awaiting.length) void checkPro();
 });
@@ -169,7 +180,7 @@ let checked = Date.now();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || Date.now() - checked < 30 * 60_000) return;
   checked = Date.now();
-  void followDevice().then(refreshOrbits).then(planAlerts);
+  void followDevice().then(refreshOrbits).then(refreshLaunches).then(planAlerts);
 });
 
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') goBack(); });
@@ -181,18 +192,20 @@ const again = canSwitchPro && !!sessionStorage.getItem('first');
 sessionStorage.removeItem('first');
 const firstVisit = again || !getState().welcomed;
 const tour = firstVisit ? welcome(home.moon) : null;
-void playIntro(firstVisit, tour?.ready).then(async () => {
+void playIntro(firstVisit, Promise.all([tour?.ready, clockKnown])).then(async () => {
   setOpened();
   // The sky needs a place, so that is the first thing asked for afterwards.
   if (await tour?.begin() && getState().place.source === 'default') openPlace(true);
   // Once Home has settled, get the sky ready behind it.
-  window.setTimeout(() => sky.prepare(), 1500);
-  window.setTimeout(() => explore.prepare(), 5000);
+  whenStill(1500, () => sky.prepare());
+  window.setTimeout(() => void newer.seek(), 3000);
+  whenStill(5000, () => explore.prepare());
+  whenStill(3500, () => { if (SELLING && !hasPro()) prepareGold(); });
   // Fresh orbits and reminders can wait until the person has something to look at.
-  window.setTimeout(() => { void followDevice(); void refreshOrbits(); void planAlerts(); void checkPro(); }, 6000);
+  whenStill(6000, () => { void followDevice(); void refreshOrbits(); void planAlerts(); void refreshLaunches().then(planAlerts); void checkPro(); });
 });
 
 if (Capacitor.getPlatform() === 'android') {
   void App.addListener('backButton', () => { if (!goBack()) void App.exitApp(); });
-  startWidgets();
 }
+if (Capacitor.isNativePlatform()) startWidgets();

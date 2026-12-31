@@ -17,22 +17,32 @@ let buffer: AudioBuffer | null = null;
 let source: AudioBufferSourceNode | null = null;
 let loading: Promise<void> | null = null;
 let begunAt = 0;
+let settled = false;
 let over = false;
 let muted = false;
 const buttons = new Set<HTMLElement>();
 
-/** Only Android can say whether the phone is on silent, so only there does it play by itself. */
+/** A phone that is on silent stays silent. Android is asked, and an iPhone mutes this kind of sound by itself. A web page can't know, so there it doesn't play. */
 async function load() {
-  if (Capacitor.getPlatform() !== 'android') return;
+  if (!Capacitor.isNativePlatform()) return;
+  const apple = Capacitor.getPlatform() === 'ios';
   const { quiet } = await phone.quiet().catch(() => ({ quiet: true }));
   if (quiet) return;
+  // The kind that keeps to the switch for silent, on an iPhone from iOS 17. Earlier ones do so anyway.
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (apple && session) session.type = 'ambient';
   const made = new AudioContext();
-  const data = await (await fetch('sound/opening.ogg')).arrayBuffer();
+  const data = await (await fetch(`sound/opening.${apple ? 'm4a' : 'ogg'}`)).arrayBuffer();
   buffer = await made.decodeAudioData(data);
   if (over) { void made.close(); return; }
+  // An iPhone may hold it back until it is asked to run.
+  if (apple) void made.resume().catch(() => {});
   context = made;
   volume = context.createGain();
   volume.connect(context.destination);
+  // The opening doesn't wait for ever. Music that comes after it began joins in where the picture is.
+  if (settled) start(LOOP, 1.5);
+  else if (begunAt) start((performance.now() - begunAt) / 1000, 0.5);
 }
 
 function start(from: number, rise: number) {
@@ -70,14 +80,15 @@ export const music = {
   ready: () => (loading ??= load().catch(() => { context = null; })),
   /** With the first frame of the opening. A phone takes a moment to sound what it is given, so it starts that much further in. */
   begin() {
-    if (!context || over) return;
     begunAt = performance.now();
+    if (!context || over) return;
     start(Math.min(0.2, context.outputLatency || context.baseLatency || 0), 0);
   },
   /** The opening is over. If it was skipped, the loud part gives way to the quiet one. */
   settle() {
-    if (!context || over) return;
-    if (begunAt && performance.now() - begunAt > 9000) return;
+    if (over || (begunAt && performance.now() - begunAt > 9000)) return;
+    settled = true;
+    if (!context) return;
     glide(0, 0.4);
     window.setTimeout(() => { if (!over) start(LOOP, 1.5); }, 420);
   },

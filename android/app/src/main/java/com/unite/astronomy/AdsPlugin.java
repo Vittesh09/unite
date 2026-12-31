@@ -70,14 +70,14 @@ public class AdsPlugin extends Plugin {
         return country != null && NEEDS_CONSENT.contains(country.toUpperCase(Locale.ROOT));
     }
 
-    /** Unite is for 13 and over and doesn't ask anyone's age, so everyone gets what a teenager may see, and nothing is based on who they are. */
+    /** Unite is for 13 and over and doesn't ask anyone's age, so nothing is based on who they are. Google Play wants ads to suit the app's own rating, and 3+ there is G here. */
     private void start() {
         if (started) return;
         started = true;
         MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
             .setAgeRestrictedTreatment(AgeRestrictedTreatment.TEEN)
             .setPublisherPrivacyPersonalizationState(RequestConfiguration.PublisherPrivacyPersonalizationState.DISABLED)
-            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG)
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
             .build());
         Context app = getContext().getApplicationContext();
         new Thread(() -> MobileAds.initialize(app)).start();
@@ -104,7 +104,7 @@ public class AdsPlugin extends Plugin {
             start();
             new AdLoader.Builder(getContext(), NATIVE)
                 .forNativeAd((ad) -> {
-                    // Google wants more room for a film than the row has.
+                    // The row stays still: no films in it.
                     boolean film = ad.getMediaContent() != null && ad.getMediaContent().hasVideoContent();
                     if (getActivity().isDestroyed() || (row && film)) { ad.destroy(); call.resolve(with("id", JSObject.NULL)); return; }
                     int id = ++count;

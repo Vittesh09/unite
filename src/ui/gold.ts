@@ -14,7 +14,7 @@ const SIZE = 1536;
 const TAU = Math.PI * 2;
 /** How far the sky reaches towards the edge. */
 const SKY = 0.845;
-const ARRIVE_MS = 2100;
+const ARRIVE_MS = 3200;
 const TURN_MS = 1300;
 const PLANETS: [BodyName, number][] = [['Venus', 15], ['Jupiter', 15], ['Saturn', 11], ['Mars', 11]];
 const settle = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
@@ -116,6 +116,41 @@ function relief(gl: WebGL2RenderingContext, program: Program, from: HTMLCanvasEl
   return whole;
 }
 
+/** The first time, a phone takes a second to learn how to draw the metal. Done ahead with a few pixels, nobody waits for it. */
+export function prepareGold() {
+  void loadStars().catch(() => {});
+  const gl = h('canvas', { width: 4, height: 4 }).getContext('webgl2');
+  if (!gl) return;
+  gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float');
+  const side = gl.getExtension('KHR_parallel_shader_compile');
+  const programs = [RELIEF_FRAGMENT, GOLD_FRAGMENT].map((fragment) => new Program(gl, FULL_VERTEX, fragment, ['aAt']));
+  let asked = 0;
+  const draw = () => {
+    // Asking for a program that isn't ready would hold Home still.
+    if (side && asked++ < 40 && !gl.isContextLost() && !programs.every((p) => gl.getProgramParameter(p.handle, side.COMPLETION_STATUS_KHR))) { window.setTimeout(draw, 100); return; }
+    try {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const into = gl.createTexture()!;
+      bindTexture(gl, 1, into);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 4, 4, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      const buffer = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
+      programs.forEach((program, i) => {
+        if (i) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        program.use();
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
+      gl.flush();
+    } catch { /* The page shows a picture instead when it is opened. */ }
+    window.setTimeout(() => gl.getExtension('WEBGL_lose_context')?.loseContext(), 1000);
+  };
+  draw();
+}
+
 export function goldPiece() {
   const canvas = h('canvas', {});
   const el = h('div', { class: 'gold', 'aria-hidden': 'true' }, canvas);
@@ -193,7 +228,8 @@ export function goldPiece() {
   canvas.addEventListener('pointerup', letGo);
   canvas.addEventListener('pointercancel', letGo);
 
-  void (async () => {
+  /** Striking the piece keeps the phone busy for a moment, so whatever is to move smoothly waits for this. */
+  const ready = (async () => {
     const { canvas: sky, bright } = await skySide();
     const side = Math.round(Math.min(devicePixelRatio, 2.5) * (el.clientWidth || 300));
     canvas.width = canvas.height = side;
@@ -214,7 +250,9 @@ export function goldPiece() {
     next();
   })().catch(() => { gl = null; canvas.replaceWith(h('img', { src: 'images/pro/gold.webp', alt: '' })); });
 
-  return { el, dust: specks.el,
+  return { el, dust: specks.el, ready,
+    /** Silver from the start, for someone whose 7 days are running. */
+    silver: () => { silver = true; dusty = 1; },
     /** Turns once all the way round and comes back in the other metal. */
     metal(toSilver: boolean) {
       if (toSilver === (wanted?.silver ?? silver)) return;

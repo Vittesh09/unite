@@ -3,7 +3,7 @@ import type { LatLon } from '../astro/ephemeris';
 import { timeIn } from '../lib/cities';
 import { getState, update } from '../lib/store';
 import { lagna } from './lagna';
-import { knowsTime } from './order-code';
+import { knowsTime, UNKNOWN_TIME } from './order-code';
 import type { Poster, StyleName } from './poster';
 
 export { knowsTime, UNKNOWN_TIME } from './order-code';
@@ -33,6 +33,9 @@ export const KINDS: Record<Kind, KindInfo> = {
 
 /** What a kept night is called when it has no words of its own. */
 export const madeName = (kind: Kind) => KINDS[kind].made ?? KINDS[kind].name;
+
+/** What a time field says: a time somebody gave, or, left empty, a night whose time isn't known. */
+export const asTime = (value: string): Pick<Moment, 'time' | 'timeSet' | 'noTime'> => (value ? { time: value, timeSet: true, noTime: undefined } : { time: UNKNOWN_TIME, timeSet: undefined, noTime: true });
 
 export const momentTime = (m: Moment) => timeIn(m.zone, m.date, m.time);
 /** The rising sign, when someone gave both a time and a place for it. */

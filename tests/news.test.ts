@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allNews, balanced, brief, comingLaunches, isAboutIndia, isForEveryone, olderNews, rocketOf, isAboutSpacex, isCompany, toArticle, together, type Article, type RawArticle } from '../src/space/news';
+import { allNews, balanced, brief, comingLaunches, isAboutIndia, isForEveryone, olderNews, rocketOf, isAboutSpacex, isCompany, isLaunchCompany, toArticle, together, type Article, type RawArticle } from '../src/space/news';
 
 const raw = (more: Partial<RawArticle>): RawArticle => ({ title: 'A story', url: 'https://example.com/a', news_site: 'NASA', summary: 'One sentence.', published_at: '2026-12-20T10:00:00Z', image_url: 'https://www.nasa.gov/a.jpg', ...more });
 
@@ -15,6 +15,13 @@ describe('which headlines belong', () => {
   it('companies: Bellatrix the thruster maker, not the star', () => {
     for (const yes of ['India’s Bellatrix raises $20 million following overseas expansion drive', 'Bellatrix and TelePIX plan 2028 air-breathing VLEO imaging demonstration', 'Pixxel and the hyperspectral opportunities']) expect(isCompany(yes), yes).toBe(true);
     for (const no of ['Bellatrix may have a hidden companion', 'Orion’s shoulders: Betelgeuse and Bellatrix']) expect(isCompany(no), no).toBe(false);
+  });
+});
+
+describe('the other launch companies', () => {
+  it('are known by their whole names, without money or politics', () => {
+    for (const yes of ['Rocket Lab launches its 80th Electron', 'Blue Origin lands New Glenn’s booster again', 'ULA’s Vulcan lifts off from Florida', 'Firefly Aerospace returns Alpha to flight']) expect(isLaunchCompany(yes), yes).toBe(true);
+    for (const no of ['Rocket Lab raises $1 billion', 'Regulators clear a new spectrum plan', 'Fireflies seen from the space station', 'Vulcan, the planet that never was']) expect(isLaunchCompany(no), no).toBe(false);
   });
 });
 
@@ -51,7 +58,8 @@ describe('the one list of everything', () => {
     vi.unstubAllGlobals();
   });
   it('knows whose rocket it is', () => {
-    expect(['Ariane 62', 'Vega-C', 'H3-30', 'KAIROS', 'Long March 12', 'Smart Dragon 3', 'Falcon 9 Block 5'].map(rocketOf)).toEqual(['Europe', 'Europe', 'Japan', 'Japan', 'China', 'China', undefined]);
+    expect(['Ariane 62', 'Vega-C', 'H3-30', 'KAIROS', 'Long March 12', 'Smart Dragon 3', 'Falcon 9', 'Starship V3', 'Electron', 'New Glenn', 'Vulcan VC4S', 'Atlas V 551', 'Firefly Alpha', 'Vikram-1', 'Soyuz 2.1a'].map(rocketOf))
+      .toEqual(['Europe', 'Europe', 'Japan', 'Japan', 'China', 'China', 'SpaceX', 'SpaceX', 'Rocket Lab', 'Blue Origin', 'ULA', 'ULA', 'Firefly', 'Skyroot', undefined]);
   });
 });
 

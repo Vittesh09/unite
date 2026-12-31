@@ -34,11 +34,12 @@ import java.util.Locale;
 
 /** What every widget shares: the app's colours and letters, one left margin, and the Moon. Sizes are in dp. */
 final class Look {
-    static final int MOONLIGHT = 0xFFECE6D8, HAZE = 0xFFA9AFC0, INK = 0xFF14161D, INK_SOFT = 0xCC14161D;
+    static final int MOONLIGHT = 0xFFECE6D8, HAZE = 0xFFA9AFC0, INK = 0xFF14161D;
     static final float MARGIN = 16, BOTTOM = 14;
 
     enum Style {
-        TITLE(24, 28), STRONG(16, 20), SMALL(14, 20);
+        /** Small, so the sky leads. NAME goes under the single Moon, TINY is for the nakshatra. The same sizes as Look.swift on iPhone. */
+        TITLE(16, 20), STRONG(14, 18), SMALL(12, 16), NAME(12, 16), TINY(11, 14);
         final float size, line;
         Style(float size, float line) { this.size = size; this.line = line; }
     }
@@ -80,7 +81,7 @@ final class Look {
 
     TextPaint letters(Style style, int color) {
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-        int font = style == Style.TITLE ? R.font.widget_title : style == Style.STRONG ? R.font.widget_strong : R.font.widget_text;
+        int font = style == Style.TITLE ? R.font.widget_title : style == Style.STRONG || style == Style.NAME ? R.font.widget_strong : R.font.widget_text;
         Typeface face = null;
         try { face = ResourcesCompat.getFont(context, font); } catch (RuntimeException ignored) { /* The phone's own letters will do. */ }
         if (face != null) p.setTypeface(face);
@@ -105,8 +106,8 @@ final class Look {
         for (Line line : lines) {
             TextPaint p = letters(line.style, line.color);
             String words = line.words[line.words.length - 1];
-            for (String option : line.words) if (p.measureText(option) <= width) { words = option; break; }
-            // A narrow widget gets slightly smaller letters before it loses any.
+            for (String option : line.words) if (p.measureText(option) * 0.92f <= width) { words = option; break; }
+            // A narrow widget gets slightly smaller letters before it loses any words.
             float wide = p.measureText(words);
             if (wide > width) p.setTextSize(p.getTextSize() * Math.max(0.8f, width / wide * 0.99f));
             words = TextUtils.ellipsize(words, p, width, TextUtils.TruncateAt.END).toString();

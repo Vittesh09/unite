@@ -12,6 +12,7 @@ import { RING_AT } from './moon-time';
 import { ease, FULL, OPEN, out, SHORT, sway, type View } from './opening-scene';
 import { drawLine, openingSign, openingSize } from './sign-line';
 
+const frame = () => new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); });
 const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
 
 function look(): View {
@@ -24,11 +25,24 @@ function look(): View {
   };
 }
 
+/**
+ * Where the ring is headed now. An iPhone can make room for its status bar, and a font can arrive, after the opening has begun,
+ * and nothing says that the Moon has moved. Once the ring is on its way it steers there gently.
+ */
+function follow({ dial: from }: View, moving: boolean): View {
+  const now = look();
+  if (!moving) return now;
+  const near = (a: number, b: number) => (Math.abs(b - a) < 0.25 ? b : a + (b - a) * 0.2);
+  return { ...now, dial: { x: near(from.x, now.dial.x), y: near(from.y, now.dial.y), radius: near(from.radius, now.dial.radius) } };
+}
+
 /** Draws the line from the sign to the ring. It lies under the stars, which fade and leave it there. */
 function liner(canvas: HTMLCanvasElement, AT: typeof FULL) {
   const ink = canvas.getContext('2d')!;
-  return (t: number, { width, height, ratio, dial, red }: View) => {
-    if (t < AT.open - 0.1) return;
+  let blank = true;
+  const draw = (t: number, { width, height, ratio, dial, red }: View, light = 1) => {
+    if (t < AT.open - 0.1) { if (!blank) { blank = true; ink.clearRect(0, 0, width, height); } return; }
+    blank = false;
     const [w, tall] = [Math.round(width * ratio), Math.round(height * ratio)];
     if (canvas.width !== w || canvas.height !== tall) { canvas.width = w; canvas.height = tall; canvas.classList.toggle('is-red', red); }
     ink.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -37,7 +51,14 @@ function liner(canvas: HTMLCanvasElement, AT: typeof FULL) {
     const size = openingSize(width) + (dial.radius - openingSize(width)) * open;
     const line = openingSign(open, ease(t, AT.open, 0.85), sway(t, AT), size, width, height, dial.x * open, height * 0.05 * (1 - open) + dial.y * open);
     // Home's own ring takes its place.
-    drawLine(ink, line, ease(t, AT.open - 0.1, 0.1) * (1 - ease(t, AT.fade, AT.end - AT.fade)), 1 - ease(t, AT.open + 0.1, 0.8), size);
+    drawLine(ink, line, light * ease(t, AT.open - 0.1, 0.1) * (1 - ease(t, AT.fade, AT.end - AT.fade)), 1 - ease(t, AT.open + 0.1, 0.8), size);
+  };
+  return {
+    draw,
+    /** Draws the sign, the line between and the ring too faintly to see, so the first real one doesn't hold up the picture. */
+    async warm(view: View) {
+      for (const t of [0, 0.5, OPEN]) { draw(AT.open + t, view, 0.004); await frame(); }
+    },
   };
 }
 
@@ -55,8 +76,8 @@ export async function playIntro(full: boolean, behind?: Promise<unknown>): Promi
   const skipped = new Promise<void>((resolve) => { skip = resolve; });
   const intro = h('button', { type: 'button', class: 'intro', 'aria-label': 'Skip opening', onclick: () => skip() }, shade, line, canvas, word, about);
   const sound = full ? soundButton() : null;
-  // The glass bar blurs whatever is behind it again for every frame, so it only comes in afterwards.
-  document.documentElement.classList.add('opening');
+  // Not quite solid until it starts, so the phone draws Home and its glass bar once beneath it, and has them ready for later.
+  shade.style.opacity = '0.998';
   document.body.append(intro, ...(sound ? [sound] : []));
   // The ring becomes the dial around the Moon, so the real one stays out of sight until it has landed there.
   const dial = document.querySelector<HTMLElement>('.moon-dial');
@@ -71,14 +92,20 @@ export async function playIntro(full: boolean, behind?: Promise<unknown>): Promi
   };
 
   let film: ReturnType<typeof player> = null;
+  let over = false;
   const resized = () => film?.see(look());
 
   async function perform() {
-    film = player(canvas, full, liner(line, AT));
+    const { draw, warm } = liner(line, AT);
+    film = player(canvas, full, (time, view) => { draw(time, view); if (time > AT.open - 0.4) film!.see(follow(view, time > AT.open)); });
     if (!film) return;
     // The Moon's map is large. Putting it in place while the opening plays would make it stumble.
-    await Promise.race([Promise.all([moonDrawn, document.fonts?.load('250 44px "Anek Latin Variable"', 'Unite').catch(() => {}), full ? music.ready() : null, behind]), wait(2500)]);
-    film.warm(look());
+    await Promise.race([Promise.all([moonDrawn, document.fonts?.load('250 44px "Anek Latin Variable"', 'Unite').catch(() => {}), document.fonts?.ready, full ? music.ready() : null, behind]), wait(2500)]);
+    if (over) return;
+    await warm(film.warm(look()));
+    if (over) return;
+    // The glass bar blurs whatever is behind it again for every frame, so it stays away until the opening is over.
+    document.documentElement.classList.add('opening');
     window.addEventListener('resize', resized);
     const gone = (time: number) => ease(time, AT.leave, 0.35);
     letters.forEach((letter, i) => play(letter, AT.word, AT.leave + 0.35, (time) => ({
@@ -93,12 +120,14 @@ export async function playIntro(full: boolean, behind?: Promise<unknown>): Promi
     play(dial, AT.fade, AT.end, (time) => ({ opacity: ease(time, AT.fade, AT.end - AT.fade) }));
     // On a busy first start the browser can take a moment to begin these. The picture waits, so the two never drift apart.
     await Promise.race([Promise.all(playing.map((animation) => animation.ready)).catch(() => {}), wait(1500)]);
+    if (over) return;
     // One that hangs, or never gets going, gives way to the app.
     const stuck = wait(1000).then(() => (film!.shown() < 3 ? null : wait(AT.end * 1000 - 600).then(() => null)));
     await Promise.race([film.go(() => { if (full) music.begin(); }), stuck]);
   }
 
   await Promise.race([perform().catch(() => { /* The app simply opens without it. */ }), skipped]);
+  over = true;
   if (dial) dial.style.opacity = '';
   // Skipped, or never started: the music goes straight to its quiet part.
   if (full) music.settle();

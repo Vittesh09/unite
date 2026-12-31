@@ -77,10 +77,11 @@ function meteorShowers(from: Date, until: Date, place: LatLon): SkyEvent[] {
   return events;
 }
 
-function moonMeetings(from: Date, until: Date): SkyEvent[] {
+const MEETERS = ['Venus', 'Mars', 'Jupiter', 'Saturn'] as const;
+function moonMeetings(from: Date, until: Date, planets: readonly (typeof MEETERS)[number][]): SkyEvent[] {
   const step = 3 * HOUR_MS;
   const events: SkyEvent[] = [];
-  for (const planet of ['Venus', 'Mars', 'Jupiter', 'Saturn'] as const) {
+  for (const planet of planets) {
     const gap = (t: number) => AngleBetween(GeoVector(Body.Moon, new Date(t), true), GeoVector(Body[planet], new Date(t), true));
     let before = gap(from.getTime() - step);
     let here = gap(from.getTime());
@@ -179,9 +180,23 @@ function eclipses(from: Date, place: LatLon): SkyEvent[] {
 }
 
 export function upcomingSkyEvents(from: Date, place: LatLon, days = 60): SkyEvent[] {
+  return inOrder(skyEventParts(from, place, days).map((part) => part()));
+}
+
+const inOrder = (parts: SkyEvent[][]) => parts.flat().sort((a, b) => a.date.getTime() - b.date.getTime());
+
+/** The same work in pieces, so that a page can keep moving in between. */
+function skyEventParts(from: Date, place: LatLon, days: number): (() => SkyEvent[])[] {
   const until = new Date(from.getTime() + days * DAY_MS);
   return [
-    ...moonQuarters(from, until), ...meteorShowers(from, until, place), ...moonMeetings(from, until),
-    ...planetMoments(from, until), ...seasons(from, until, place), ...eclipses(from, place),
-  ].sort((a, b) => a.date.getTime() - b.date.getTime());
+    () => moonQuarters(from, until), () => meteorShowers(from, until, place), ...MEETERS.map((planet) => () => moonMeetings(from, until, [planet])),
+    () => planetMoments(from, until), () => seasons(from, until, place), () => eclipses(from, place),
+  ];
+}
+
+/** The same events, with a pause after each piece of the work. */
+export async function skyEventsGently(from: Date, place: LatLon, pause: () => Promise<void>, days = 60): Promise<SkyEvent[]> {
+  const found: SkyEvent[][] = [];
+  for (const part of skyEventParts(from, place, days)) { found.push(part()); await pause(); }
+  return inOrder(found);
 }

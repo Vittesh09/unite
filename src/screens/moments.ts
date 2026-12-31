@@ -5,10 +5,12 @@ import type { City } from '../lib/cities';
 import { clockCycle } from '../lib/format';
 import { pushBack } from '../lib/back';
 import { DAY_MS } from '../astro/ephemeris';
+import { breath } from '../lib/opened';
+import { goHome } from '../lib/open-sky';
 import { getState, placeLabel, subscribe } from '../lib/store';
 import { hasPro, SELLING, withPro } from '../pro/access';
 import { canFrame, rupees, SIZES } from '../pro/orders';
-import { asPoster, forget, keep, KINDS, knowsTime, madeName, momentDay, momentTime, savedFor, UNKNOWN_TIME, type Kind, type Moment } from '../pro/moments';
+import { asPoster, forget, keep, KINDS, asTime, knowsTime, madeName, momentDay, momentTime, savedFor, type Kind, type Moment } from '../pro/moments';
 import { lagnaOf, nightFacts } from '../pro/night-facts';
 import { drawPoster, madeWith, STYLES, type StyleName } from '../pro/poster';
 import { fact, lineButton, second } from '../ui/list';
@@ -17,12 +19,14 @@ import { sharePrint, shareWallpaper } from '../ui/keepsake';
 import { pickCity } from '../ui/city-picker';
 import { openPanel } from '../ui/panel';
 import { openTray } from '../ui/tray';
+import { onHold } from '../lib/hold';
 import { feel } from '../lib/touch';
 import { makeRewind, REWIND_LENGTH } from '../ui/rewind';
 import { toast } from '../ui/toast';
 import { proMark } from '../ui/pro-mark';
 import { framed, openFrame, openFramed } from './framed';
 
+const [FIRST_DAY, LAST_DAY] = ['1900-01-01', '2100-12-31'];
 const HERE = 'Where I am now';
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -39,7 +43,7 @@ const inTurn = (draw: () => Promise<unknown>) => {
 function disc(moment: Moment) {
   const canvas = h('canvas', { class: 'moment-disc', 'aria-hidden': 'true', width: 168, height: 168 });
   const whole = h('canvas');
-  void inTurn(() => drawPoster(whole, 210, { ...asPoster(moment), title: '' })).then(() => canvas.getContext('2d')!.drawImage(whole, 21, 21, 168, 168, 0, 0, 168, 168)).catch(() => {});
+  void inTurn(() => drawPoster(whole, 210, { ...asPoster(moment), title: '' }, undefined, breath)).then(() => canvas.getContext('2d')!.drawImage(whole, 21, 21, 168, 168, 0, 0, 168, 168)).catch(() => {});
   return canvas;
 }
 
@@ -60,6 +64,54 @@ function askRemove(m: Moment, then: () => void) {
     h('div', { class: 'button-pair' },
       h('button', { type: 'button', class: 'button button-outline', onclick: () => close() }, 'Keep it'),
       h('button', { type: 'button', class: 'button button-danger', onclick: () => { close(); then(); } }, icon('trash'), 'Remove it')));
+}
+
+/** Everything about a kept night that can be changed. Each change is kept, and passed on, as it is made. */
+function editMoment(moment: Moment, { changed, remove }: { changed?: (m: Moment) => void; remove?: () => void } = {}) {
+  let m = moment;
+  let typing = 0;
+  const change = (patch: Partial<Moment>) => { m = keep({ ...m, ...patch }); changed?.(m); };
+  const field = (text: string, input: HTMLElement) => h('div', { class: 'field' }, h('label', { for: input.id }, text), input);
+  const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
+  const date = h('input', { id: 'moment-day', type: 'date', min: FIRST_DAY, max: LAST_DAY, value: m.date });
+  const time = h('input', { id: 'moment-clock', type: 'time', value: knowsTime(m) ? m.time : '' });
+  const where = h('button', { type: 'button', id: 'moment-where', class: 'field-pick', 'aria-haspopup': 'dialog', onclick: () => pickCity(m.kind === 'baby' ? 'Birthplace' : 'Place', (city) => {
+    change({ place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone, noPlace: undefined });
+    where.textContent = city.name;
+  }) }, m.noPlace ? 'Add place' : m.placeName);
+  const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names, onchange: () => change({ names: names.checked }) });
+  const keepWords = () => { window.clearTimeout(typing); if (words.value !== m.title) change({ title: words.value }); };
+  words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(keepWords, 300); };
+  // A night always has a date, so an empty or half-typed one is left alone, and the real one comes back.
+  date.onchange = () => { if (date.value && date.validity.valid) change({ date: date.value }); };
+  date.onblur = () => { date.value = m.date; };
+  // Cleared, it goes back to a night whose time isn't known.
+  onTime(time, () => { if (time.value !== (knowsTime(m) ? m.time : '')) change(asTime(time.value)); });
+  const close = openTray('Edit', h('div', { class: 'moment-edit' },
+    field(KINDS[m.kind].ask, words),
+    h('div', { class: 'moment-when' }, field(m.kind === 'baby' ? 'Born on' : 'Date', date), field('Time', time)),
+    field(m.kind === 'baby' ? 'Birthplace' : 'Place', where),
+    h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names),
+    h('div', { class: 'button-pair' },
+      remove ? h('button', { type: 'button', class: 'button button-danger', onclick: () => { keepWords(); askRemove(m, () => { close(); remove(); }); } }, icon('trash'), 'Remove it') : null,
+      h('button', { type: 'button', class: 'button button-primary', onclick: () => close() }, 'Done'))));
+  close.onclose = keepWords;
+}
+
+/**
+ * An iPhone fills in the time now as soon as its wheel opens on an empty field. If that is still there when the wheel
+ * closes, nobody chose it, so the field is emptied again. Other phones say so only once something is chosen.
+ */
+function onTime(input: HTMLInputElement, chosen: () => void) {
+  let opened = '';
+  if (Capacitor.getPlatform() === 'ios') input.addEventListener('focus', () => { opened = input.value ? '' : new Date().toTimeString().slice(0, 5); });
+  input.addEventListener('change', () => { if (!opened) chosen(); });
+  input.addEventListener('blur', () => {
+    if (!opened) return;
+    if (input.value === opened) input.value = '';
+    opened = '';
+    chosen();
+  });
 }
 
 function blank(kind: Kind): Moment {
@@ -84,7 +136,7 @@ export function momentsSection() {
       h('span', { class: 'poster-stage' }, canvas), h('strong', {}, KINDS[kind].name)) };
   });
   const yours = h('div', { class: 'your-nights', hidden: true });
-  // While editing, a tap takes a night away instead of opening it.
+  // While editing, a tap changes a night instead of opening it. Holding one does the same at any time.
   let editing = false;
   const edit = h('button', { type: 'button', class: 'link', onclick: () => { editing = !editing; paintYours(); } });
   const row = rail('Your moments', []);
@@ -96,8 +148,10 @@ export function momentsSection() {
     edit.textContent = editing ? 'Done' : 'Edit';
     row.replaceChildren(...moments.map((m) => {
       const name = asPoster(m).title || madeName(m.kind);
-      const item = railItem([discOf(m), editing ? h('i', { class: 'night-off' }, icon('close')) : null], name, second(momentDay(m)), () => (editing ? askRemove(m, () => removeNight(m.id)) : openMoment(m)));
-      if (editing) item.setAttribute('aria-label', `Remove ${name}, ${momentDay(m)}`);
+      const change = () => editMoment(m, { remove: () => removeNight(m.id) });
+      const item = railItem([discOf(m), editing ? h('i', { class: 'night-edit' }, icon('edit')) : null], name, second(momentDay(m)), () => (editing ? change() : openMoment(m)));
+      onHold(item, change);
+      if (editing) item.setAttribute('aria-label', `Edit ${name}, ${momentDay(m)}`);
       return item;
     }));
   }
@@ -109,7 +163,15 @@ export function momentsSection() {
     /** The real sky of each night over where the person is, so it is drawn again when they move. */
     draw() {
       if (!drawn) { drawn = true; paintYours(); }
-      posters.forEach(({ canvas }, i) => { void inTurn(() => drawPoster(canvas, 640, asPoster(example(kinds[i])))).catch(() => {}); });
+      posters.forEach(({ canvas }, i) => { void inTurn(async () => {
+        // Drawn out of sight, so nobody sees the stars arrive a few at a time.
+        const whole = h('canvas');
+        await drawPoster(whole, 640, asPoster(example(kinds[i])), undefined, breath);
+        canvas.width = whole.width;
+        canvas.height = whole.height;
+        canvas.getContext('2d')!.drawImage(whole, 0, 0);
+        whole.width = whole.height = 0;
+      }).catch(() => {}); });
     },
   };
 }
@@ -125,25 +187,27 @@ function openForm(kind: Kind, night?: Date) {
   const m = blank(kind);
   const first = night ?? new Date(Date.now() - (kind === 'baby' ? 0 : 365 * DAY_MS));
   const words = h('input', { id: 'moment-words', maxlength: 40, autocomplete: 'off', value: info.words, placeholder: info.hint });
-  const date = h('input', { id: 'moment-date', type: 'date', min: '1900-01-01', max: '2100-12-31', value: dayOf(first) });
+  const date = h('input', { id: 'moment-date', type: 'date', min: FIRST_DAY, max: LAST_DAY, value: dayOf(first) });
   const time = h('input', { id: 'moment-time', type: 'time', value: night ? `${pad(night.getHours())}:${pad(night.getMinutes())}` : '' });
+  onTime(time, () => {});
   let city: City | null = null;
   const where = h('button', { type: 'button', id: 'moment-place', class: 'field-pick', 'aria-haspopup': 'dialog', onclick: () => pickCity(kind === 'baby' ? 'Birthplace' : 'Place', (found) => { city = found; where.textContent = found.name; }) }, HERE);
   const error = h('p', { class: 'error', role: 'alert' });
   const field = (text: string, input: HTMLElement, wide = false) => h('div', { class: `field ${wide ? 'is-wide' : ''}` }, h('label', { for: input.id }, text), input);
-  openPanel(info.name, h('form', {
+  const close = openPanel(info.name, h('form', {
     class: 'place-form moment-form',
     onsubmit: (event: Event) => {
       event.preventDefault();
+      time.blur();
       if (!date.value) { error.textContent = 'Choose a date.'; return; }
       error.textContent = '';
       const wanted: Moment = {
-        ...m, title: words.value, date: date.value, time: time.value || UNKNOWN_TIME, ...(time.value ? { timeSet: true } : { noTime: true }),
+        ...m, title: words.value, date: date.value, ...asTime(time.value),
         ...(city ? { place: { lat: city.lat, lon: city.lon }, placeName: city.name, zone: city.zone } : getState().place.source === 'default' ? { noPlace: true } : {}),
       };
       const mine = savedFor(wanted);
       const night = mine ? { ...mine, title: words.value } : wanted;
-      void playRewind(night).then((seen) => { if (!seen) return; feel('firm'); openMoment(keep(night)); });
+      void playRewind(night).then((seen) => { if (!seen) return; feel('firm'); openMoment(keep(night), true); close(); });
     },
   }, field(info.ask, words, true), field(kind === 'baby' ? 'Born on' : 'Date', date), field('Time, if known', time), field(kind === 'baby' ? 'Birthplace' : 'Place', where, true), error,
   h('button', { type: 'submit', class: 'button button-primary button-wide' }, 'Bring back that sky')));
@@ -152,7 +216,7 @@ function openForm(kind: Kind, night?: Date) {
 /** Plays the rewind over everything. False if it was backed out of, so the form is still there. */
 async function playRewind(moment: Moment): Promise<boolean> {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-  const stage = h('section', { class: 'rewind', role: 'dialog', 'aria-modal': 'true', 'aria-label': `The sky turning back to ${momentDay(moment)}` });
+  const stage = h('section', { class: 'rewind', role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': `The sky turning back to ${momentDay(moment)}` });
   document.body.append(stage);
   const height = stage.clientHeight;
   const width = Math.min(stage.clientWidth, height * 0.7);
@@ -167,12 +231,14 @@ async function playRewind(moment: Moment): Promise<boolean> {
       resolve(seen);
       // The page underneath is in place before this one lifts.
       stage.classList.add('is-leaving');
-      window.setTimeout(() => { stage.remove(); free(); }, 350);
+      // It stays a little longer, unseen, for a tap that was meant for Skip: the bin is right under it.
+      window.setTimeout(() => { stage.remove(); free(); }, 800);
     };
     const release = pushBack(() => end(false));
     const skip = h('button', { type: 'button', class: 'link rewind-skip', onclick: () => end(true) }, 'Skip');
     stage.append(skip);
-    skip.focus({ preventScroll: true });
+    // Not Skip itself: after typing, the phone would draw a ring around it.
+    stage.focus({ preventScroll: true });
     makeRewind(moment, Math.round(width * sharp), Math.round(height * sharp), { finish: (picture) => { if (!hasPro()) madeWith(picture, moment.style); } }).then((film) => {
       free = film.free;
       if (over) { free(); return; }
@@ -193,7 +259,8 @@ async function playRewind(moment: Moment): Promise<boolean> {
   });
 }
 
-function openMoment(moment: Moment) {
+/** `made` just now: finishing shows it in its place on Home. */
+function openMoment(moment: Moment, made = false) {
   let m = moment;
   let ticket = 0;
   let busy = false;
@@ -202,9 +269,6 @@ function openMoment(moment: Moment) {
   const styles = h('div', { class: 'swatches', role: 'group', 'aria-label': 'Colours' });
   const deal = h('div', { class: 'moment-deal' });
   const label = h('button', { type: 'button', class: 'link', onclick: () => withPro('posters', () => {}) }, 'Remove “Made with Unite”', proMark());
-  const words = h('input', { id: 'moment-title', maxlength: 40, autocomplete: 'off', value: m.title });
-  const names = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: m.names });
-
   const night = h('div', { class: 'moment-night' });
   const said = h('p', { class: 'sr-only', role: 'status' });
   /** When and where, then the birth star, the Moon and the lagna. What is missing is a button in its own row. */
@@ -252,7 +316,7 @@ function openMoment(moment: Moment) {
     const save = () => {
       if (done || !field.value) return;
       done = true;
-      saved({ time: field.value, timeSet: true, noTime: undefined });
+      saved(asTime(field.value));
     };
     const wheel = Capacitor.getPlatform() === 'ios';
     field.addEventListener('click', open);
@@ -264,11 +328,12 @@ function openMoment(moment: Moment) {
     return h('span', { class: 'moment-ask' }, h('button', { type: 'button', class: 'button button-line', onclick: open }, label), field);
   }
 
-  const change = (patch: Partial<Moment>) => {
-    m = keep({ ...m, ...patch });
+  /** The poster, and the framed one, as the night is now. */
+  function shown() {
     void paint();
     if (canFrame()) deal.replaceChildren(wall());
-  };
+  }
+  const change = (patch: Partial<Moment>) => { m = keep({ ...m, ...patch }); shown(); };
 
   async function paint() {
     const mine = ++ticket;
@@ -298,7 +363,7 @@ function openMoment(moment: Moment) {
     } }, name);
     return button;
   };
-  const files = h('div', { class: 'moment-files' }, maker('Share poster', 'Making it…', 'button-primary', () => sharePrint(m)), maker('Wallpaper', 'Making it…', 'button-outline', () => shareWallpaper(m)));
+  const files = h('div', { class: 'moment-files' }, maker('Share poster', 'Making it…', 'button-outline', () => sharePrint(m)), maker('Wallpaper', 'Making it…', 'button-outline', () => shareWallpaper(m)));
 
   function renderDeal() {
     label.hidden = !SELLING || hasPro();
@@ -315,33 +380,29 @@ function openMoment(moment: Moment) {
       frames.length ? h('ul', { class: 'event-list' }, frames.map((f) => lineButton(null, `${SIZES.find((s) => s.id === f.size)!.name} framed print`, 'Page, receipt and poster code', () => openFrame(f)))) : null);
   }
 
-  let gone = false;
-  const remove = iconButton('trash', 'Remove this moment', () => askRemove({ ...m, title: words.value }, () => {
-    // Words still being typed are kept first, so they are there if it is brought back.
-    window.clearTimeout(typing);
-    if (words.value !== m.title) keep({ ...m, title: words.value });
-    gone = true;
-    close();
-    removeNight(m.id);
-  }), 'find-sky');
-  let typing = 0;
-  words.oninput = () => { window.clearTimeout(typing); typing = window.setTimeout(() => change({ title: words.value }), 300); };
-  names.onchange = () => change({ names: names.checked });
+  const remove = iconButton('trash', 'Remove this moment', () => askRemove(m, () => { close(); removeNight(m.id); }), 'find-sky');
+  const edit = () => editMoment(m, { changed: (next) => { m = next; shown(); paintNight(); } });
+  onHold(canvas, edit);
+  // It was kept as soon as it was made, so this only has to show where it is.
+  function done() {
+    goHome();
+    if (!made) return;
+    document.querySelector('.your-nights')?.scrollIntoView({ block: 'center' });
+    toast('Saved in Your moments');
+  }
   const close = openPanel(madeName(m.kind), remove,
     h('div', { class: 'moment-page' },
-      h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), styles, note, files, label,
-        h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m) }, icon('replay'), 'Replay')),
+      h('div', { class: 'moment-look' }, h('div', { class: 'poster-stage' }, canvas), note,
+        h('div', { class: 'moment-tools' },
+          h('button', { type: 'button', class: 'replay', onclick: () => void playRewind(m) }, icon('replay'), 'Replay'),
+          h('button', { type: 'button', class: 'replay', 'aria-haspopup': 'dialog', onclick: edit }, icon('edit'), 'Edit')),
+        files, styles, label),
       night, said,
-      deal,
-      h('section', {}, h('h2', {}, 'Change it'),
-        h('div', { class: 'field' }, h('label', { for: 'moment-title' }, KINDS[m.kind].ask), words),
-        h('label', { class: 'switch-row' }, h('span', {}, 'Constellation names'), names))));
+      deal),
+    h('div', { class: 'panel-end' }, h('button', { type: 'button', class: 'button button-primary button-wide', onclick: done }, 'Done')));
   // Pro takes the label off, also when its payment finished late.
   const stopWatching = subscribe((_, changed) => { if (changed.has('pro') || changed.has('passUntil') || changed.has('reviewUntil') || changed.has('adUntil')) { renderDeal(); void paint(); } });
-  close.onclose = () => {
-    stopWatching();
-    if (typing && !gone && words.value !== m.title) keep({ ...m, title: words.value });
-  };
+  close.onclose = stopWatching;
   paintNight();
   paintStyles();
   renderDeal();

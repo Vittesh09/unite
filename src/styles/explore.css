@@ -1,6 +1,7 @@
 /* Explore: the object is the page. Words come second, controls third. */
 .explore { padding-right: 0; padding-left: 0; background: #000; }
 .text-tabs { position: relative; z-index: 2; display: flex; gap: 28px; max-width: 560px; margin: 6px auto 20px; padding: 0 var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+@media (max-width: 26em) { .text-tabs { gap: 20px; } }
 @media (max-width: 24em) { .text-tabs { gap: 16px; } }
 .text-tabs::-webkit-scrollbar { display: none; }
 .text-tabs button { position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-height: 48px; color: var(--haze); font-size: var(--small); font-weight: 500; white-space: nowrap; }

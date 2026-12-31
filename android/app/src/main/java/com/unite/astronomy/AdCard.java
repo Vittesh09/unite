@@ -32,6 +32,10 @@ import com.google.android.gms.ads.nativead.NativeAdView;
 class AdCard extends FrameLayout {
     private static final int MOONLIGHT = Color.rgb(236, 230, 216);
     private static final int HAZE = Color.rgb(169, 175, 192);
+    /** Google counts a picture's place as too small below this, either way. */
+    static final int LEAST = 120;
+    /** Google measures each part in whole dp, so one that ends on the ad's very edge can round to past it. The ad's own frame is this much larger than what it holds. */
+    static final int EDGE = 4;
 
     private final NativeAd ad;
     private final boolean row;
@@ -80,9 +84,12 @@ class AdCard extends FrameLayout {
         view = new NativeAdView(getContext());
 
         MediaView media = new MediaView(getContext());
-        media.setImageScaleType(ImageView.ScaleType.FIT_CENTER);
+        float shape = ad.getMediaContent() == null ? 0 : ad.getMediaContent().getAspectRatio();
+        if (shape <= 0) shape = 1.91f;
+        // In the row a wide picture is lower than its place, and stays level with the title.
+        media.setImageScaleType(row ? ImageView.ScaleType.FIT_START : ImageView.ScaleType.FIT_CENTER);
         media.setMediaContent(ad.getMediaContent());
-        if (row) round(media);
+        if (row) round(media, shape);
 
         TextView mark = words("Ad", 12, Color.BLACK, R.font.widget_strong, 1);
         GradientDrawable plate = new GradientDrawable();
@@ -92,7 +99,8 @@ class AdCard extends FrameLayout {
         mark.setPadding(dp(6), dp(1), dp(6), dp(1));
 
         TextView title = words(ad.getHeadline(), row ? 16 : 24, MOONLIGHT, row ? R.font.widget_strong : R.font.widget_title, row ? 2 : 3);
-        TextView from = words(TextUtils.isEmpty(ad.getAdvertiser()) ? ad.getStore() : ad.getAdvertiser(), 12, HAZE, R.font.widget_text, 1);
+        boolean shop = TextUtils.isEmpty(ad.getAdvertiser());
+        TextView from = words(shop ? ad.getStore() : ad.getAdvertiser(), 12, HAZE, R.font.widget_text, 1);
         TextView about = words(ad.getBody(), 14, MOONLIGHT, R.font.widget_text, 3);
         TextView go = words(ad.getCallToAction(), 14, MOONLIGHT, R.font.widget_text, 1);
         go.setPaintFlags(go.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
@@ -104,12 +112,24 @@ class AdCard extends FrameLayout {
         LinearLayout source = new LinearLayout(getContext());
         source.setGravity(Gravity.CENTER_VERTICAL);
         source.addView(mark, below(0));
+        // Google wants an app's icon shown whenever the ad brings one.
+        ImageView badge = null;
+        if (ad.getIcon() != null && ad.getIcon().getDrawable() != null) {
+            badge = new ImageView(getContext());
+            badge.setImageDrawable(ad.getIcon().getDrawable());
+            LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(dp(20), dp(20));
+            square.leftMargin = dp(8);
+            source.addView(badge, square);
+        }
         LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         beside.leftMargin = dp(8);
         // Left out, it would let go of the space that keeps the two marks apart.
         if (from.getVisibility() == GONE) from.setVisibility(INVISIBLE);
         source.addView(from, beside);
-        source.addView(why, below(0));
+        // A set size: left to itself, it comes out empty and the mark isn't seen.
+        LinearLayout.LayoutParams corner = new LinearLayout.LayoutParams(dp(24), dp(24));
+        corner.leftMargin = dp(8);
+        source.addView(why, corner);
 
         LinearLayout column = new LinearLayout(getContext());
         column.setOrientation(LinearLayout.VERTICAL);
@@ -121,31 +141,43 @@ class AdCard extends FrameLayout {
         column.addView(go, below(row ? 0 : dp(12)));
         if (!row) column.setPadding(dp(20), dp(16), dp(20), 0);
 
-        float shape = ad.getMediaContent() == null ? 0 : ad.getMediaContent().getAspectRatio();
-        if (shape <= 0) shape = 1.91f;
         ViewGroup all;
         if (row) {
             LinearLayout line = new LinearLayout(getContext());
-            float wide = Math.min(140, 140 * shape);
-            line.addView(media, new LinearLayout.LayoutParams(dp(wide), dp(wide / shape)));
+            line.addView(media, new LinearLayout.LayoutParams(dp(140), dp(rowPlace(shape))));
             LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             rest.leftMargin = dp(16);
             line.addView(column, rest);
             all = line;
-        } else all = new Stack(getContext(), media, column, shape);
-        view.addView(all, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else all = new Stack(getContext(), media, column, about, shape, dp(LEAST));
+        LayoutParams inner = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        // A story already reaches both sides of the screen, and its words keep well inside.
+        if (row) inner.setMargins(dp(EDGE), dp(EDGE), dp(EDGE), dp(EDGE)); else inner.bottomMargin = dp(EDGE);
+        view.addView(all, inner);
         view.setAdChoicesView(why);
         view.setMediaView(media);
         view.setHeadlineView(title);
-        view.setAdvertiserView(from);
+        if (shop) view.setStoreView(from); else view.setAdvertiserView(from);
+        if (badge != null) view.setIconView(badge);
         if (!row) view.setBodyView(about);
         view.setCallToActionView(go);
         view.setNativeAd(ad);
         addView(view, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
+    /** How tall the picture's place is in the row, 140 wide. */
+    static float rowPlace(float shape) { return Math.max(LEAST, Math.min(140, 140 / shape)); }
+
     /** `seen` is the part that isn't under the clock or the bar below. */
     void put(float x, float y, int width, int height, Rect seen) {
+        if (row) {
+            int edge = dp(EDGE);
+            x -= edge;
+            y -= edge;
+            width += 2 * edge;
+            height += 2 * edge;
+            seen = new Rect(seen.left, seen.top == 0 ? 0 : seen.top + edge, seen.right + 2 * edge, seen.bottom + (seen.bottom == height - 2 * edge ? 2 : 1) * edge);
+        }
         ViewGroup.LayoutParams size = getLayoutParams();
         if (size.width != width || size.height != height) {
             size.width = width;
@@ -205,26 +237,32 @@ class AdCard extends FrameLayout {
         event.recycle();
     }
 
-    /** The same corners as every tile in Unite. */
-    private void round(View view) {
+    /** The same corners as every tile in Unite, on the picture itself: it sits at the top left of its place. */
+    private void round(View view, float shape) {
         float corner = dp(24);
         view.setOutlineProvider(new ViewOutlineProvider() {
             @Override
-            public void getOutline(View on, Outline outline) { outline.setRoundRect(0, 0, on.getWidth(), on.getHeight(), corner); }
+            public void getOutline(View on, Outline outline) { 
+                float wide = Math.min(on.getWidth(), on.getHeight() * shape);
+                outline.setRoundRect(0, 0, Math.round(wide), Math.round(wide / shape), corner);
+            }
         });
         view.setClipToOutline(true);
     }
 
-    /** The picture in its own shape, never cut, edge to edge, with the words under it at the foot. The words are measured first, so a tall picture is what gives way. */
-    private static class Stack extends ViewGroup {
-        private final View picture, words;
+    /** The picture in its own shape, never cut, edge to edge, with the words under it at the foot. The words are measured first, so a tall picture is what gives way. If that leaves it too small for Google, the advertiser's few lines go instead. */
+    static class Stack extends ViewGroup {
+        private final View picture, words, extra;
         private final float shape;
+        private final int least;
 
-        Stack(Context context, View picture, View words, float shape) {
+        Stack(Context context, View picture, View words, View extra, float shape, int least) {
             super(context);
             this.picture = picture;
             this.words = words;
+            this.extra = extra;
             this.shape = shape;
+            this.least = least;
             addView(picture);
             addView(words);
         }
@@ -233,9 +271,14 @@ class AdCard extends FrameLayout {
         protected void onMeasure(int widthSpec, int heightSpec) {
             int width = MeasureSpec.getSize(widthSpec), height = MeasureSpec.getSize(heightSpec);
             int room = Math.max(0, width - getPaddingLeft() - getPaddingRight());
-            words.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
-            int tall = Math.min(Math.round(room / shape), Math.max(0, height - words.getMeasuredHeight()));
-            int wide = Math.min(room, Math.round(tall * shape));
+            int across = MeasureSpec.makeMeasureSpec(room, MeasureSpec.EXACTLY), down = MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST);
+            words.measure(across, down);
+            if (height - words.getMeasuredHeight() < least && extra.getVisibility() != GONE) {
+                extra.setVisibility(GONE);
+                words.measure(across, down);
+            }
+            int tall = Math.min(Math.max(least, Math.round(room / shape)), Math.max(0, height - words.getMeasuredHeight()));
+            int wide = Math.min(room, Math.max(least, Math.round(tall * shape)));
             picture.measure(MeasureSpec.makeMeasureSpec(wide, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(tall, MeasureSpec.EXACTLY));
             setMeasuredDimension(width, height);
         }

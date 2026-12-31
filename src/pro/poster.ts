@@ -46,8 +46,8 @@ export const loadStars = () => (stars ??= fetch('sky/stars.bin').then((r) => r.a
 
 export const loadFonts = () => Promise.all([`250 expanded 40px ${FONT}`, `400 40px ${FONT}`].map((f) => document.fonts.load(f, 'Aअ'))).catch(() => {});
 
-/** `ratio` is height over width: 4:3 for a print, taller for a phone's wallpaper. */
-export async function drawPoster(canvas: HTMLCanvasElement, width: number, poster: Poster, ratio = PRINT.height / PRINT.width) {
+/** `ratio` is height over width: 4:3 for a print, taller for a phone's wallpaper. With `pause` it is drawn in pieces, so the page can keep moving. */
+export async function drawPoster(canvas: HTMLCanvasElement, width: number, poster: Poster, ratio = PRINT.height / PRINT.width, pause?: () => Promise<void>) {
   const data = await loadStars();
   await loadFonts();
   const style = STYLES[poster.style];
@@ -77,6 +77,7 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
 
   // All 41,000 stars: the faint ones gather into the Milky Way by themselves.
   for (let o = 0; o < data.byteLength; o += STAR_BYTES) {
+    if (pause && o && o % (STAR_BYTES * 5000) === 0) await pause();
     const p = at([data.getInt16(o, true) / 32767, data.getInt16(o + 2, true) / 32767, data.getInt16(o + 4, true) / 32767]);
     if (!p) continue;
     const mag = data.getUint8(o + 6) / 25 - 2;
@@ -85,6 +86,7 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
     circle(p.x, p.y, Math.max(0.045, 0.62 * 10 ** (-0.135 * (mag + 1))));
     ctx.fill();
   }
+  await pause?.();
   ctx.globalAlpha = 1;
   ctx.strokeStyle = style.line;
   ctx.lineWidth = 0.13;
@@ -155,6 +157,7 @@ export async function drawPoster(canvas: HTMLCanvasElement, width: number, poste
     label('Moon', moonAt.x + 1.6, moonAt.y);
   }
   ctx.restore();
+  await pause?.();
 
   // An instrument's rim: a tick every two degrees, longer every ten.
   ctx.strokeStyle = style.ink;
