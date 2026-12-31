@@ -52,3 +52,5 @@ form.addEventListener('submit', async (event) => {
     wrong('That didn’t send. <a href="mailto:hello@vittesh.com?subject=Testing%20Unite">Email us instead</a>');
   }
 });
+
+export {};

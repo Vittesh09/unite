@@ -37,6 +37,19 @@ describe('the website', () => {
   });
 });
 
+describe('the website once both stores have Unite', () => {
+  it('shows the stores’ own badges, leads to them, and stops asking for testers', () => {
+    const out = mkdtempSync(join(tmpdir(), 'unite-site-launched-'));
+    try {
+      execFileSync('npx', ['vite', 'build', '--config', 'site/vite.config.mts', '--outDir', out, '--logLevel', 'error'], { env: { ...process.env, VITE_ORDERS: '', VITE_LAUNCHED: 'yes' } });
+      const home = readFileSync(join(out, 'index.html'), 'utf8');
+      expect(home.match(/<a class="badge" href="https:/g)).toHaveLength(4);
+      expect(home).not.toMatch(/coming soon|class="testers"/i);
+      expect(readdirSync(join(out, 'stores')).sort()).toEqual(['app-store-badge.svg', 'google-play-badge.png']);
+    } finally { rmSync(out, { recursive: true, force: true }); }
+  }, 30_000);
+});
+
 describe.skipIf(EVERYTHING)('the small website, as built', () => {
   const out = mkdtempSync(join(tmpdir(), 'unite-site-'));
   let built: string[] = [];
@@ -65,6 +78,12 @@ describe.skipIf(EVERYTHING)('the small website, as built', () => {
     expect(text('index.html').match(/Coming soon/g)).toHaveLength(4);
     const icons = join(out, 'stores');
     expect(existsSync(icons) ? readdirSync(icons).sort() : []).toEqual(REAL_ICONS ? ['app-store.png', 'google-play.png'] : []);
+  });
+
+  it('never starts out covered by the opening, so the page shows even if scripts fail', () => {
+    expect(text('index.html')).toMatch(/<html lang="en">/);
+    expect(text('index.html')).toMatch(/prefers-reduced-motion: reduce[\s\S]*is-opening[\s\S]*2500/);
+    for (const page of built.filter((p) => p !== 'index.html')) expect(text(page)).not.toContain('is-opening');
   });
 
   it('has nothing to fill in but the address of a tester, and draws nothing before its styles', () => {

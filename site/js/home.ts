@@ -1,6 +1,5 @@
-/** Home: the menu's colour, Saturn's slow turning, and parts that fade in once. Without it the page is still whole. */
+/** Home: the opening, the menu's colour, Saturn's slow turning, and parts that fade in once. Without it the page is still whole. */
 import './page';
-import './testers';
 import { saturn } from './saturn';
 import { calm, past } from './track';
 
@@ -19,6 +18,11 @@ past(nights, () => {
 });
 
 saturn(find('.planet-view'));
+
+if (document.documentElement.classList.contains('is-opening')) void import('./hello').then(({ hello }) => hello(find('.rise-moon'))).catch(() => document.documentElement.classList.remove('is-opening'));
+
+// The strip that asks for testers goes once Unite is in Google Play.
+if (document.querySelector('.testers')) void import('./testers');
 
 // Anything marked fades in the first time it is seen. What is on screen already is left alone.
 const arrive = new IntersectionObserver((seen) => seen.forEach((s) => {

@@ -3,13 +3,15 @@
   <head>
     <!-- head -->
     <title>Unite, the everyday astronomy app</title>
-    <meta name="description" content="An app for iPhone and Android, coming soon. Name the stars, watch the Moon, and keep the sky of one night." />
+    <meta name="description" content="An app for iPhone and Android<!-- if testing -->, coming soon<!-- end -->. Name the stars, watch the Moon, and keep the sky of one night." />
     <meta property="og:title" content="Unite, the everyday astronomy app" />
-    <meta property="og:description" content="An app for iPhone and Android, coming soon. Name the stars, watch the Moon, and keep the sky of one night." />
+    <meta property="og:description" content="An app for iPhone and Android<!-- if testing -->, coming soon<!-- end -->. Name the stars, watch the Moon, and keep the sky of one night." />
+    <!-- The opening plays once a visit, at the top of the page, and never for people who asked for less motion. If it hasn't begun in 2.5 seconds, the page shows without it. -->
+    <script>try { if (!sessionStorage.getItem('opened') && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) { sessionStorage.setItem('opened', '1'); document.documentElement.classList.add('is-opening'); setTimeout(function () { if (!document.querySelector('.hello')) document.documentElement.classList.remove('is-opening'); }, 2500); } } catch { /* It opens without it. */ }</script>
     <script type="module" src="/js/home.ts"></script>
   </head>
   <body class="home">
-    <!-- Shown only while testers are wanted, and until it is closed or answered. -->
+    <!-- if testing --><!-- Shown only while testers are wanted, and until it is closed or answered. -->
     <aside class="testers" aria-labelledby="testers-title" hidden>
       <form action="/testers" method="post" novalidate>
         <h2 id="testers-title">Help test Unite on Android</h2>
@@ -25,7 +27,7 @@
       </form>
       <button class="testers-close" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
     </aside>
-    <script>try { if (!localStorage.getItem('testers')) document.querySelector('.testers').hidden = false; } catch { document.querySelector('.testers').hidden = false; }</script>
+    <script>try { if (!localStorage.getItem('testers')) document.querySelector('.testers').hidden = false; } catch { document.querySelector('.testers').hidden = false; }</script><!-- end -->
     <!-- header -->
     <main id="main">
       <section class="rise" aria-labelledby="title">
@@ -56,12 +58,25 @@
         <p>Turn them around, then find them in your sky.</p>
       </section>
 
+      <section class="walk" aria-labelledby="walk-title">
+        <img src="/pro/walk.webp" alt="Orion in Astro Walk, with Rigel picked out" width="824" height="515" loading="lazy" />
+        <h2 id="walk-title">Point your phone at the sky</h2>
+        <p>Astro Walk names what you see.</p>
+      </section>
+
       <section class="news" aria-labelledby="news-title">
         <div class="words" data-arrive>
           <h2 id="news-title">Stay up to date with space</h2>
           <p>The latest launches, missions and discoveries from ISRO, NASA and SpaceX, one story at a time.</p>
         </div>
         <div class="news-row"><ul><li><img src="/news/launch.webp" alt="" width="480" height="600" loading="lazy" /><span>Launches</span></li><li><img src="/news/moon.webp" alt="" width="480" height="600" loading="lazy" /><span>The Moon</span></li><li><img src="/news/mars.webp" alt="" width="480" height="600" loading="lazy" /><span>Mars</span></li><li><img src="/news/orbit.webp" alt="" width="480" height="600" loading="lazy" /><span>Satellites</span></li><li><img src="/news/galaxy.webp" alt="" width="480" height="600" loading="lazy" /><span>Telescopes</span></li><li><img src="/news/sun.webp" alt="" width="480" height="600" loading="lazy" /><span>The Sun</span></li><li aria-hidden="true"><img src="/news/launch.webp" alt="" width="480" height="600" loading="lazy" /><span>Launches</span></li><li aria-hidden="true"><img src="/news/moon.webp" alt="" width="480" height="600" loading="lazy" /><span>The Moon</span></li><li aria-hidden="true"><img src="/news/mars.webp" alt="" width="480" height="600" loading="lazy" /><span>Mars</span></li><li aria-hidden="true"><img src="/news/orbit.webp" alt="" width="480" height="600" loading="lazy" /><span>Satellites</span></li><li aria-hidden="true"><img src="/news/galaxy.webp" alt="" width="480" height="600" loading="lazy" /><span>Telescopes</span></li><li aria-hidden="true"><img src="/news/sun.webp" alt="" width="480" height="600" loading="lazy" /><span>The Sun</span></li></ul></div>
+      </section>
+
+      <section class="pro" aria-labelledby="pro-title">
+        <img class="pro-coin" src="/pro/gold.webp" alt="" width="614" height="614" loading="lazy" />
+        <h2 id="pro-title">Unite Pro</h2>
+        <p>Pay once and keep it, or open it for 7 days.</p>
+        <ul class="pro-row" tabindex="0" aria-label="What Pro opens"><li><img src="/pro/stars.webp" alt="" width="824" height="515" loading="lazy" /><span>All constellations</span></li><li><img src="/pro/deep.webp" alt="" width="824" height="515" loading="lazy" /><span>200 deep-sky objects</span></li><li><img src="/pro/inside.webp" alt="" width="824" height="515" loading="lazy" /><span>Inside the planets</span></li><li><img src="/pro/skies.webp" alt="" width="824" height="515" loading="lazy" /><span>Darker skies</span></li><li><img src="/pro/passes.webp" alt="" width="824" height="515" loading="lazy" /><span>Station passes</span></li><li><img src="/pro/telescope.webp" alt="" width="824" height="515" loading="lazy" /><span>Telescope planner</span></li></ul>
       </section>
     </main>
     <!-- footer -->

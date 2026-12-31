@@ -13,7 +13,7 @@ export const LATER = ['moments', 'prints', 'pricing', 'refunds', 'shipping'];
 
 export const details = {
   site: SITE,
-  updated: '26 December 2026',
+  updated: '31 December 2026',
   termsUpdated: '24 December 2026',
 
   /** Who runs Unite, as it should appear on policies. */
@@ -38,7 +38,7 @@ export const details = {
   forever: '₹299', pass: '₹49', large: '₹1,500', small: '₹1,150',
 };
 
-/** Before the app is out: `false` shows plain phones of our own drawing, `true` the stores' real icons, which both companies keep for apps people can already get. */
+/** Before the app is out: `false` shows only the stores' names, `true` adds their real icons, which both companies keep for apps people can already get. */
 export const REAL_ICONS = false;
 
 export const GAPS: Partial<Record<keyof typeof details, string>> = {

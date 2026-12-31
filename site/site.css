@@ -1,6 +1,6 @@
-/* The website. Colours, type and buttons come from the app's base.css. */
+/* The website. Colours, type and buttons come from base.css, the site's own copy, so changes in the app don't restyle the site. */
 @import '@fontsource-variable/anek-latin/standard.css';
-@import '../src/styles/base.css';
+@import './base.css';
 
 html.paper { background: #fff8e7; }
 html { height: auto; scroll-behavior: smooth; scroll-padding-top: 90px; }
@@ -115,13 +115,39 @@ h2 { font-size: clamp(1.875rem, 4.2vw, 3.25rem); font-weight: 250; font-stretch:
 .news-row img { display: block; width: 100%; height: auto; }
 .news-row span { position: absolute; inset: auto 0 0; padding: 60px 20px 18px; background: linear-gradient(transparent, rgb(0 0 0 / 0.8)); font-size: 1.375rem; font-weight: 300; font-stretch: 118%; }
 
-.stores { display: flex; flex-wrap: wrap; gap: 12px; }
-.store { display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 22px 0 18px; border: 1px solid rgb(255 248 231 / 0.22); border-radius: 18px; background: #000; color: var(--moonlight); line-height: 1.2; text-align: left; text-decoration: none; }
-.store .icon { width: 26px; height: 32px; margin-left: -4px; stroke-width: 1.5; }
-.store img { width: auto; height: 32px; }
-.badge img { display: block; width: auto; height: 56px; }
-.store b { display: block; font-size: 1.125rem; font-weight: 600; }
-.store small { font-size: 0.9375rem; }
+.stores { display: flex; flex-wrap: wrap; gap: 10px; }
+.store { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgb(255 248 231 / 0.22); border-radius: 12px; background: #000; color: var(--moonlight); line-height: 1.2; text-align: left; text-decoration: none; }
+.store img { width: auto; height: 23px; }
+/* 40px is the smallest Apple allows on a screen, with a quarter of that kept clear around it. */
+.stores:has(.badge) { --badge: 40px; }
+.badge { display: block; border-radius: 7px; }
+.badge img { display: block; width: auto; height: var(--badge); }
+/* Google saves its badge with empty space around it. This makes both badges equally tall. */
+.badge img[src*='google-play'] { height: calc(var(--badge) * 250 / 168); margin: calc(var(--badge) * -41 / 168); }
+.store b { display: block; font-size: 0.875rem; font-weight: 600; }
+.store small { display: block; font-size: 0.75rem; }
+
+/* The two short parts after Saturn: one picture, one line each. Pro's pictures go sideways. */
+.walk, .pro { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; margin-top: clamp(90px, 14vh, 160px); text-align: center; }
+.walk { padding: 0 24px; overflow: hidden; }
+.walk > img { width: min(824px, 116vw); height: auto; -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent); }
+:is(.walk, .pro) > p { max-width: 44ch; color: var(--haze); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); }
+.pro > :is(h2, p) { margin: 0 24px; }
+.pro-coin { width: clamp(150px, 17vw, 210px); height: auto; margin-bottom: 10px; }
+.pro-row { display: flex; gap: 16px; width: 100%; margin-top: 30px; padding: 4px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 var(--edge); scrollbar-width: none; text-align: left; }
+.pro-row::-webkit-scrollbar { display: none; }
+.pro-row li { flex: none; width: clamp(230px, 27vw, 330px); scroll-snap-align: start; }
+.pro-row img { display: block; width: 100%; height: auto; border-radius: 20px; background: #0a0d18; }
+.pro-row span { display: block; margin-top: 12px; font-size: 1.0625rem; }
+
+/* The opening. Until its picture is ready the page waits under plain black, and the Moon waits below. */
+.is-opening body::after { content: ''; position: fixed; z-index: 99; inset: 0; background: #000; }
+.is-opening .rise-moon { animation-play-state: paused; }
+.hello { --shade: 1; position: fixed; z-index: 100; inset: 0; overflow: hidden; transition: opacity 0.35s; }
+.hello::before { content: ''; position: absolute; inset: 0; opacity: var(--shade); background: #000; }
+.hello canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hello p { position: absolute; top: 57%; inset-inline: 0; display: flex; justify-content: center; font-size: 2.75rem; font-weight: 250; font-stretch: 125%; line-height: 1.1; letter-spacing: -0.01em; }
+.hello.is-done { opacity: 0; pointer-events: none; }
 
 /* Support, privacy and terms: plain documents, dark ink on Cosmic Latte, down the middle of the page. */
 .text { --sky: #fff8e7; --moonlight: #1b1d27; --haze: #565866; --line: #ddd3bd; --red-light: #a5201a; --on-red: #fff; color-scheme: light; background: #fff8e7; color: #1b1d27; }
@@ -184,9 +210,6 @@ details p { padding: 0 0 22px; color: var(--haze); }
   .top { gap: 10px; }
   .top nav { gap: 18px; font-size: 0.9375rem; }
   .brand span { display: none; }
-  .store { padding: 0 18px; gap: 10px; }
-  .store .icon { width: 26px; height: 32px; margin-left: -4px; stroke-width: 1.5; }
-  .store b { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

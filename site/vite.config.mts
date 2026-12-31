@@ -8,6 +8,8 @@ const here = import.meta.dirname;
 /** Set VITE_ORDERS=open once framed prints can be bought. Until then pages say they aren't on sale, and the order page is left out. */
 const open = process.env.VITE_ORDERS === 'open';
 const full = EVERYTHING || open;
+/** VITE_LAUNCHED=yes shows how the site looks once both stores have Unite. It is only for looking: the links lead to the stores' front pages. */
+if (process.env.VITE_LAUNCHED === 'yes') { details.appStore ||= 'https://apps.apple.com/'; details.playStore ||= 'https://play.google.com/store'; }
 const pages = readdirSync(here).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).filter((p) => (open || p !== 'order') && (full || !LATER.includes(p)));
 const listed = pages.filter((p) => p !== '404' && p !== 'order').map((p) => `  <url><loc>${details.site}/${p === 'index' ? '' : p}</loc></url>\n`).join('');
 const part = (name: string) => readFileSync(resolve(here, 'parts', `${name}.html`), 'utf8');
@@ -28,14 +30,14 @@ const fill = (): Plugin => ({
         .replace('<!-- doc-header -->', () => part('doc-header')).replace('<!-- doc-footer -->', () => part('doc-footer'))
         // Pages that are read like paper tell the phone so, for the colour round the page.
         .replace(/(<html[^>]*class="paper"[\s\S]*?theme-color" content=")#000000("[\s\S]*?color-scheme" content=")dark/, '$1#fff8e7$2light')
-        .replace(/<!-- if (open|closed|full|small) -->([\s\S]*?)<!-- end -->/g, (_, when: string, text: string) => ({ open, closed: !open, full, small: !full }[when] ? text : ''))
+        .replace(/<!-- if (open|closed|full|small|testing) -->([\s\S]*?)<!-- end -->/g, (_, when: string, text: string) => ({ open, closed: !open, full, small: !full, testing: !details.playStore }[when] ? text : ''))
         .replace(/\{\{path\}\}/g, slug)
         .replace(/\{\{stores\}\}/g, () => {
           // Until the app is out these say it is coming, and can't be pressed.
-          const store = (name: string, badge: string, icon: string, link: string, camera: string) => (link
+          const store = (name: string, badge: string, icon: string, link: string) => (link
             ? `<a class="badge" href="${link}"><img src="/stores/${badge}" alt="${name === 'App Store' ? 'Download on the App Store' : 'Get it on Google Play'}" /></a>`
-            : `<span class="store">${REAL_ICONS ? `<img src="/stores/${icon}" alt="" />` : `<svg class="icon" viewBox="0 0 20 26" aria-hidden="true">${camera}</svg>`}<span><b>${name}</b> <small>Coming soon</small></span></span>`);
-          return store('App Store', 'app-store-badge.svg', 'app-store.png', details.appStore, '<rect x="3" y="1.500" width="14" height="23" rx="4.200"/><path d="M8.200 5h3.600" stroke-width="2.600"/>') + store('Google Play', 'google-play-badge.png', 'google-play.png', details.playStore, '<rect x="3" y="1.500" width="14" height="23" rx="2"/><circle cx="10" cy="5" r="1" fill="currentColor"/><path d="M6.500 21h7M18.600 8v4"/>');
+            : `<span class="store">${REAL_ICONS ? `<img src="/stores/${icon}" alt="" />` : ''}<span><b>${name}</b> <small>Coming soon</small></span></span>`);
+          return store('App Store', 'app-store-badge.svg', 'app-store.png', details.appStore) + store('Google Play', 'google-play-badge.png', 'google-play.png', details.playStore);
         })
         .replace(/\{\{(\w+)\}\}/g, (_, key: keyof typeof details) => {
           if (!(key in details)) throw new Error(`${path} asks for {{${key}}}, which is not in details.ts`);
