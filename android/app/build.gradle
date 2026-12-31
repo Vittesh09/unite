@@ -6,6 +6,9 @@ def uploadKeyFile = new File(System.getProperty('user.home'), '.unite/upload-key
 def uploadKey = new Properties()
 if (uploadKeyFile.exists()) uploadKeyFile.withInputStream { uploadKey.load(it) }
 
+// The page asks Google for ads only when it was built with VITE_ADS=test. Without the same word here, Google's ads library stays out of the app altogether.
+def withAds = System.getenv('VITE_ADS') == 'test'
+
 android {
     namespace = "com.unite.astronomy"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -32,6 +35,12 @@ android {
             }
         }
     }
+    if (withAds) {
+        sourceSets.main.java.srcDir 'src/ads/java'
+        sourceSets.test.java.srcDir 'src/adsTest/java'
+        // Added to the app's own manifest, which each kind of build may do.
+        [sourceSets.debug, sourceSets.release].each { it.manifest.srcFile 'src/ads/AndroidManifest.xml' }
+    }
     // Lets the widget tests draw real pictures on the computer.
     testOptions.unitTests.includeAndroidResources = true
     buildTypes {
@@ -57,7 +66,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "com.google.android.play:app-update:2.1.0"
     // 25.6 needs a newer Kotlin than the rest of the app has.
-    implementation "com.google.android.gms:play-services-ads:25.5.0"
+    if (withAds) implementation "com.google.android.gms:play-services-ads:25.5.0"
     testImplementation "junit:junit:$junitVersion"
     testImplementation "org.robolectric:robolectric:4.16"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

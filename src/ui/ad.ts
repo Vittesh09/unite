@@ -53,14 +53,16 @@ export function swipeAd(): Ad {
 
 /** One small row on the News page. `show` fills it afresh each time the page is opened. */
 export function rowAd() {
-  const el = h('section', { class: 'ad-row', 'aria-label': 'Ad', hidden: true });
+  const el = h('section', { class: 'ad-row', 'aria-label': 'Unite Pro', hidden: true });
   let ad: Ad | null = null;
   const end = () => { ad?.end(); ad = null; };
   function show() {
     end();
     el.hidden = !showsAds();
     if (el.hidden) { el.replaceChildren(); return; }
-    ad = outside('row') ?? own();
+    const theirs = outside('row');
+    el.setAttribute('aria-label', theirs ? 'Ad' : 'Unite Pro');
+    ad = theirs ?? own();
     el.replaceChildren(ad.el);
     void prepareAd('row');
   }

@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.webkit.WebSettings;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
 import com.unite.astronomy.widget.UniteWidget;
 
 public class MainActivity extends BridgeActivity {
@@ -12,12 +13,21 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MoonWidgetPlugin.class);
         registerPlugin(AppSettingsPlugin.class);
-        registerPlugin(AdsPlugin.class);
+        registerAds();
         // Theme.SplashScreen stays forever unless installSplashScreen runs.
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
         followTextSize();
         UniteWidget.refreshAll(this);
+    }
+
+    /** Only a build with Google's ads has this part: see build.gradle. */
+    private void registerAds() {
+        try {
+            registerPlugin(Class.forName("com.unite.astronomy.AdsPlugin").asSubclass(Plugin.class));
+        } catch (ClassNotFoundException none) {
+            // Then the page never asks for it either.
+        }
     }
 
     /**

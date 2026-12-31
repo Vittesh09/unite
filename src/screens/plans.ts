@@ -6,6 +6,7 @@ import { formatDay } from '../lib/format';
 import { getState } from '../lib/store';
 import { feel } from '../lib/touch';
 import { buy, checkPro, enterCode, hasPass, hasPro, PASS, PLANS, priceOf, SELLING, STORE, storePrices, takesCode, whyNot } from '../pro/access';
+import { ADS } from '../lib/native-ads';
 import { canWatchAd, watchAd } from '../pro/ads';
 import { FEATURES, type Feature } from '../pro/features';
 import { goldPiece } from '../ui/gold';
@@ -91,7 +92,8 @@ export function openPlans(wanted?: Feature, then?: () => void, again = false) {
   } }, h('div', { class: 'field' }, h('label', { for: 'review-code' }, 'Access code'), code), h('button', { type: 'submit', class: 'button button-line' }, 'Open'));
 
   // What was tapped comes first in the row, so nobody buys without seeing it.
-  const included = [...INCLUDED].sort(([a], [b]) => Number(b === wanted) - Number(a === wanted));
+  // Only a promise where Google's ads can appear at all.
+  const included = INCLUDED.filter(([id]) => id !== 'ads' || ADS).sort(([a], [b]) => Number(b === wanted) - Number(a === wanted));
   const heading = h('h1', { tabindex: '-1' }, 'Unite Pro');
   const about = !SELLING ? 'Free for everyone for now' : has ? until() : wanted ? FEATURES[wanted].title : hasPass() ? until() : null;
   const said = about ? h('p', {}, about) : null;
