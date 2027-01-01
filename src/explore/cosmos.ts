@@ -63,7 +63,8 @@ export class Cosmos {
   private globe!: Program;
   private dust!: Program;
   private atlas!: WebGLTexture;
-  private moon!: WebGLTexture;
+  /** Whole surfaces, by name. The Moon's stays, and of the planets' only those on screen do, because each is large. */
+  private maps = new Map<string, { texture: WebGLTexture; ready: boolean }>();
   private array!: WebGLVertexArrayObject;
   private buffer: WebGLBuffer | null = null;
   private empty!: WebGLVertexArrayObject;
@@ -100,11 +101,25 @@ export class Cosmos {
     this.globe = new Program(gl, GLOBE_VERTEX, GLOBE_FRAGMENT);
     this.dust = new Program(gl, DUST_VERTEX, DUST_FRAGMENT, ['aFrom', 'aTo', 'aFromLook', 'aToLook']);
     this.atlas = loadTexture(gl, 'sky/planets.webp', () => {}, { mipmaps: false });
-    this.moon = loadTexture(gl, 'images/moon-map.webp', () => {}, { maxWidth: 2048 });
+    this.maps.clear();
+    this.keepMaps();
     this.buffer = null;
     this.empty = gl.createVertexArray()!;
     this.array = gl.createVertexArray()!;
     gl.enable(gl.BLEND);
+  }
+
+  private keepMaps() {
+    const { gl, maps } = this;
+    if (!gl || gl.isContextLost()) return;
+    const wanted = new Set(['moon', this.place?.globe?.map, this.before?.globe?.map].filter((name) => name != null));
+    for (const [name, { texture }] of maps) if (!wanted.has(name)) { gl.deleteTexture(texture); maps.delete(name); }
+    for (const name of wanted) {
+      if (maps.has(name)) continue;
+      const map = { ready: false } as { texture: WebGLTexture; ready: boolean };
+      map.texture = loadTexture(gl, name === 'moon' ? 'images/moon-map.webp' : `sky/${name}-map.webp`, () => { map.ready = true; }, { maxWidth: 2048 });
+      maps.set(name, map);
+    }
   }
 
   private upload() {
@@ -134,6 +149,7 @@ export class Cosmos {
     this.clouds = { from: this.clouds?.to ?? { at: to.at.map((v) => v * 2.6), look: to.look.map((v, i) => (i % 4 === 3 ? v : 0)) }, to };
     this.before = this.place;
     this.place = place;
+    this.keepMaps();
     this.stars = place.stars ? setOut(place) : [];
     this.changed = performance.now();
     this.yaw = 0;
@@ -239,12 +255,14 @@ export class Cosmos {
       const landed = ease(Math.max(0, Math.min(1, (morph - 0.66) / 0.34)));
       const leaving = before?.globe && morph < 0.22 ? before : null;
       const solid = leaving ?? (landed > 0 && place.globe ? place : null);
-      if (solid?.globe) this.paintGlobe(solid, leaving ? 1 - ease(morph / 0.22) : landed, frame, half, spin, time);
+      // Until its map is here, the planet stays a cloud of dust.
+      const bare = solid?.globe?.map && !this.maps.get(solid.globe.map)?.ready;
+      if (solid?.globe && !bare) this.paintGlobe(solid, leaving ? 1 - ease(morph / 0.22) : landed, frame, half, spin, time);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindVertexArray(this.array);
       this.dust.use({
         uSpin: fromRows(...spin), uFrame: frame, uMorph: morph, uDistance: DISTANCE, uFocus: FOCUS, uHalf: half, uTime: time % 1000,
-        uGlobe: solid && !leaving && landed > 0.9 ? place.globe!.radius : 0, uCalm: this.calm.matches ? 1 : 0,
+        uGlobe: solid && !bare && !leaving && landed > 0.9 ? place.globe!.radius : 0, uCalm: this.calm.matches ? 1 : 0,
         uBright: 1 - 0.85 * this.cut,
       });
       gl.drawArrays(gl.POINTS, 0, DUST);
@@ -260,11 +278,11 @@ export class Cosmos {
 
   private paintGlobe({ name, globe }: Place, shown: number, frame: number[], half: number, spin: Rows, time: number) {
     const gl = this.gl!;
-    const { kind, cell, radius, air, layers } = globe!;
+    const { kind, map, cell, radius, air, layers } = globe!;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.empty);
     bindTexture(gl, 0, this.atlas);
-    bindTexture(gl, 1, this.moon);
+    bindTexture(gl, 1, this.maps.get(map ?? 'moon')!.texture);
     const pad = <T>(list: T[]) => Array.from({ length: 6 }, (_, i) => list[Math.min(i, list.length - 1)]);
     const uniforms: Uniforms = {
       uFrame: frame, uKind: kind, uCell: cell, uDistance: DISTANCE, uFocus: FOCUS, uRadius: radius, uPixel: 1.4 / half, uShown: shown,

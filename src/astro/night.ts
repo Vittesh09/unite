@@ -110,6 +110,22 @@ export function headlineFor(dark: Interval | null, moonless: Interval | null, li
   return lit > 0.6 ? 'Bright Moon' : 'Moonlit';
 }
 
+/**
+ * When the Moon that belongs to a night comes up and when it goes down again.
+ * One that rises before sunrise counts. Otherwise it is the one already on its way at noon, which was up before the evening.
+ */
+export function moonOfNight({ start, end }: Pick<NightPlan, 'start' | 'end'>, place: LatLon): { rise: Date | null; set: Date | null } {
+  const observer = observerAt(place);
+  // Counted from the sunset, so it also holds for a place far from the phone's own time zone.
+  const noon = new Date(start.getTime() - 5.5 * HOUR_MS);
+  const next = SearchRiseSet(Body.Moon, observer, +1, noon, 1.1)?.date ?? null;
+  const rise = next && next.getTime() < end.getTime() - HOUR_MS / 2 ? next : SearchRiseSet(Body.Moon, observer, +1, noon, -1.1)?.date ?? next;
+  return {
+    rise,
+    set: SearchRiseSet(Body.Moon, observer, -1, rise ?? noon, 1.1)?.date ?? null,
+  };
+}
+
 export function planNight(now: Date, offset: number, place: LatLon): NightPlan {
   const observer = observerAt(place);
   const noon = noonBefore(now, offset, place);

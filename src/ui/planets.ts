@@ -55,6 +55,7 @@ export function planets(onReady = () => {}) {
   let gl: WebGL2RenderingContext | null = null;
   let program: Program;
   let atlas: WebGLTexture;
+  let jupiter: WebGLTexture;
   let ready = false;
   let [unit, width] = [1, 393];
   /** Seconds between two paintings of one planet. They turn so slowly that this is not seen. */
@@ -84,7 +85,10 @@ export function planets(onReady = () => {}) {
     gl = work.getContext('webgl2', { alpha: true, antialias: false, preserveDrawingBuffer: true });
     if (!gl) { items.forEach(plain); return; }
     program = new Program(gl, PLANET_VERTEX, PLANET_FRAGMENT);
-    atlas = loadTexture(gl, 'sky/planets.webp', () => { ready = true; warm(); onReady(); }, { mipmaps: false });
+    let waiting = 2;
+    const loaded = () => { if (--waiting) return; ready = true; warm(); onReady(); };
+    atlas = loadTexture(gl, 'sky/planets.webp', loaded, { mipmaps: false });
+    jupiter = loadTexture(gl, 'sky/jupiter-map.webp', loaded, { maxWidth: 1024, mipmaps: false });
     gl.bindVertexArray(gl.createVertexArray());
   }
 
@@ -98,9 +102,10 @@ export function planets(onReady = () => {}) {
     if (work.width !== size) work.width = work.height = size;
     gl.viewport(0, 0, size, size);
     bindTexture(gl, 0, atlas);
+    bindTexture(gl, 1, jupiter);
     program.use({
       uReach: reachOf(p), uKind: p.kind, uCell: p.cell, uPixel: 2.4 * reachOf(p) / size, uDim: p.dim, uAir: p.air, uSun: SUN,
-      uSpin: pose(p, seconds), uAtlas: 0,
+      uSpin: pose(p, seconds), uAtlas: 0, uMap: 1,
     });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const ink = canvas.getContext('2d')!;

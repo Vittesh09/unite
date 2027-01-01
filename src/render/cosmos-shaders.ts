@@ -20,7 +20,7 @@ void main() {
   gl_Position = vec4(corner, 0.0, 1.0);
 }`;
 
-/** uKind: 0 rock, 1 banded gas, 2 the Moon, 3 the Sun, 4 Saturn, 5 smooth ice giant. */
+/** uKind: 0 a planet with a map, 2 the Moon, 3 the Sun, 4 Saturn, 5 a planet with a photo of one side. */
 export const GLOBE_FRAGMENT = `
 in vec2 vAt;
 out vec4 color;
@@ -36,7 +36,7 @@ ${MOON_GLSL}
 ${NOISE}
 
 vec3 photo(vec3 s) {
-  // The pictures show one side, so the far side repeats it, and their dark edges are left out.
+  // The pictures show one side, so the far side repeats it. Only for those with nothing to tell the sides apart. Their dark edges are left out.
   float lon = atan(s.x, s.z);
   float fold = asin(sin(lon)) * 0.74, lat = asin(clamp(s.y, -1.0, 1.0)) * 0.8;
   vec2 p = vec2(cos(lat) * sin(fold), sin(lat));
@@ -44,13 +44,14 @@ vec3 photo(vec3 s) {
 }
 
 vec3 ground(vec3 s) {
-  if (uKind == 2) {
+  if (uKind == 0 || uKind == 2) {
     vec2 uv = vec2(atan(s.x, s.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(s.y, -1.0, 1.0)) / PI);
     vec2 seam = vec2(fract(uv.x + 0.5), uv.y);
     vec2 dx = dFdx(uv), dy = dFdy(uv), sx = dFdx(seam), sy = dFdy(seam);
     if (dot(sx, sx) < dot(dx, dx)) dx = sx;
     if (dot(sy, sy) < dot(dy, dy)) dy = sy;
-    return pow(textureGrad(uMap, uv, dx, dy).rgb, vec3(1.25)) * 1.5;
+    vec3 c = textureGrad(uMap, uv, dx, dy).rgb;
+    return uKind == 2 ? pow(c, vec3(1.25)) * 1.5 : c;
   }
   if (uKind == 3) {
     float grain = fbm(s * 9.0 + vec3(0.0, uTime * 0.05, 0.0)), swirl = fbm(s * 2.4 + grain * 1.3 - uTime * 0.02);
@@ -64,14 +65,7 @@ vec3 ground(vec3 s) {
     float bands = 0.88 + 0.07 * sin(y * 21.0) + 0.05 * sin(y * 47.0 + 1.0) + 0.05 * sin(y * 9.0);
     return mix(vec3(0.96, 0.84, 0.62), vec3(0.72, 0.62, 0.48), smoothstep(0.55, 1.0, abs(s.y))) * bands;
   }
-  if (uKind == 1) {
-    // Jupiter has a map of one side, so everything keeps its true latitude. The far side mirrors it.
-    vec2 at = vec2(asin(clamp(sin(atan(s.x, s.z)), -1.0, 1.0)), -asin(clamp(s.y, -1.0, 1.0))) / PI;
-    return textureLod(uAtlas, (uCell + at * 0.99 + 0.5) / vec2(4.0, 2.0), 0.0).rgb * 0.95;
-  }
-  vec3 c = photo(s);
-  if (uKind == 0) c *= 0.82 + 0.42 * fbm(s * 11.0) * (0.7 + 0.6 * noise3(s * 42.0));
-  return c;
+  return photo(s);
 }
 
 /** Colour of the inside at distance r from the centre, layer by layer. */

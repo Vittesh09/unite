@@ -194,6 +194,9 @@ function skyEventParts(from: Date, place: LatLon, days: number): (() => SkyEvent
   ];
 }
 
+/** Worth going out for: the good ones, and every full Moon. */
+export const worthGoingOut = (e: SkyEvent) => e.priority < 3 || e.title === 'Full Moon';
+
 /** The same events, with a pause after each piece of the work. */
 export async function skyEventsGently(from: Date, place: LatLon, pause: () => Promise<void>, days = 60): Promise<SkyEvent[]> {
   const found: SkyEvent[][] = [];

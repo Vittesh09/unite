@@ -65,6 +65,14 @@
 .finder-chips button { position: relative; flex: none; min-width: 26px; min-height: 48px; text-align: left; border-bottom: 2px solid transparent; color: var(--haze); font-weight: 500; }
 .finder-chips button::after { content: ''; position: absolute; inset: 0 -12px; }
 .finder-chips [aria-pressed='true'] { border-color: var(--red-light); color: var(--moonlight); }
+.worlds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding-bottom: 8px; }
+.worlds button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 12px 0; font-size: var(--text); font-weight: 500; }
+.worlds img { width: 72px; height: 72px; object-fit: contain; }
+/* Their pictures leave different room for glow and rings, so these are drawn larger to look the same size. */
+.worlds img[src*='saturn'] { transform: scale(1.42); }
+.worlds img:is([src*='sun'], [src*='uranus']) { transform: scale(1.25); }
+.worlds span { padding-bottom: 4px; border-bottom: 2px solid transparent; }
+.worlds [aria-current] span { border-color: var(--red-light); }
 .finder { min-height: 60vh; }
 .finder button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .finder strong { font-size: var(--text); font-weight: 600; }

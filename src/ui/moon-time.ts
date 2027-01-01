@@ -5,6 +5,7 @@ import { formatDay } from '../lib/format';
 import { setMoonDrawn } from '../lib/opened';
 import { feel } from '../lib/touch';
 import { moonStars } from './moon-stars';
+import { moonClouds } from './moon-clouds';
 import { moonGlobe } from './moon-globe';
 
 /** The lit part of a small Moon of radius 10, for how far it is through its month, from 0 to 1. */
@@ -100,10 +101,11 @@ export function moonTime({ onMove, onSettle }: Options) {
   const globe = moonGlobe(setMoonDrawn);
   const dial = monthRing();
   const stars = moonStars();
+  const clouds = moonClouds();
   const el = h('div', {
     class: 'moon-time', role: 'slider', tabindex: '0', 'aria-label': 'Moon. Swipe, or use the arrow keys, to change the night.',
     'aria-valuemin': 0, 'aria-valuemax': MAX_DAYS,
-  }, stars.el, globe.el, dial.el);
+  }, stars.el, globe.el, clouds.el, dial.el);
   let base = new Date();
   let southern = false;
   let days = 0;
@@ -176,6 +178,8 @@ export function moonTime({ onMove, onSettle }: Options) {
 
   return {
     el,
+    /** Clouds across the Moon, or a clear sky. */
+    cloud: clouds.show,
     /** Shows a night on the Moon and its ring only, without telling the page. `null` goes back to where it was. */
     preview(date: Date | null) {
       const at = date ?? new Date(base.getTime() + days * DAY_MS);

@@ -17,7 +17,7 @@ uniform float uPixel, uDim;
 uniform vec2 uCell;
 uniform mat3 uSpin;
 uniform vec3 uAir, uSun;
-uniform sampler2D uAtlas;
+uniform sampler2D uAtlas, uMap;
 const float PI = 3.14159265;
 const vec3 WEIGH = vec3(0.3, 0.6, 0.1);
 
@@ -47,10 +47,10 @@ vec3 ground(vec3 s) {
     return mix(c, vec3(0.55, 0.52, 0.45), smoothstep(0.85, 1.35, abs(y)) * 0.75);
   }
   if (uKind == 1) {
-    // A map of one side, mirrored on the far one, with finer eddies than it can hold, pulled out along the wind.
-    vec2 at = vec2(asin(clamp(sin(atan(s.x, s.z)), -1.0, 1.0)), -asin(clamp(s.y, -1.0, 1.0))) / PI;
+    // Its whole map, with finer eddies than that can hold, pulled out along the wind.
+    vec2 at = vec2(atan(s.x, s.z) * 0.5, -asin(clamp(s.y, -1.0, 1.0))) / PI;
     vec2 eddy = vec2(noise3(vec3(s.x * 26.0, s.y * 62.0, s.z * 26.0)), noise3(vec3(s.x * 26.0 + 9.0, s.y * 62.0, s.z * 26.0))) - 0.5;
-    vec3 c = picture((at + eddy * vec2(0.006, 0.0026)) * 0.99);
+    vec3 c = textureLod(uMap, at + eddy * vec2(0.003, 0.0026) + 0.5, 0.0).rgb;
     c = mix(vec3(dot(c, WEIGH)), c, 1.12);
     return pow(max(c, 0.0), vec3(1.22)) * 1.12 * (0.94 + 0.12 * noise3(vec3(s.x * 40.0, s.y * 120.0, s.z * 40.0)));
   }

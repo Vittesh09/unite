@@ -1,4 +1,4 @@
-/** How good each coming night is, with clouds counted when the person has asked for them. */
+/** How good each coming night is, with clouds counted when there is a forecast. */
 import { HOUR_MS, type LatLon } from '../astro/ephemeris';
 import { cloudBetween, type Clouds } from './clouds';
 import { scoreNight, type NightScore } from './planner';

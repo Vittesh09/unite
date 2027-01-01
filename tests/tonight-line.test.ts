@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bodyDirection, DAY_MS, moonInfo, sunAltitude, type LatLon } from '../src/astro/ephemeris';
+import { bodyDirection, moonInfo, sunAltitude, type LatLon } from '../src/astro/ephemeris';
 import { tonightLine, whereIs } from '../src/astro/tonight-line';
+import { moonOfNight, planNight } from '../src/astro/night';
 import { setClock, formatTime } from '../src/lib/format';
 import { findByName } from '../src/sky/catalogue';
 import { directionOf } from '../src/sky/object';
@@ -8,7 +9,8 @@ import { directionOf } from '../src/sky/object';
 const mumbai = { lat: 19.076, lon: 72.8777 };
 const places: Record<string, LatLon> = { mumbai, leh: { lat: 34.15, lon: 77.58 }, sydney: { lat: -33.87, lon: 151.2 }, quito: { lat: -0.2, lon: -78.5 }, london: { lat: 51.5, lon: -0.1 }, tromso: { lat: 69.65, lon: 18.96 }, mcmurdo: { lat: -77.85, lon: 166.7 } };
 const clock = (d: Date) => d.toISOString().slice(11, 16);
-const say = (iso: string, place = mumbai, offset = 0) => tonightLine(new Date(iso), offset, place, clock);
+const HOUR = 3_600_000;
+const say = (iso: string, place = mumbai, offset = 0) => tonightLine(new Date(iso), offset, place, planNight(new Date(iso), offset, place), clock);
 
 const NAMED: Record<string, string> = { 'The Great Bear': 'Ursa Major', 'The Southern Cross': 'Crux', 'the Pleiades': 'Pleiades (M45)' };
 const PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
@@ -16,9 +18,17 @@ const height = (name: string, time: Date, place: LatLon) => directionOf(findByNa
 
 /** Checks each sentence against where Astro Walk puts the same things. */
 function check(now: Date, offset: number, place: LatLon, label: string) {
-  const { title, time, where } = tonightLine(now, offset, place, clock);
+  const plan = planNight(now, offset, place);
+  const { title, time, where, moon: moonSaid, aboutMoon, live } = tonightLine(now, offset, place, plan, clock);
+  /** The first moment after `from` that the clock shows these digits. */
+  const shown = (text: string, from: Date) => { const [h, m] = text.match(/(\d\d):(\d\d)/)!.slice(1).map(Number); const at = new Date(from); at.setUTCHours(h, m, 30); while (at < from) at.setTime(at.getTime() + 24 * HOUR); return at; };
+  const atHorizon = (at: Date) => Math.abs(bodyDirection('Moon', at, place).alt);
+  expect(moonSaid, label).toMatch(/^Moon ((rises|sets|set) \d\d:\d\d, )?\d+% lit$/);
+  const from = live ? now : plan.start;
+  if (/rises|sets/.test(moonSaid)) expect(atHorizon(shown(moonSaid, from)), `${label} ${moonSaid}`).toBeLessThan(1.3);
+  if (aboutMoon) expect(where, label).toMatch(/\d+% lit$/);
   expect(title.length, title).toBeLessThan(42);
-  expect(where.length, where).toBeLessThan(24);
+  expect(where.length, where).toBeLessThan(33);
   if (!time) { expect(title, label).toMatch(/Sun stays up|never gets fully dark/); return title; }
   expect(sunAltitude(time, place), label).toBeLessThan(-5.9);
   const about = `${label} ${time.toISOString()} ${title}`;
@@ -26,7 +36,7 @@ function check(now: Date, offset: number, place: LatLon, label: string) {
   const { lit, angle } = moonInfo(time);
   if (/^The .*Moon is/.test(title)) {
     expect(moon.alt, about).toBeGreaterThan(4.9);
-    expect(where, about).toBe(whereIs(moon));
+    expect(where.replace(/, \d+% lit$/, ''), about).toBe(whereIs(moon));
     const by = title.match(/beside (.+)$/)?.[1];
     if (by) expect(height(by, time, place), about).toBeGreaterThan(-1);
   }
@@ -35,13 +45,18 @@ function check(now: Date, offset: number, place: LatLon, label: string) {
   if (/thin Moon/.test(title)) expect(lit, about).toBeLessThan(0.34);
   if (/full|half|thin/.test(title) === false && /^The Moon/.test(title)) expect(Math.abs(angle - 180), about).toBeGreaterThan(8);
   if (/^No Moon/.test(title)) expect(lit < 0.06 && moon.alt < 5, about).toBe(true);
-  if (/rises at/.test(title)) {
-    expect(moon.alt, about).toBeLessThan(5);
-    const [hour, minute] = title.match(/(\d\d):(\d\d)$/)!.slice(1).map(Number);
-    const at = new Date(time); at.setUTCHours(hour, minute, 30);
-    if (at < time) at.setTime(at.getTime() + DAY_MS);
-    expect(at.getTime() - time.getTime(), about).toBeLessThan(9.1 * 3_600_000);
-    expect(Math.abs(bodyDirection('Moon', at, place).alt), about).toBeLessThan(1.2);
+  expect(title, label).not.toMatch(/ is in /);
+  if (/ rises at /.test(title)) {
+    const at = shown(title, time < from ? time : from);
+    expect(atHorizon(at), about).toBeLessThan(1.3);
+    // As early as half an hour before sunset.
+    expect(sunAltitude(at, place), about).toBeLessThan(8);
+  } else if (/ until \d/.test(title)) {
+    expect(atHorizon(shown(title, time)), about).toBeLessThan(1.3);
+  } else if (/ until sunrise$/.test(title)) {
+    for (let t = time.getTime(); sunAltitude(new Date(t), place) < -1; t += HOUR / 4) expect(bodyDirection('Moon', new Date(t), place).alt, about).toBeGreaterThan(-1);
+  } else if (/Moon is up$/.test(title)) {
+    expect(moon.alt, about).toBeGreaterThan(4.9);
   } else if (/ (is|are) up$/.test(title)) {
     expect(moon.alt < 5 || lit < 0.02, about).toBe(true);
     for (const name of title.replace(/ (is|are) up$/, '').split(' and ')) expect(height(name, time, place), about).toBeGreaterThan(PLANETS.includes(name) ? 7.9 : 15);
@@ -76,8 +91,25 @@ describe('the sentence on Tonight', () => {
   });
   it('finds something in the polar night', () => expect(say('2026-12-21T12:00:00Z', places.tromso).time).toBeTruthy());
   it('waits for a Moon that comes up in the evening, and says when a later one rises', () => {
-    expect(say('2026-12-23T14:10:00Z', mumbai, 1).title).toMatch(/^The full Moon is/);
-    expect(say('2026-12-23T14:10:00Z', mumbai, 6).title).toMatch(/rises at \d\d:\d\d$/);
+    expect(say('2026-12-23T14:10:00Z', mumbai, 1)).toMatchObject({ title: 'The full Moon rises at 13:00', where: '99% lit' });
+    expect(say('2026-12-23T14:10:00Z', mumbai, 6).title).toMatch(/ rises at \d\d:\d\d$/);
+  });
+});
+
+describe('the Moon under the sentence', () => {
+  it.each(Object.entries(places).filter(([name]) => !/tromso|mcmurdo/.test(name)))('gives the rise that belongs to the night over %s', (_, place) => {
+    for (let day = 0; day < 60; day++) {
+      const now = new Date(Date.UTC(2026, 11, 23, 14, 10));
+      const plan = planNight(now, day, place);
+      const { rise, set } = moonOfNight(plan, place);
+      const about = `${day} ${rise?.toISOString()} ${set?.toISOString()}`;
+      expect(Math.abs(bodyDirection('Moon', rise!, place).alt), about).toBeLessThan(1.2);
+      expect(rise! < plan.sunrise! && set! > rise!, about).toBe(true);
+      // Whenever the Moon is well up that night, it is between this rise and this set.
+      for (let t = plan.sunset!.getTime(); t < plan.sunrise!.getTime(); t += HOUR / 2) {
+        if (bodyDirection('Moon', new Date(t), place).alt > 2) expect(t > rise!.getTime() && t < set!.getTime(), `${about} at ${new Date(t).toISOString()}`).toBe(true);
+      }
+    }
   });
 });
 

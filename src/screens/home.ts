@@ -1,15 +1,15 @@
 import { nextSolarEclipse } from '../astro/solar-eclipse';
-import { bodyPassage, DAY_MS, moonInfo, nextPhases } from '../astro/ephemeris';
-import { tonightLine } from '../astro/tonight-line';
-import { noonBefore, planNight, type BodyTrack, type NightPlan } from '../astro/night';
-import { skyEventsGently, type SkyEvent } from '../astro/sky-events';
-import { h, type Child, icon, iconButton } from '../lib/dom';
+import { DAY_MS, moonInfo, nextPhases } from '../astro/ephemeris';
+import { litShare, tonightLine } from '../astro/tonight-line';
+import { moonOfNight, planNight, type BodyTrack, type NightPlan } from '../astro/night';
+import { skyEventsGently, worthGoingOut, type SkyEvent } from '../astro/sky-events';
+import { h, type Child, icon, type IconName, iconButton } from '../lib/dom';
 import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { breath, opened } from '../lib/opened';
-import { getState, placeLabel, subscribe } from '../lib/store';
+import { getState, placeLabel, subscribe, wantsClouds } from '../lib/store';
 import { hasPro, SELLING, showPlans, withPro } from '../pro/access';
 import { anyAlerts } from '../pro/alerts';
-import { loadClouds, type Clouds, cloudWords } from '../pro/clouds';
+import { isCovered, loadClouds, type Clouds, cloudWords } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
 import { bestNight, NIGHTS, nightWords, outlook, outlooks, rateNight, STARS, type Outlook, type Rating } from '../pro/outlook';
 import { scoreNight } from '../pro/planner';
@@ -21,7 +21,6 @@ import { moonTime } from '../ui/moon-time';
 import { openPanel } from '../ui/panel';
 import { quotesFooter } from '../ui/quotes';
 import { bortleTag } from '../ui/heat';
-import { offerClouds } from '../ui/cloud-tray';
 import { rail, railItem, sectionHead } from '../ui/rail';
 import { proMark } from '../ui/pro-mark';
 import { openAlerts } from './alerts';
@@ -31,7 +30,7 @@ import { darkEntry } from './dark-entry';
 import { openDarkPlaces } from './dark-places';
 import { openEclipse } from './eclipse';
 import { eventArt } from './events';
-import { openNakshatras, signOf } from './indian-sky';
+import { openNakshatras } from './indian-sky';
 import { momentsSection } from './moments';
 import { newsRow } from './news';
 import { openPasses } from './passes';
@@ -48,6 +47,11 @@ const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'nume
 /** One colour for each step, with the word and the filled dots saying the same. */
 const rate = (rating: Rating) => `rate-${STARS[rating]}`;
 const starMark = (rating: Rating) => h('span', { class: `star-mark ${rate(rating)}`, 'aria-hidden': 'true' }, Array.from({ length: 4 }, (_, i) => h('i', { class: i < STARS[rating] ? 'is-lit' : '' })));
+/** Its name in a word or three, next to its picture. */
+const eventName = ({ title }: SkyEvent) => title.replace(/ meteors$/, 's').replace(' close to ', ' and ').replace(/^\w+ (lunar|solar) eclipse$/, (_, body: string) => `${sentence(body)} eclipse`);
+/** What an event looks like, in lines. */
+const eventIcon = (e: SkyEvent): IconName => (e.id.startsWith('shower-') ? 'meteors' : e.id.startsWith('meeting-') ? 'meeting'
+  : e.title === 'Full Moon' ? 'fullMoon' : /^(lunar|solar)-/.test(e.id) ? 'eclipse' : 'planet');
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 export interface HomeActions {
@@ -71,8 +75,10 @@ export function homeScreen(actions: HomeActions) {
   const stage = h('div', { class: 'moon-stage' });
   const line = h('h1', {});
   const where = h('p', { class: 'hero-where' });
-  const indian = h('button', { type: 'button', class: 'hero-nakshatra' });
+  const moonLine = h('p', { class: 'hero-where' });
   const cloudy = h('div', { class: 'hero-cloud' });
+  const soon = h('div', { class: 'hero-soon' });
+  const row = h('div', { class: 'hero-row' }, cloudy, soon);
   // These rows stay in place while the night changes, so they keep where they were scrolled to.
   const nights = rail('Choose a night', [], 'nights');
   const nightsHead = h('div');
@@ -88,7 +94,7 @@ export function homeScreen(actions: HomeActions) {
   const moments = momentsSection();
   const news = newsRow(() => el, actions.showNews);
   const el: HTMLElement = h('main', { class: 'screen tonight', 'aria-label': 'Home' }, top, stage,
-    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where, indian, cloudy),
+    h('div', { class: 'hero-line', 'aria-live': 'polite' }, h('p', { class: 'hero-date' }, date, back), line, where, moonLine, row),
     moments.el, up, h('section', {}, sectionHead('Best nights for stars'), bestLine, best), bortle, coming, news.el, quotesFooter());
 
   /** When, how dark and where: everything about a night and the ones around it. */
@@ -105,10 +111,16 @@ export function homeScreen(actions: HomeActions) {
   let now = new Date();
   let days = 0;
   let plan: NightPlan;
-  let moonPath: ReturnType<typeof bodyPassage>;
+  let moonPath: ReturnType<typeof moonOfNight>;
   let clouds: Clouds | null = null;
+  /** What is worth going out for, soonest first. */
+  let ahead: SkyEvent[] = [];
   /** Asked for, and it didn't come. */
   let cloudless = false;
+  /** The event has waited long enough for the forecast. */
+  let waited = false;
+  let patience = 0;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let week: Outlook[] = [];
   let later = 0;
   let turn = 0;
@@ -118,6 +130,8 @@ export function homeScreen(actions: HomeActions) {
       back.hidden = whole === 0;
       // The day turns with the Moon. The sentence follows once it rests.
       if (offset !== days) date.textContent = whole ? dayName.format(at) : 'Tonight';
+      // Clouds come and go with the night passing by, before the words do.
+      if (offset !== days) moon.cloud(isCovered(week[whole]?.cloud));
     },
     onSettle(offset) {
       // Turning the Moon wrote over the day, so it is put back even when it comes to rest where it was.
@@ -134,27 +148,23 @@ export function homeScreen(actions: HomeActions) {
   /** One answer to "should I go out?", in two words and a time. The numbers behind it are in the plan. */
   function renderAnswer() {
     const night = (week[days] as Outlook | undefined) ?? outlook(scoreNight(now, days, getState().place), clouds);
-    const covered = night.cloud != null && night.cloud > 0.7;
-    const said = tonightLine(now, days, getState().place, formatTime);
+    const covered = isCovered(night.cloud);
+    moon.cloud(covered);
+    const said = tonightLine(now, days, getState().place, plan, formatTime);
     // In the dark it is about this moment. Before that it is about the evening ahead, and never a bare time, which nobody could place.
     const day = days ? dayName.format(said.time ?? new Date(now.getTime() + days * DAY_MS)) : said.time ? 'Tonight' : longDay.format(now);
     date.textContent = said.live ? 'Right now' : said.time && !said.timed && !covered ? `${day}, after dark` : day;
     line.textContent = covered ? 'Clouds are in the way' : said.title;
-    where.textContent = covered ? '' : said.where ?? '';
+    where.textContent = covered ? '' : said.where;
+    moonLine.textContent = said.aboutMoon && !covered ? '' : said.moon;
     fitLine();
-    renderCloud(night.cloud);
+    renderRow(night.cloud);
     const mansion = moonNakshatra(new Date(now.getTime() + days * DAY_MS));
-    const words = `Moon in ${mansion.nakshatra.name} nakshatra`;
-    if (indian.textContent !== words) {
-      indian.replaceChildren(signOf(mansion.index), h('span', {}, words), icon('next'));
-      indian.onclick = () => openNakshatras(mansion.index);
-    }
     const { rise, set } = moonPath;
     chosen.textContent = label(days);
-    const { name, lit } = plan.moon;
     const score = bortleAt(getState().place);
     facts.replaceChildren(
-      cell('Moon', `${name}, ${Math.min(name === 'Full Moon' ? 100 : 99, Math.round(lit * 100))}% lit`),
+      cell('Moon', `${plan.moon.name}, ${litShare(plan.moon)}`),
       cell('Sunset', plan.sunset ? formatTime(plan.sunset) : 'None'),
       cell('Dark from', plan.dark ? formatTime(plan.dark.start) : 'Never'),
       cell('For stars', h('span', { class: rate(rateNight(night, now)) }, rateNight(night, now))),
@@ -175,12 +185,39 @@ export function homeScreen(actions: HomeActions) {
     for (let size = full; line.clientHeight > size * 2.5 && size - 2 >= least;) line.style.fontSize = `${size -= 2}px`;
   }
 
-  /** The way to bring the forecast and then the forecast itself, in one place, so nothing moves when it comes. */
+  /** The event stands right after the cloud's words, so it glides along when those change. Until the forecast is here, both wait. */
+  function renderRow(cover?: number | null) {
+    const before = soon.getBoundingClientRect().left;
+    const hidden = row.classList.contains('is-waiting') || !soon.childElementCount;
+    renderCloud(cover);
+    renderSoon();
+    row.classList.toggle('is-waiting', wantsClouds() && !clouds && !cloudless && !waited);
+    const by = before - soon.getBoundingClientRect().left;
+    if (!hidden && by && !calm.matches) soon.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.25, 0.7, 0.25, 1)' });
+  }
+
+  /** The next thing worth going out for, the same whichever night is being looked at. */
+  function renderSoon() {
+    const { place } = getState();
+    const tonight = tonightLine(now, 0, place, planNight(now, 0, place), formatTime).title;
+    const daysTo = (e: SkyEvent) => Math.round((new Date(e.date).setHours(12, 0, 0, 0) - new Date(now).setHours(12, 0, 0, 0)) / DAY_MS);
+    // What the sentence says of tonight isn't said twice.
+    const said = (e: SkyEvent) => daysTo(e) < 2 && ((e.title === 'Full Moon' && /full Moon/.test(tonight)) || (e.id.startsWith('meeting-') && / beside /.test(tonight)));
+    const e = ahead.find((e) => daysTo(e) >= 0 && !said(e));
+    const day = e ? ['Tonight', 'Tomorrow'][daysTo(e)] ?? dayMonth.format(e.date) : '';
+    const key = e ? e.id + day : '';
+    if (soon.dataset.key === key) return;
+    soon.dataset.key = key;
+    soon.replaceChildren(...(e ? [h('button', { type: 'button', 'aria-label': `${e.title}, ${day}`, onclick: () => actions.openEvent(e) },
+      icon(eventIcon(e)), h('span', {}, eventName(e), h('small', {}, day)))] : []));
+  }
+
+  /** The forecast, or a way to try again. */
   function renderCloud(cover?: number | null) {
-    const button = (text: string, onclick: () => void) => h('button', { type: 'button', class: 'button button-line', onclick }, icon('cloud'), text);
-    const now = !getState().clouds ? button('Add clouds', offerClouds)
-      : cloudless ? button('Try clouds again', () => void fillClouds())
-        : cover != null ? h('p', {}, icon('cloud'), cloudWords(cover)) : null;
+    const now = !wantsClouds() ? null
+      : cloudless ? h('button', { type: 'button', class: 'button button-line', 'aria-label': 'Try the clouds again', onclick: () => void fillClouds() }, icon('cloud'), 'Try again')
+        // The forecast only reaches so many nights ahead.
+        : cover != null || clouds ? h('p', { class: cover != null ? '' : 'quiet' }, icon('cloud'), cover != null ? cloudWords(cover) : 'No forecast') : null;
     if (cloudy.textContent !== (now?.textContent ?? '')) cloudy.replaceChildren(...(now ? [now] : []));
   }
 
@@ -205,9 +242,9 @@ export function homeScreen(actions: HomeActions) {
   }
 
   function renderNights(ready?: Outlook[]) {
-    const { place, clouds: wanted } = getState();
+    const { place } = getState();
     week = ready ?? outlooks(now, place, clouds);
-    nightsHead.replaceChildren(sectionHead('Two weeks ahead', wanted ? undefined : 'Add clouds', offerClouds));
+    nightsHead.replaceChildren(sectionHead('Two weeks ahead'));
     renderBest();
     nights.replaceChildren(...week.map((n, i) => {
       const at = new Date(now.getTime() + i * DAY_MS);
@@ -279,9 +316,12 @@ export function homeScreen(actions: HomeActions) {
 
   async function renderComing() {
     const from = now;
-    // Phases have their own row above.
-    const events = (await skyEventsGently(from, getState().place, breath)).filter((e) => !e.id.startsWith('quarter-') && !e.id.startsWith('solar-')).slice(0, 5);
+    // Of the phases, only a full Moon is something to look forward to.
+    const all = await skyEventsGently(from, getState().place, breath);
     if (now !== from) return;
+    ahead = all.filter(worthGoingOut);
+    renderAnswer();
+    const events = all.filter((e) => (!e.id.startsWith('quarter-') || e.title === 'Full Moon') && !e.id.startsWith('solar-')).slice(0, 6);
     coming.replaceChildren(sectionHead('Coming up', 'All events', actions.showEvents),
       rail('Coming events', [...events.map((e) => railItem(eventArt(e), e.title, /sun(set|rise)$/.test(e.short) ? lines(apart(dayMonth.format(e.date)), e.short) : lines(e.short, apart(dayMonth.format(e.date))), () => actions.openEvent(e), 'is-wide')), eclipseItem()]));
   }
@@ -307,17 +347,21 @@ export function homeScreen(actions: HomeActions) {
   function renderNight() {
     const { place } = getState();
     plan = planNight(now, days, place);
-    moonPath = bodyPassage('Moon', noonBefore(now, days, place), place);
+    moonPath = moonOfNight(plan, place);
     renderAnswer();
     renderUp();
   }
 
   async function fillClouds() {
-    const { place, clouds: wanted } = getState();
+    const { place } = getState();
+    const wanted = wantsClouds();
+    window.clearTimeout(patience);
+    patience = window.setTimeout(() => { waited = true; renderAnswer(); }, 3000);
     const live = wanted ? await loadClouds(place) : null;
+    window.clearTimeout(patience);
     if (getState().place !== place) return;
     clouds = live?.data ?? null;
-    cloudless = !!wanted && !clouds;
+    cloudless = wanted && !clouds;
     renderNights();
     renderAnswer();
   }
@@ -326,6 +370,8 @@ export function homeScreen(actions: HomeActions) {
     const { place } = getState();
     now = new Date();
     days = 0;
+    waited = false;
+    window.clearTimeout(patience);
     offer();
     top.replaceChildren(
       h('button', { type: 'button', class: 'place', 'aria-haspopup': 'dialog', onclick: () => openPlace() }, icon('place'), placeLabel(place),
@@ -337,7 +383,7 @@ export function homeScreen(actions: HomeActions) {
     // Everything lower down takes real working out, so it follows once the top is on screen, a piece at a time.
     window.clearTimeout(later);
     const mine = ++turn;
-    const rest = [fillNights, renderAnswer, renderComing, renderPhases, renderBortle, renderDarker, () => { if (getState().clouds) void fillClouds(); }, () => news.fill()];
+    const rest = [fillNights, () => { if (wantsClouds()) void fillClouds(); }, renderComing, renderAnswer, renderPhases, renderBortle, renderDarker, () => news.fill()];
     const fill = async () => { for (const piece of rest) { await piece(); await breath(); if (mine !== turn) return; } };
     void opened.then(() => { if (mine === turn) later = window.setTimeout(() => void fill(), 200); });
   }

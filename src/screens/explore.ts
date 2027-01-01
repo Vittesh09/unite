@@ -11,7 +11,7 @@ import { HAS_SOUND, soundWave } from '../ui/sound-wave';
 import { findByName, type SkyObject } from '../sky/catalogue';
 import { quotesFooter } from '../ui/quotes';
 import { proMark } from '../ui/pro-mark';
-import { openFinder } from './explore-finder';
+import { openFinder, openWorlds } from './explore-finder';
 import { indianSky } from './indian-sky';
 
 /** Constellations and the deep sky share one, taking turns, with a list to look through. */
@@ -78,6 +78,8 @@ export function exploreScreen() {
   async function findMore() {
     if (all.hidden) return;
     const [label, , groups] = tabOf(place);
+    // Few enough to see all at once, in the order the arrows go.
+    if (place.group === 'planets') { openWorlds(label, inTurn(PLACES, groups), place, show); return; }
     openFinder(label, inTurn(await loadMore(), groups), (picked, close) => {
       if (picked.pro) withPro(FEATURE[picked.group], () => { close(); go(picked); });
       else { close(); go(picked); }
@@ -125,12 +127,13 @@ export function exploreScreen() {
     title.textContent = place.name;
     title.dataset.long = String(place.name.length > 18 ? 2 : place.name.length > 11 ? 1 : 0);
     action.replaceChildren(...(look ? [look] : []));
-    all.hidden = place.group === 'planets' || place.group === 'exotic';
+    all.hidden = place.group === 'exotic';
+    const few = place.group === 'planets';
     mark.hidden = !place.live;
     if (HAS_SOUND && place.live === 'hole') wave ??= soundWave();
     hero.classList.toggle('has-more', !all.hidden);
-    all.replaceChildren(icon('search'), 'See more');
-    all.setAttribute('aria-label', 'All constellations, clusters, nebulas and galaxies');
+    all.replaceChildren(...(few ? [] : [icon('search')]), 'See more');
+    all.setAttribute('aria-label', few ? 'See more: the Sun, the Moon and the planets' : 'See more: all constellations, clusters, nebulas and galaxies');
     const now = new Date();
     const months = place.facts.find(([label]) => label === BEST)?.[1];
     const best = months && bestHere(months, findByName(place.sky)!.dec, getState().place.lat);

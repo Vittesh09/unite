@@ -70,10 +70,10 @@
   --red-light: #ff7466;
   --amber: #ff8d7c;
 }
-.night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-ring, .moon-stars, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .gold canvas, .dust, .top-gold, .offer, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
+.night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-clouds, .moon-ring, .moon-stars, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .gold canvas, .dust, .top-gold, .offer, .eclipse-stage canvas, .ruler canvas, video) { filter: url(#night-red); }
 /* An iPhone leaves out a filter that is drawn like the one above on anything 3D, so there the same red is made from the ones built in. */
 @supports (-webkit-touch-callout: none) {
-  .night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-ring, .moon-stars, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .gold canvas, .dust, .top-gold, .offer, .eclipse-stage canvas, .ruler canvas, video) { filter: grayscale(1) brightness(0.4) sepia(1) hue-rotate(-42deg) saturate(5) brightness(0.886); }
+  .night :is(img, .art, .tour-chart, .tour-line, .tour-planets, .tour-sky, .moon-globe, .moon-clouds, .moon-ring, .moon-stars, .rail canvas, .rail img, .event-art, .poster-stage canvas, .moment-disc, .rewind canvas, .gold canvas, .dust, .top-gold, .offer, .eclipse-stage canvas, .ruler canvas, video) { filter: grayscale(1) brightness(0.4) sepia(1) hue-rotate(-42deg) saturate(5) brightness(0.886); }
 }
 /* The filter makes these rows red as a whole, so their words start out light. */
 .night .offer { --moonlight: #fff; --haze: #d2d2d2; color: #fff; }

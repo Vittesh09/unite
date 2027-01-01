@@ -17,8 +17,8 @@ import { HAS_SOUND } from '../ui/sound-wave';
 import { moonReport } from '../ui/moon-globe';
 import { SITE } from '../lib/site';
 import { updateNow, updateWaiting } from '../lib/update';
-import { getState, placeLabel, subscribe, update } from '../lib/store';
-import { cloudBetween, FORECASTER, FORECAST_SENDS, loadClouds } from '../pro/clouds';
+import { getState, placeLabel, subscribe, update, wantsClouds } from '../lib/store';
+import { cloudBetween, FORECASTER, FORECAST_SENDS, loadClouds, pretendCloudy, pretending } from '../pro/clouds';
 import { canSwitchPro, hasPass, hasPro, SELLING, showPlans, switchPro } from '../pro/access';
 import { canFrame } from '../pro/orders';
 import { switchRow } from '../ui/list';
@@ -37,8 +37,8 @@ function cloudRow() {
   let asked = 0;
   async function paint() {
     const mine = ++asked;
-    const { clouds, place } = getState();
-    if (!clouds) { state.replaceChildren(); return; }
+    const { place } = getState();
+    if (!wantsClouds()) { state.replaceChildren(); return; }
     state.replaceChildren('Checking…');
     const found = await loadClouds(place);
     if (mine !== asked) return;
@@ -52,7 +52,7 @@ function cloudRow() {
 }
 
 const openCredits = () => openPanel('Credits', h('div', { class: 'credits' },
-  h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened. Planets: NASA/JPL-Caltech, with Jupiter from Cassini (Space Science Institute, PIA07782), Venus from Mariner 10 (PIA23791), Mercury from MESSENGER (Johns Hopkins APL/Carnegie Institution of Washington, PIA15160) and Neptune from Voyager 2 (PIA01492), toned to match how they look to the eye.'),
+  h('p', {}, 'Milky Way panorama: ESO/S. Brunier, CC BY 4.0, with its stars softened. Planets: NASA/JPL-Caltech, with Jupiter from Cassini (Space Science Institute, PIA07782), Venus from Mariner 10 (PIA23791), Mercury from MESSENGER (Johns Hopkins APL/Arizona State University/Carnegie Institution of Washington, PIA15160 to PIA15163 and PIA17230), Mars from Viking (USGS Astrogeology) and Neptune from Voyager 2 (PIA01492), toned to match how they look to the eye.'),
   h('p', {}, 'Vikram on the Moon, seen by the Pragyan rover: ISRO, Chandrayaan-3 gallery, isro.gov.in, cropped. Perseverance and Ingenuity on Mars: NASA/JPL-Caltech/MSSS, PIA24542, cropped. Falcon 9 carrying cargo to the space station: NASA/John Kraus, NHQ20261013_admin_0003, cropped. Unite is an independent app. It isn’t connected with or endorsed by ISRO, NASA, SpaceX or any company it names.'),
   h('p', {}, `Satellite orbits: CelesTrak. Launches and headlines: Launch Library 2 and Spaceflight News by The Space Devs, with each story credited to its publisher. Weather: ${FORECASTER}, CC BY 4.0${FORECASTER === 'Open-Meteo' ? '' : ', hours filled in between'}. Names of towns: GeoNames, CC BY 4.0, shortened. Night lights: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.`),
   h('p', {}, 'Astronomy Engine © Don Cross, MIT licence. Anek © The Anek Project Authors (Ek Type) and Inter © The Inter Project Authors, SIL Open Font License 1.1. Icons: Hugeicons © Hugeicons, MIT licence. Capacitor © Drifty Co., MIT licence. satellite.js © Shashwat Kandadai and contributors, MIT licence.'),
@@ -122,6 +122,7 @@ export function openSettings() {
     plans.replaceChildren(...[row(name, value, () => showPlans()),
       canFrame() ? row('Orders and receipts', '', openReceipts) : null,
       canSwitchPro ? h('li', {}, switchRow('Pro unlocked (test only)', null, hasPro(), switchPro)) : null,
+      canSwitchPro ? h('li', {}, switchRow('Cloudy tonight (test only)', null, pretending(), (on) => { pretendCloudy(on); update({ clouds: true }); })) : null,
       canSwitchPro ? row('First opening (test only)', '', () => { sessionStorage.setItem('first', '1'); location.reload(); }) : null,
       canSwitchPro ? row('Moon (test only)', [/Chrome\/\d+/.exec(navigator.userAgent)?.[0], ...moonReport].join(', '), () => paintPlans()) : null].filter((li) => li !== null));
   };

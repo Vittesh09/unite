@@ -32,6 +32,16 @@ describe('saved state', () => {
     expect(restore('{"place":{"lat":400,"lon":0,"source":"manual"}}').place.source).toBe('default');
     expect(restore('{"layers":{"grid":true}}').layers).toMatchObject({ grid: true, lines: true });
   });
+  it('shows clouds from the start, and leaves them off for whoever turned them off', () => {
+    expect(restore(null).clouds).toBe(true);
+    // Saved by an older version, where off was only how it came.
+    expect(restore('{"clouds":false}').clouds).toBe(true);
+    expect(restore('{"clouds":false}', true).clouds).toBe(false);
+    expect(restore('{"clouds":true}', true).clouds).toBe(true);
+    expect(restore('{"clouds":false,"cloudsFirst":true}').clouds).toBe(false);
+    // Turned off in the old version, then the cache was cleared: once it has been read, it stays off.
+    expect(restore(JSON.stringify(restore('{"clouds":false}', true))).clouds).toBe(false);
+  });
 });
 
 describe('navigation', () => {

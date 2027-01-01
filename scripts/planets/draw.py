@@ -69,7 +69,7 @@ north = np.arcsin(np.clip(Y / np.maximum(1, FAR), -1, 1))
 east = np.arcsin(np.clip(X / np.maximum(1, FAR) / np.maximum(np.cos(north), 1e-3), -1, 1))
 WARM = np.array([1.04, 1.0, 0.92])
 planets['jupiter'] = sample(chart, SPOT + 130 + east / np.pi * 900, 450 - north / np.pi * 900) * WARM
-# The half that Explore wraps round its globe, as a flat map.
+# One half as a flat map. Nothing uses it since maps.py made the whole one, but it keeps its cell.
 flat = np.meshgrid(np.arange(CELL) + 0.5, np.arange(CELL) + 0.5)
 JUPITER_MAP = sample(chart, SPOT - 450 + 130 + flat[0] / CELL * 900, flat[1] / CELL * 900) * WARM
 # Venus: cloud from edge to edge, as the eye would see it.

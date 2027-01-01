@@ -142,9 +142,21 @@ button.rail-item:active, .spot:active, .pick:active { background: var(--raised);
 .night .moon-bead path { fill: var(--moonlight); }
 .moon-stars { position: absolute; inset: -20%; width: 140%; height: 140%; pointer-events: none; }
 
+/* Over the Moon and under its ring. It fades out towards the ring, so the month stays clear. */
+.moon-clouds { position: absolute; inset: 4%; overflow: hidden; border-radius: 50%; opacity: 0; transition: opacity var(--slow); pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 56%, transparent); mask-image: radial-gradient(closest-side, #000 56%, transparent); }
+.moon-clouds.is-over { opacity: 1; }
+.cloud-bank { position: absolute; left: 0; display: flex; width: 440%; height: 110%; animation: drift 110s linear infinite paused; }
+.cloud-bank:first-child { top: -22%; }
+.cloud-bank + .cloud-bank { top: 12%; width: 360%; height: 90%; animation-duration: 76s; }
+.cloud-bank canvas { flex: none; width: 50%; height: 100%; }
+.is-over .cloud-bank { animation-play-state: running; }
+@keyframes drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .cloud-bank { animation: none; } }
+
 /* Words and buttons share the page's left edge. The Moon above is the only thing in the middle. */
 /* Always room for two lines, so nothing below moves as the nights go by. */
-.hero-line { --said: calc(var(--big) - 2px); display: grid; align-content: start; justify-items: start; min-height: calc(36px + 2.16 * var(--said) + 6px + 1.65rem + 112px); margin-top: 12px; }
+.hero-line { --said: calc(var(--big) - 2px); display: grid; align-content: start; justify-items: start; min-height: calc(36px + 2.16 * var(--said) + 6px + 2.7rem + 4px + 56px); margin-top: 12px; }
 .hero-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 32px; color: var(--haze); font-size: var(--tiny); font-variant-numeric: lining-nums tabular-nums; }
 .hero-back { position: relative; flex: none; font-size: var(--small); font-weight: 500; line-height: 32px; }
 .hero-back::after { content: ''; position: absolute; inset: -8px -12px; }
@@ -152,15 +164,20 @@ button.rail-item:active, .spot:active, .pick:active { background: var(--raised);
 /* Which night the row is about, close under its heading. */
 .screen .section-head:has(+ :is(.up-day, .best-line)) { margin-bottom: var(--near); }
 .up-day { margin-bottom: 16px; color: var(--haze); font-size: var(--tiny); }
-/* The Indian sky, in one line under the Moon's place. */
-.hero-nakshatra { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 16px; color: var(--moonlight); font-size: var(--text); font-weight: 500; line-height: 1.3; text-align: left; text-wrap: balance; }
 .sign { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.hero-nakshatra .icon { flex: none; width: 16px; height: 16px; margin-left: -4px; color: var(--haze); }
-/* One place for the clouds, under the nakshatra: first the way to add them, then what they are. */
-.hero-cloud { min-height: 48px; }
-.hero-cloud > * { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: var(--small); text-align: left; }
-.hero-cloud .icon { flex: none; width: 26px; height: 26px; }
-.hero-where { margin-top: 6px; color: var(--haze); font-size: var(--tiny); }
+/* The clouds and the next event on one line, with a thin line between. Where both don't fit, the event goes under the clouds and the line,
+   which then stands left of everything, is cut off with the rest of the margin. 16px on both sides of it, counted to what is drawn. */
+.hero-row { --gap: 32.5px; display: flex; flex-wrap: wrap; width: calc(100% + var(--gap)); min-height: 48px; margin: 8px 0 0 calc(-1 * var(--gap)); clip-path: inset(0 0 0 calc(var(--gap) - 4px)); transition: opacity var(--open); }
+.hero-row.is-waiting { opacity: 0; visibility: hidden; }
+.hero-cloud:not(:empty), .hero-soon:not(:empty) { padding-left: var(--gap); }
+.hero-soon { background: linear-gradient(var(--faint), var(--faint)) 16px 50% / 1px 24px no-repeat; }
+.hero-cloud > *, .hero-soon > * { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: var(--small); font-weight: 400; line-height: 1.3; white-space: nowrap; }
+.hero-row .icon { flex: none; width: 26px; height: 26px; }
+.hero-soon small { display: inline; margin-left: 8px; color: var(--haze); font-size: var(--tiny); }
+.hero-where:empty { display: none; }
+.hero-where + .hero-where { margin-top: var(--near); }
+.hero-where:empty + .hero-where { margin-top: 6px; }
+.hero-where { margin-top: 6px; font-size: var(--text); line-height: 1.35; }
 .summary { margin-top: 10px; color: var(--haze); }
 
 
@@ -527,7 +544,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
   .moon-time { width: min(90vw, 38vh); }
   .hero-line { margin-top: 0; }
   .hero-line h1 { font-stretch: 112%; }
-  .hero-where { margin-top: 2px; }
+  .hero-where { margin-top: 4px; }
 }
 
 /* Moments: the picture first, then what to do with it, with room between */
@@ -616,7 +633,7 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .news-page .tiles { margin-top: 14px; }
 .news-page .switch-row { margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .place-here.is-busy .icon { animation: none; opacity: 0.5; } }
-.tonight > .hero-line + section { margin-top: 48px; }
+.tonight > .hero-line + section { margin-top: 28px; }
 
 /* Notifications */
 .alerts-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; padding-top: 8px; }

@@ -17,7 +17,10 @@ export interface Sighting { id: string; date: string; object: string; place: str
 /** `launches` is ISRO's: it was the only kind once, and people have it saved. */
 export interface Alerts { stations: boolean; events: boolean; launches: boolean; nasa: boolean; companies: boolean; world: boolean }
 
-interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean; telescope: Telescope; pro: boolean; aloud: boolean;
+interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean;
+  /** Whether `clouds` was saved since the forecast is on from the start. Before that, off was only how it came. */
+  cloudsFirst: boolean;
+  telescope: Telescope; pro: boolean; aloud: boolean;
   /** The least important sky event to send a notification for. */
   alertLevel: Priority;
   moments: Moment[];
@@ -51,7 +54,8 @@ const DEFAULTS: Saved = {
   alerts: { stations: false, events: false, launches: false, nasa: false, companies: false, world: false },
   alertLevel: 1,
   bells: [],
-  clouds: false,
+  clouds: true,
+  cloudsFirst: true,
   pro: false,
   aloud: false,
   moments: [],
@@ -69,21 +73,26 @@ const DEFAULTS: Saved = {
 export const isValidPlace = (lat: number, lon: number) =>
   Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180;
 
-export function restore(json: string | null): Saved {
+/** `hadForecast`: a forecast was fetched once, so someone who has it off turned it off themselves. */
+export function restore(json: string | null, hadForecast = false): Saved {
   try {
     const saved = JSON.parse(json ?? '{}') as Partial<Saved>;
     const place = saved.place && saved.place.source !== 'default' && isValidPlace(saved.place.lat, saved.place.lon) ? saved.place : DEFAULTS.place;
-    return { ...DEFAULTS, ...saved, place, layers: { ...DEFAULTS.layers, ...saved.layers }, // Launch reminders were once part of the sky event switch.
+    const clouds = saved.cloudsFirst ? saved.clouds ?? true : saved.clouds || !hadForecast;
+    return { ...DEFAULTS, ...saved, place, clouds, cloudsFirst: true, layers: { ...DEFAULTS.layers, ...saved.layers }, // Launch reminders were once part of the sky event switch.
       alerts: { ...DEFAULTS.alerts, launches: saved.alerts?.events ?? false, ...saved.alerts }, telescope: { ...DEFAULTS.telescope, ...saved.telescope } };
   } catch {
     return DEFAULTS;
   }
 }
 
-let state: State = { ...restore(globalThis.localStorage?.getItem(KEY) ?? null), time: null, finder: null };
+const hadForecast = () => Object.keys(globalThis.localStorage ?? {}).some((key) => key.startsWith('unite.live.clouds.'));
+let state: State = { ...restore(globalThis.localStorage?.getItem(KEY) ?? null, hadForecast()), time: null, finder: null };
 const listeners = new Set<(state: State, changed: Set<keyof State>) => void>();
 
 export const getState = () => state;
+/** The forecast is for where someone is, so it waits until they have said. */
+export const wantsClouds = () => state.clouds && state.place.source !== 'default';
 export const skyTime = () => state.time ?? new Date();
 
 export function update(patch: Partial<State>) {

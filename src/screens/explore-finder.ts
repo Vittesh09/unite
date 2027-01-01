@@ -9,6 +9,13 @@ import { proMark } from '../ui/pro-mark';
 const ZODIAC = new Set(['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpius', 'Sagittarius', 'Capricornus', 'Aquarius', 'Pisces']);
 const fold = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+/** The Sun, the Moon and the planets, each with its picture. One tap goes straight there. */
+export function openWorlds(title: string, places: Place[], now: Place, go: (place: Place) => void) {
+  const close = openTray(title, h('ul', { class: 'worlds' }, places.map((place) => h('li', {},
+    h('button', { type: 'button', 'aria-current': place === now ? 'true' : null, onclick: () => { close(); if (place !== now) go(place); } },
+      h('img', { src: `images/${place.name === 'Saturn' ? 'saturn-lit' : place.name.toLowerCase()}.webp`, alt: '' }), h('span', {}, place.name))))));
+}
+
 /** One long list, with a search and a few simple groups. */
 export function openFinder(title: string, places: Place[], pick: (place: Place, close: () => void) => void) {
   const here = getState().place;

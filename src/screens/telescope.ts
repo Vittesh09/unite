@@ -3,7 +3,7 @@ import { HOUR_MS, sunAltitude } from '../astro/ephemeris';
 import { h, icon } from '../lib/dom';
 import { compassPoint, formatTime } from '../lib/format';
 import { openInSky } from '../lib/open-sky';
-import { getState, update } from '../lib/store';
+import { getState, update, wantsClouds } from '../lib/store';
 import { cloudBetween, loadClouds } from '../pro/clouds';
 import { optics, scoreNight, targetsFor, type NightScore, type Telescope } from '../pro/planner';
 import type { SkyObject } from '../sky/catalogue';
@@ -147,7 +147,7 @@ export function openTelescope() {
       night.getsDark && night.darkHours < 2 ? h('span', {}, 'Bright Moon') : null, clouds), tonight)));
   paint();
 
-  if (getState().clouds) void loadClouds(place).then((live) => {
+  if (wantsClouds()) void loadClouds(place).then((live) => {
     const cover = live && cloudBetween(live.data, when, new Date(when.getTime() + 2 * HOUR_MS));
     if (cover != null) clouds.textContent = `${Math.round(cover * 100)}% cloud`;
   });
