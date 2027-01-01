@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bestViewing } from '../src/astro/night';
 import { bodyDirection, moonInfo, sunAltitude } from '../src/astro/ephemeris';
 import { goBack, pushBack } from '../src/lib/back';
@@ -41,6 +41,31 @@ describe('saved state', () => {
     expect(restore('{"clouds":false,"cloudsFirst":true}').clouds).toBe(false);
     // Turned off in the old version, then the cache was cleared: once it has been read, it stays off.
     expect(restore(JSON.stringify(restore('{"clouds":false}', true))).clouds).toBe(false);
+  });
+  describe('from one start to the next', () => {
+    afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
+    const phone = (saved: Record<string, string>) => {
+      const kept = Object.assign(Object.create({ getItem(this: Record<string, string>, key: string) { return this[key] ?? null; }, setItem(this: Record<string, string>, key: string, value: string) { this[key] = value; } }), saved) as Record<string, string>;
+      vi.stubGlobal('localStorage', kept);
+      return kept;
+    };
+    const start = async () => { vi.resetModules(); return (await import('../src/lib/store')).getState(); };
+    it('keeps the forecast on once an update has turned it on', async () => {
+      const kept = phone({ 'unite.state.v3': '{"clouds":false,"moments":[{"id":"1"}]}' });
+      expect((await start()).clouds).toBe(true);
+      kept['unite.live.clouds.19.1.72.9'] = '{}';
+      const next = await start();
+      expect(next.clouds).toBe(true);
+      expect(next.moments).toHaveLength(1);
+    });
+    it('leaves it off for whoever turned it off, and damaged data alone', async () => {
+      phone({ 'unite.state.v3': '{"clouds":false}', 'unite.live.clouds.19.1.72.9': '{}' });
+      await start();
+      expect((await start()).clouds).toBe(false);
+      const kept = phone({ 'unite.state.v3': '{nope' });
+      await start();
+      expect(kept['unite.state.v3']).toBe('{nope');
+    });
   });
 });
 

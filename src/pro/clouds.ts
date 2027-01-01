@@ -27,7 +27,12 @@ export function loadClouds({ lat, lon }: LatLon): Promise<Live<Clouds> | null> {
   }
   const [la, lo] = [coarse(lat), coarse(lon)];
   return loadLive<Clouds>(`clouds.${RELAY ? 'met.' : ''}${la}.${lo}`, 2 * 3_600_000, async () => {
-    if (RELAY) return getJson<Clouds>(`${RELAY}/clouds?lat=${la}&lon=${lo}`);
+    if (RELAY) {
+      const sent = await getJson<Partial<Clouds>>(`${RELAY}/clouds?lat=${la}&lon=${lo}`);
+      // Anything else counts as no answer, so Home offers to try again.
+      if (!Array.isArray(sent.hours) || !Array.isArray(sent.cover)) throw new Error('No forecast in the answer');
+      return sent as Clouds;
+    }
     const { hourly } = await getJson<{ hourly: { time: number[]; cloud_cover: (number | null)[] } }>(
       `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=cloud_cover&forecast_days=8&timeformat=unixtime`);
     return { hours: hourly.time.map((t) => t * 1000), cover: hourly.cloud_cover };

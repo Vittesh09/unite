@@ -87,7 +87,11 @@ export function restore(json: string | null, hadForecast = false): Saved {
 }
 
 const hadForecast = () => Object.keys(globalThis.localStorage ?? {}).some((key) => key.startsWith('unite.live.clouds.'));
-let state: State = { ...restore(globalThis.localStorage?.getItem(KEY) ?? null, hadForecast()), time: null, finder: null };
+const keep = ({ time: _time, finder: _finder, ...saved }: State) => localStorage.setItem(KEY, JSON.stringify(saved));
+const found = globalThis.localStorage?.getItem(KEY) ?? null;
+let state: State = { ...restore(found, hadForecast()), time: null, finder: null };
+// Saved from before the forecast was on from the start: kept as it is now, or by the next start the forecast that has come since would look like one turned off.
+try { if (found && !(JSON.parse(found) as Partial<Saved>).cloudsFirst) keep(state); } catch { /* Unreadable or full: it is left alone. */ }
 const listeners = new Set<(state: State, changed: Set<keyof State>) => void>();
 
 export const getState = () => state;
@@ -99,10 +103,7 @@ export function update(patch: Partial<State>) {
   state = { ...state, ...patch };
   const changed = new Set(Object.keys(patch) as (keyof State)[]);
   // The viewing time changes many times a second while it is dragged, and is never kept.
-  if (changed.size > 1 || !changed.has('time')) {
-    const { time: _time, finder: _finder, ...saved } = state;
-    localStorage.setItem(KEY, JSON.stringify(saved));
-  }
+  if (changed.size > 1 || !changed.has('time')) keep(state);
   listeners.forEach((listener) => listener(state, changed));
 }
 
