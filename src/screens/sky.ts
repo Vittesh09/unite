@@ -590,6 +590,7 @@ export function skyScreen(onExit: () => void) {
       h('div', { class: 'time-row' }, step(-1, 'Day before'), play, step(1, 'Day after')))];
   }
 
+  window.addEventListener('clock', () => { if (here) refreshScene(); });
   subscribe((state, changed) => {
     if (!view || !here) return;
     if (changed.has('layers')) view.setLayers(state.layers);
