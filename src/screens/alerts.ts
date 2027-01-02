@@ -2,14 +2,15 @@
 import { Capacitor } from '@capacitor/core';
 import type { Priority } from '../astro/sky-events';
 import { h } from '../lib/dom';
-import { formatTime, relativeDay } from '../lib/format';
+import { daysBetween, formatTime, relativeDay } from '../lib/format';
 import { locateDevice, locationAllowed, useCity } from '../lib/location';
 import { openPhoneSettings } from '../lib/phone-settings';
 import { getState, placeLabel, subscribe, update } from '../lib/store';
 import { withPro } from '../pro/access';
-import { alertLevel, alertsAllowed, alertsOnTime, anyAlerts, anyLaunchAlerts, askOnTime, canAlert, planAlerts, plannedAlerts } from '../pro/alerts';
+import { alertLevel, alertsAllowed, alertsOnTime, anyAlerts, anyLaunchAlerts, arrived, askOnTime, canAlert, checkArrived, markSeen, openAlert, planAlerts, plannedAlerts } from '../pro/alerts';
 import { alertSwitch, LAUNCH_HINT, launchSwitches, setPlaceAsker } from '../ui/bells';
 import { pickCity } from '../ui/city-picker';
+import { lineButton } from '../ui/list';
 import { openPanel } from '../ui/panel';
 import { proMark } from '../ui/pro-mark';
 
@@ -45,6 +46,7 @@ setPlaceAsker(askPlace);
 
 export function openAlerts() {
   const problems = h('div', { class: 'alert-problems' });
+  const latest = h('section', { class: 'alerts-latest' });
   const where = h('section');
   const next = h('section');
 
@@ -61,6 +63,18 @@ export function openAlerts() {
   const paintLevel = () => {
     levels.querySelectorAll('input').forEach((i) => { i.checked = Number(i.value) === alertLevel(); });
   };
+
+  /** What has come in the last day. Seeing it here takes the dot off the bell. */
+  function paintLatest() {
+    const list = arrived();
+    latest.replaceChildren(...(list.length ? [h('h2', {}, 'Latest'), h('ul', {}, list.map(({ at, title, open }) => {
+      const date = new Date(at);
+      const when = `${daysBetween(date, new Date()) === 1 ? 'Yesterday' : relativeDay(date)}, ${formatTime(date)}`;
+      return open ? lineButton(null, title, when, () => openAlert(open))
+        : h('li', {}, h('div', { class: 'event' }, h('span', { class: 'event-text' }, h('strong', {}, title), h('span', {}, when))));
+    }))] : []));
+    if (!document.hidden) markSeen();
+  }
 
   function paint() {
     const { place } = getState();
@@ -88,15 +102,18 @@ export function openAlerts() {
       h('button', { type: 'button', class: 'button button-line', onclick: () => void askOnTime().then(check) }, 'Allow on-time alerts'))] : []), ...(found.length ? [h('div', { class: 'alert-problem', role: 'alert' }, found.map((t) => h('p', {}, t)), (!send && anyAlerts()) || (!see && place.source === 'device') ? settingsButton() : null)] : []));
   }
 
-  const back = () => { if (!document.hidden) void check(); };
+  const back = () => { if (!document.hidden) { void check(); paintLatest(); } };
   document.addEventListener('visibilitychange', back);
   const stop = subscribe((_, changed) => {
+    if (changed.has('notices')) paintLatest();
     if (changed.has('place') || changed.has('alerts') || changed.has('alertLevel') || changed.has('bells')) { paint(); void check(); }
     if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { paintLevel(); paint(); }
   });
   paint();
+  paintLatest();
+  void checkArrived();
   void check();
-  const close = openPanel('Notifications', h('div', { class: 'alerts-page' }, problems,
+  const close = openPanel('Notifications', h('div', { class: 'alerts-page' }, latest, problems,
     h('section', {}, h('h2', {}, 'Tell me about'),
       alertSwitch('stations', 'Satellites above me', '10 minutes before'),
       alertSwitch('events', 'Sky events', 'Eclipses, meteors and planets')),

@@ -116,6 +116,8 @@ button.rail-item:active, .spot:active, .pick:active { background: var(--raised);
 /* Tonight */
 .top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
 .top .icon-button { background: rgb(0 0 0 / 0.55); }
+/* A dot with a dark edge, so it stays clear of the bell in every colour. */
+.top-bell.has-new::before { content: ''; position: absolute; z-index: 1; top: 7px; left: 26px; width: 9px; height: 9px; border: 2px solid #000; border-radius: 50%; background: var(--red-light); box-sizing: content-box; }
 .top > .place { flex: 1; min-width: 0; text-align: left; }
 .place { display: flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 500; }
 .place .icon { width: 20px; height: 20px; }
@@ -643,6 +645,8 @@ select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; appearance: none
 .pro-mark { flex: none; position: relative; color: inherit; font-weight: 500; }
 .has-pro .pro-mark { display: none; }
 .alert-problems:empty { display: none; }
+.alerts-latest:empty { display: none; }
+.alerts-latest ul { width: 100%; margin: 0; padding: 0; list-style: none; }
 .alert-problem { display: grid; justify-items: start; gap: 14px; }
 .alert-problem:empty { display: none; }
 .alert-problems .alert-problem { padding: 18px; border: 1px solid var(--red-light); border-radius: 18px; }

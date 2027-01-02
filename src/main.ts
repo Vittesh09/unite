@@ -30,7 +30,7 @@ import { newsScreen } from './screens/news';
 import { findByName, type SkyObject } from './sky/catalogue';
 import { directionOf } from './sky/object';
 import { canSwitchPro, checkPro, hasPro, PASS, SELLING, setGivenListener, setPlansOpener, watchPayments } from './pro/access';
-import { onAlertTap, planAlerts, refreshLaunches } from './pro/alerts';
+import { checkArrived, onAlertTap, planAlerts, refreshLaunches } from './pro/alerts';
 import { onOrbits, refreshOrbits } from './space/satellites';
 import { playIntro } from './ui/intro';
 import { pager } from './ui/pages';
@@ -194,6 +194,7 @@ const firstVisit = again || !getState().welcomed;
 const tour = firstVisit ? welcome(home.moon) : null;
 void playIntro(firstVisit, Promise.all([tour?.ready, clockKnown])).then(async () => {
   setOpened();
+  void checkArrived();
   // The sky needs a place, so that is the first thing asked for afterwards.
   if (await tour?.begin() && getState().place.source === 'default') openPlace(true);
   // Once Home has settled, get the sky ready behind it.

@@ -30,8 +30,8 @@ describe('notifications', () => {
   it('gives the time instead of a countdown when the phone may deliver late', () => {
     update({ place: mumbai, alerts: { ...off, stations: true }, alertLevel: 3 });
     const pass = plannedAlerts(NOW).find((a) => a.title.endsWith('in 10 minutes'))!;
-    expect(asNotification(pass, 0, true)).toMatchObject({ title: pass.title, isExactNotification: true });
-    const late = asNotification(pass, 0, false);
+    expect(asNotification(pass, true)).toMatchObject({ title: pass.title, isExactNotification: true });
+    const late = asNotification(pass, false);
     expect(late.isExactNotification).toBe(false);
     expect(late.title).toMatch(/ at \d/);
     expect(plannedAlerts(NOW).filter((a) => /minutes|now$/.test(a.title) && !a.clock)).toEqual([]);

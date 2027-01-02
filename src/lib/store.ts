@@ -1,4 +1,5 @@
 /** App state. Everything except the viewing time is kept between launches. */
+import type { SkyEvent } from '../astro/sky-events';
 import type { LatLon } from '../astro/ephemeris';
 import { home } from './home';
 import { placeName } from './towns';
@@ -14,10 +15,14 @@ export interface Place extends LatLon {
 }
 export interface Layers { lines: boolean; milkyway: boolean; atmosphere: boolean; ground: boolean; dsos: boolean; grid: boolean; hindi: boolean; satellites: boolean; figures: boolean }
 export interface Sighting { id: string; date: string; object: string; place: string; notes: string }
+/** What a tap on the notification shows in Astro Walk. */
+export interface AlertTarget { date: number; target: SkyEvent['target'] | string; pass: boolean }
+/** A notification planned for this phone, kept for a day after it has come. `came` once it was really shown, `seen` once someone has looked. */
+export interface Notice { at: number; title: string; open?: AlertTarget; came?: boolean; seen?: boolean }
 /** `launches` is ISRO's: it was the only kind once, and people have it saved. */
 export interface Alerts { stations: boolean; events: boolean; launches: boolean; nasa: boolean; companies: boolean; world: boolean }
 
-interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; clouds: boolean;
+interface Saved { place: Place; layers: Layers; nightMode: boolean; welcomed: boolean; walkSeen: boolean; log: Sighting[]; alerts: Alerts; bells: string[]; notices: Notice[]; clouds: boolean;
   /** Whether `clouds` was saved since the forecast is on from the start. Before that, off was only how it came. */
   cloudsFirst: boolean;
   telescope: Telescope; pro: boolean; aloud: boolean;
@@ -54,6 +59,7 @@ const DEFAULTS: Saved = {
   alerts: { stations: false, events: false, launches: false, nasa: false, companies: false, world: false },
   alertLevel: 1,
   bells: [],
+  notices: [],
   clouds: true,
   cloudsFirst: true,
   pro: false,

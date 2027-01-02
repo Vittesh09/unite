@@ -7,7 +7,7 @@ import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/loc
 import { DAY_MS } from '../astro/ephemeris';
 import { upcomingSkyEvents, type Priority, type SkyEvent } from '../astro/sky-events';
 import { compassPoint, daysBetween, formatTime } from '../lib/format';
-import { getState, type Alerts } from '../lib/store';
+import { getState, update, type Alerts, type AlertTarget, type Notice } from '../lib/store';
 import { findPasses } from '../space/orbits';
 import { comingLaunches, isPrivate, isStarlink, rocketOf, savedLaunches, type Whose } from '../space/news';
 import { ISS, orbit, satellites, TIANGONG } from '../space/satellites';
@@ -23,10 +23,8 @@ const FAINT_DAYS = 4;
 /** Nothing is sent between half past ten at night and half past five in the morning. */
 const QUIET = [22.5, 5.5] as const;
 
-/** What a tap on the notification shows in Astro Walk. */
-export interface AlertTarget { date: number; target: SkyEvent['target'] | string; pass: boolean }
-/** `clock` is the title for a phone that may deliver late, where a countdown would be wrong. */
-export interface Alert { at: Date; priority: Priority; title: string; clock?: string; body: string; open?: AlertTarget }
+/** `clock` is the title for a phone that may deliver late, where a countdown would be wrong. `later` is for reading hours afterwards, where “tonight” would be wrong too. */
+export interface Alert { at: Date; priority: Priority; title: string; clock?: string; later?: string; body: string; open?: AlertTarget }
 
 /** Worked-out times shift by minutes between runs, so an event is known by its name and month. */
 export const bellKey = ({ title, date }: SkyEvent) => `${title} ${date.getFullYear()}-${date.getMonth() + 1}`;
@@ -53,14 +51,14 @@ function eventAlerts(event: SkyEvent): Alert[] {
     // An eclipse is worth planning for: the evening before, then just as it starts.
     const eve = eveningOf(start, -1);
     return [
-      { at: eve, priority, title: `${title} ${whenFrom(eve, start)}`, body: `It starts at ${formatTime(start)}. ${detail}`, open },
+      { at: eve, priority, title: `${title} ${whenFrom(eve, start)}`, later: title, body: `It starts at ${formatTime(start)}. ${detail}`, open },
       { at: new Date(start.getTime() - 30 * MINUTE), priority, title: `${title} starts in 30 minutes`, clock: `${title} starts at ${formatTime(start)}`, body: detail, open },
     ];
   }
   // The evening of the event, or the evening before for one in the small hours.
   const evening = eveningOf(date, date.getHours() < 12 ? -1 : 0);
   const main = { at: evening, priority, title, body: detail, open };
-  return priority === 1 ? [{ ...main, at: eveningOf(evening, -1), title: `Tomorrow night: ${title}` }, main] : [main];
+  return priority === 1 ? [{ ...main, at: eveningOf(evening, -1), title: `Tomorrow night: ${title}`, later: title }, main] : [main];
 }
 
 /** A pass right overhead is unmissable. A low one is easy to lose behind a building. */
@@ -122,7 +120,7 @@ function launchAlerts(level: Priority): Alert[] {
     const before = new Date(at.getTime() - 30 * MINUTE);
     const body = alertOf(whose) === 'world' ? `${name}, from ${whose}.` : `${name}. Check ${whose}’s channel for the live broadcast.`;
     // Most American launches are in India's night. Those are told of before bed instead of not at all.
-    return [isQuiet(before) ? { at: bedtimeOf(before), priority, title: `${rocket} launches tonight at ${formatTime(at)}`, body }
+    return [isQuiet(before) ? { at: bedtimeOf(before), priority, title: `${rocket} launches tonight at ${formatTime(at)}`, later: `${rocket} launches at ${formatTime(at)}`, body }
       : { at: before, priority, title: `${rocket} launches in 30 minutes`, clock: `${rocket} launches at ${formatTime(at)}`, body }];
   });
 }
@@ -161,9 +159,11 @@ const CHANNELS = [
   { id: 'sky-3', name: 'Everything else', importance: 2 },
 ] as const;
 
+/** Named by its time, so a new plan never reuses the name of one that is still on the phone's screen. */
+const idOf = (at: number) => Math.floor(at / 1000);
 /** Big ones light up the screen. The smallest wait quietly in the list. */
-export const asNotification = ({ at, priority, title, clock, body, open }: Alert, i: number, onTime: boolean): LocalNotificationSchema => ({
-  id: i + 1, title: onTime ? title : clock ?? title, body, schedule: { at, allowWhileIdle: true }, isExactNotification: onTime, extra: open, channelId: CHANNELS[priority - 1].id,
+export const asNotification = ({ at, priority, title, clock, body, open }: Alert, onTime: boolean): LocalNotificationSchema => ({
+  id: idOf(at.getTime()), title: onTime ? title : clock ?? title, body, schedule: { at, allowWhileIdle: true }, isExactNotification: onTime, extra: { ...open, sent: at.getTime() }, channelId: CHANNELS[priority - 1].id,
   interruptionLevel: priority === 3 ? 'passive' : 'active', relevanceScore: 1 / priority,
 });
 
@@ -192,25 +192,85 @@ export async function askOnTime() {
   await planAlerts();
 }
 
+/** One that nobody looked at is old news after a day. */
+const KEPT = DAY_MS;
+/** What has come in the last day, newest first. */
+export const arrived = (now = Date.now()) => getState().notices.filter((n) => n.came && n.at > now - KEPT).sort((a, b) => b.at - a.at);
+export const anyNew = () => arrived().some((n) => !n.seen);
+/** For one notification, or for everything that has come. */
+export function markSeen(at?: number) {
+  const { notices } = getState();
+  const isMeant = (n: Notice) => !n.seen && (at === undefined ? !!n.came : n.at === at);
+  if (notices.some(isMeant)) update({ notices: notices.map((n) => (isMeant(n) ? { ...n, seen: true } : n)) });
+}
+
+/** Finds out which ones have really been shown, and forgets those from before yesterday. */
+async function settle() {
+  const isDue = (n: Notice) => !n.came && n.at <= Date.now();
+  let came = new Set<number>();
+  let allowed = true;
+  if (getState().notices.some(isDue)) {
+    allowed = await alertsAllowed();
+    const [pending, delivered] = await Promise.all([LocalNotifications.getPending(), LocalNotifications.getDeliveredNotifications()]);
+    const ids = (list: { notifications: { id: number }[] }) => new Set(list.notifications.map(({ id }) => id));
+    // Android lists one as pending even after showing it, so only one that is pending and not on the screen is still to come.
+    const [waiting, shown] = [ids(pending), ids(delivered)];
+    came = new Set(getState().notices.filter((n) => isDue(n) && (shown.has(idOf(n.at)) || (allowed && !waiting.has(idOf(n.at))))).map((n) => n.at));
+  }
+  const before = getState().notices;
+  const after = before.filter((n) => n.at > Date.now() - KEPT && (allowed || !isDue(n) || came.has(n.at))).map((n) => (came.has(n.at) ? { ...n, came: true } : n));
+  if (came.size || after.length !== before.length) update({ notices: after });
+}
+
+let timer = 0;
+/** Looks again when the next one is due, so the dot also comes and goes while Unite is open. */
+function watch() {
+  window.clearTimeout(timer);
+  const now = Date.now();
+  const times = getState().notices.map((n) => (n.came ? n.at + KEPT : n.at > now ? n.at : now + MINUTE));
+  if (times.length) timer = window.setTimeout(() => void checkArrived(), Math.min(Math.max(Math.min(...times) - now, 0) + 1000, 60 * MINUTE));
+}
+
 let queue = Promise.resolve();
+const inTurn = (work: () => Promise<void>) => {
+  queue = queue.then(work).catch(() => { /* The next start tries again. */ }).then(watch);
+  return queue;
+};
+export const checkArrived = (): Promise<void> => (canAlert() ? inTurn(settle) : Promise.resolve());
+
 /** Replaces every waiting notification with a fresh set. Runs one at a time so sets never mix. */
 export function planAlerts(): Promise<void> {
   if (!canAlert()) return Promise.resolve();
-  queue = queue.then(async () => {
+  return inTurn(async () => {
+    await settle();
     const { notifications: waiting } = await LocalNotifications.getPending();
     if (waiting.length) await LocalNotifications.cancel({ notifications: waiting.map(({ id }) => ({ id })) });
+    const keep = (planned: Notice[]) => update({ notices: [...getState().notices.filter((n) => n.came), ...planned] });
+    keep([]);
     if (!anyAlerts() || !(await alertsAllowed())) return;
     if (Capacitor.getPlatform() === 'android') for (const channel of CHANNELS) await LocalNotifications.createChannel(channel);
     // Asking for exact times without permission would throw the person into Android’s settings on every start.
     const onTime = await alertsOnTime();
-    const notifications = plannedAlerts(new Date()).map((alert, i) => asNotification(alert, i, onTime));
-    if (notifications.length) await LocalNotifications.schedule({ notifications });
-  }).catch(() => { /* The next start plans them again. */ });
-  return queue;
+    const planned = plannedAlerts(new Date());
+    if (!planned.length) return;
+    await LocalNotifications.schedule({ notifications: planned.map((alert) => asNotification(alert, onTime)) });
+    keep(planned.map(({ at, title, clock, later, open }) => ({ at: at.getTime(), title: later ?? clock ?? title, open })));
+  });
 }
+
+/** Shows what a notification was about. */
+let showTarget: (open: AlertTarget) => void = () => {};
+export const openAlert = (open: AlertTarget) => showTarget(open);
 
 /** Runs when a notification is tapped, even if that is what started the app. */
 export function onAlertTap(show: (open: AlertTarget) => void) {
+  showTarget = show;
   if (!canAlert()) return;
-  void LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => { if (notification.extra?.date) show(notification.extra as AlertTarget); });
+  void LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+    const extra = notification.extra as (Partial<AlertTarget> & { sent?: number }) | undefined;
+    if (extra?.sent) markSeen(extra.sent);
+    if (extra?.date) show(extra as AlertTarget);
+  });
+  void LocalNotifications.addListener('localNotificationReceived', () => void checkArrived());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkArrived(); });
 }

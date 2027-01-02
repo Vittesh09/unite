@@ -8,7 +8,7 @@ import { compassPoint, formatDay, formatTime } from '../lib/format';
 import { breath, opened } from '../lib/opened';
 import { getState, placeLabel, subscribe, wantsClouds } from '../lib/store';
 import { hasPro, SELLING, showPlans, withPro } from '../pro/access';
-import { anyAlerts } from '../pro/alerts';
+import { anyAlerts, anyNew } from '../pro/alerts';
 import { isCovered, loadClouds, type Clouds, cloudWords } from '../pro/clouds';
 import { moonNakshatra } from '../pro/nakshatra';
 import { bestNight, NIGHTS, nightWords, outlook, outlooks, rateNight, STARS, type Outlook, type Rating } from '../pro/outlook';
@@ -63,9 +63,13 @@ export interface HomeActions {
 
 export function homeScreen(actions: HomeActions) {
   const top = h('header', { class: 'top' });
-  /** Solid once something is being watched for. */
-  const bell = iconButton('bell', 'Notifications', openAlerts);
-  const paintBell = () => bell.setAttribute('aria-pressed', String(anyAlerts()));
+  /** Solid once something is being watched for, with a dot when something has come. */
+  const bell = iconButton('bell', 'Notifications', openAlerts, 'top-bell');
+  const paintBell = () => {
+    bell.setAttribute('aria-pressed', String(anyAlerts()));
+    bell.classList.toggle('has-new', anyNew());
+    bell.setAttribute('aria-label', anyNew() ? 'Notifications, something new' : 'Notifications');
+  };
   paintBell();
   /** The way to Unite Pro. Gone for good once someone has it. */
   const gold = h('button', { type: 'button', class: 'top-gold', onclick: showPlans }, h('span', {}, 'Get Pro'));
@@ -391,7 +395,7 @@ export function homeScreen(actions: HomeActions) {
   subscribe((_, changed) => {
     if (changed.has('place')) { clouds = null; cloudless = false; reset(); moments.draw(); return; }
     if (changed.has('clouds')) void fillClouds();
-    if (changed.has('alerts') || changed.has('bells')) paintBell();
+    if (changed.has('alerts') || changed.has('bells') || changed.has('notices')) paintBell();
     if (changed.has('pro') || changed.has('passUntil') || changed.has('adUntil') || changed.has('reviewUntil')) { offer(); renderNights(); renderNight(); renderDarker(); }
   });
   window.addEventListener('clock', reset);
